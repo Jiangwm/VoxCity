@@ -6,6 +6,7 @@ from numba import njit, prange
 from ...geoprocessor.selection import find_building_containing_point, get_buildings_in_drawn_polygon
 from ...geoprocessor.mesh import create_voxel_mesh, BUILDING_SURFACE_CLASSES
 from ...exporter.obj import grid_to_obj, export_obj
+from ..common.coordinates import scene_points_to_uv_domain, scene_vectors_to_uv_domain
 
 
 def mark_building_by_id(voxcity_grid_ori, building_id_grid_ori, ids, mark):
@@ -363,8 +364,10 @@ def get_surface_landmark_visibility(voxcity, building_gdf=None, **kwargs):
         return None, None
     if progress_report:
         print(f"Processing landmark visibility for {len(building_mesh.faces)} faces...")
-    face_centers = building_mesh.triangles_center.astype(np.float64)
-    face_normals = building_mesh.face_normals.astype(np.float64)
+    # The mesh is in scene coordinates (x=v, y=u, z); the voxel tracer works
+    # in uv-domain indices (u, v, z). Same conversion as view.py (ADR 0022).
+    face_centers = scene_points_to_uv_domain(building_mesh.triangles_center).astype(np.float64)
+    face_normals = scene_vectors_to_uv_domain(building_mesh.face_normals).astype(np.float64)
     nx, ny, nz = voxel_data_modified.shape
     grid_bounds_voxel = np.array([[0,0,0],[nx, ny, nz]], dtype=np.float64)
     grid_bounds_real = grid_bounds_voxel * meshsize
