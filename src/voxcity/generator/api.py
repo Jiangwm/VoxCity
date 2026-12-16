@@ -27,6 +27,7 @@ from ..utils.lc import get_land_cover_classes
 from ..geoprocessor.io import get_gdf_from_gpkg
 from ..geoprocessor.utils import normalize_rectangle_vertices, compute_rotation_angle
 from ..utils.logging import get_logger
+from ..utils.kwargs_check import warn_unknown_kwargs
 
 
 _logger = get_logger(__name__)
@@ -449,20 +450,6 @@ _KNOWN_GENERATOR_KWARGS = frozenset({
 })
 
 
-def _warn_unknown_kwargs(func_name, kwargs, known=_KNOWN_GENERATOR_KWARGS):
-    """Warn (never raise) once per keyword that nothing downstream reads."""
-    import difflib
-    for key in sorted(set(kwargs) - known):
-        close = difflib.get_close_matches(key, sorted(known), n=1)
-        hint = f" Did you mean {close[0]!r}?" if close else ""
-        warnings.warn(
-            f"{func_name}() got an unknown keyword argument {key!r}; "
-            f"it is ignored.{hint}",
-            UserWarning,
-            stacklevel=3,
-        )
-
-
 def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_source=None, canopy_height_source=None, dem_source=None, building_complementary_source=None, building_gdf=None, terrain_gdf=None, **kwargs):
     """
     Generate a VoxCity model with automatic or custom data source selection.
@@ -519,7 +506,7 @@ def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_s
     Returns:
         VoxCity object containing the generated 3D city model
     """
-    _warn_unknown_kwargs("get_voxcity", kwargs)
+    warn_unknown_kwargs("get_voxcity", kwargs, _KNOWN_GENERATOR_KWARGS)
     if rectangle_vertices is not None:
         rectangle_vertices = normalize_rectangle_vertices(rectangle_vertices)
 
@@ -848,7 +835,7 @@ def _flatten_citygml_water_dem(dem_grid, land_cover_grid, land_cover_source,
 
 
 def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_source, meshsize, url_citygml=None, citygml_path=None, dem_source=None, **kwargs):
-    _warn_unknown_kwargs("get_voxcity_CityGML", kwargs)
+    warn_unknown_kwargs("get_voxcity_CityGML", kwargs, _KNOWN_GENERATOR_KWARGS)
     from ..downloader.gee import (
         get_roi,
         save_geotiff_open_buildings_temporal,

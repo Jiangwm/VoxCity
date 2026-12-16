@@ -73,7 +73,8 @@ def test_known_kwargs_do_not_warn(monkeypatch):
 def test_helper_accepts_every_known_key():
     with warnings.catch_warnings(record=True) as rec:
         warnings.simplefilter("always")
-        api._warn_unknown_kwargs("f", dict.fromkeys(api._KNOWN_GENERATOR_KWARGS))
+        api.warn_unknown_kwargs("f", dict.fromkeys(api._KNOWN_GENERATOR_KWARGS),
+                                api._KNOWN_GENERATOR_KWARGS)
     assert _unknown_kw_warnings(rec) == []
 
 
