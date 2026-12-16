@@ -238,42 +238,6 @@ def clear_all_caches():
     _volumetric_flux_cache = None
 
 
-def clear_all_radiation_caches():
-    """Clear all cached RadiationModels to free GPU memory."""
-    clear_radiation_model_cache()
-    clear_building_radiation_model_cache()
-
-
-def reset_solar_taichi_cache():
-    """
-    Reset Taichi runtime and clear all solar caches.
-    
-    Call this function when you encounter:
-    - CUDA_ERROR_OUT_OF_MEMORY errors
-    - TaichiRuntimeError: FieldsBuilder finalized
-    
-    After calling this, the next solar calculation will create fresh
-    Taichi fields.
-    """
-    global _radiation_model_cache, _building_radiation_model_cache, _gpu_ray_tracer_cache, _volumetric_flux_cache
-    _radiation_model_cache = None
-    _building_radiation_model_cache = None
-    _gpu_ray_tracer_cache = None
-    _volumetric_flux_cache = None
-    
-    import taichi as ti
-    from ...init_taichi import reset as reset_init_flag
-    try:
-        ti.reset()
-        reset_init_flag()
-        ti.init(arch=ti.cuda, default_fp=ti.f32, default_ip=ti.i32)
-    except Exception:
-        try:
-            ti.init(arch=ti.cpu, default_fp=ti.f32, default_ip=ti.i32)
-        except Exception:
-            pass
-
-
 # =============================================================================
 # Radiation Model Cache Access
 # =============================================================================
