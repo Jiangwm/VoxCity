@@ -9,6 +9,10 @@
   direct/global/cumulative irradiance and sunlight-hour maps now return NaN on
   building roofs and water, exactly like the CPU maps. Pass
   `include_building_roofs=True` to evaluate roofs (unchanged). See ADR 0029.
+- `get_voxcity` and `get_voxcity_CityGML` now emit a `UserWarning` for each
+  keyword argument nothing reads (for example `save_voxcity=False` instead of
+  `save_voxcity_data=False`), with a "did you mean" hint. The keyword is still
+  ignored, so existing code keeps running (ADR 0034).
 
 ### Fixed
 
