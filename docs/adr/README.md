@@ -15,3 +15,4 @@
 | [0008](0008-vectorize-cell-points-and-boxes.md) | 植被/地形栅格化与网格导出：批量构造点和矩形 | 已采纳 | V6 |
 | [0009](0009-rasterio-path-geojson-once.md) | 建筑栅格化（rasterio 路径）：每栋建筑只转换一次 GeoJSON | 已采纳 | V7 |
 | [0010](0010-fix-vi-fast-path-jit-typing.md) | 修复视域指数快速路径在 numba JIT 下的类型错误 | 已采纳 | V8 |
+| [0011](0011-rejected-batched-pair-intersections.md) | （否决）精确栅格化：批量计算“单元 × 建筑”相交面积 | 已否决 | V9 |
