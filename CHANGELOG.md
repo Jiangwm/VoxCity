@@ -30,6 +30,9 @@
   with a warning instead of being fed to the solar simulators (ADR 0031).
 - Grid builders raise `InvalidRectangleError` (a ValueError and TypeError) for
   fewer than 4 rectangle vertices instead of a NoneType TypeError (ADR 0030).
+- Loading min-height lists from HDF5 no longer copies values from the next
+  grid cell into a cell whose last tuple is shorter than the widest one
+  (data corruption with mixed scalar/tuple cells) (ADR 0033).
 
 ### Performance
 

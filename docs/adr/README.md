@@ -37,3 +37,4 @@
 | [0030](0030-mypy-pass-invalid-rectangle-error.md) | mypy 检查改动模块：修正标注，顶点不足给出明确错误 | 已采纳 | V31 |
 | [0031](0031-epw-missing-radiation.md) | EPW 缺测值（9999）与负值不再进入太阳辐射模拟 | 已采纳 | V32 |
 | [0032](0032-faster-min-heights-serialization.md) | 加速 min_heights 的 HDF5 序列化/反序列化 | 已采纳 | V33 |
+| [0033](0033-min-heights-ragged-tail-fix.md) | min_heights 反序列化：尾元组不得读入下一格 | 已采纳 | V34 |
