@@ -45,3 +45,5 @@
 | [0038](0038-keyword-collision-sweep.md) | 清理 "multiple values for keyword argument" 崩溃并加静态防护 | 已采纳 | V39 |
 | [0039](0039-grid-to-obj-degenerate-range.md) | 模拟器 obj_export 在 vmin == vmax 时不再崩溃 | 已采纳 | V40 |
 | [0040](0040-cpu-view-index-show-plot.md) | CPU get_view_index 支持 show_plot | 已采纳 | V41 |
+| [0041](0041-clamp-negative-irradiance-inputs.md) | 太阳辐射 API 的负 DNI/DHI 输入截断为 0 并警告 | 已采纳 | V42 |
+| [0042](0042-taichi-reset-invalidates-caches.md) | Taichi 运行时重置时统一作废各模块的字段缓存 | 已采纳 | V42 |

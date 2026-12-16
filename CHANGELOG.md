@@ -60,6 +60,14 @@
   keeps raising by default and gains `allow_degenerate_range` (ADR 0039).
 - CPU `get_view_index` honours `show_plot` (default `True`, as before) like the GPU
   version, instead of always plotting (ADR 0040).
+- Negative `direct_normal_irradiance` / `diffuse_irradiance` passed to the CPU and
+  GPU solar APIs are clamped to 0 W/m² with a warning (same policy as EPW files)
+  instead of producing negative irradiance (ADR 0041).
+- GPU: a Taichi runtime reset issued by one module (e.g. the visibility
+  domain being rebuilt for a new grid shape inside the diffuse/SVF path) now
+  invalidates the field caches of every GPU module. Previously the solar ray
+  tracer kept fields from the destroyed runtime and the next direct/global
+  call segfaulted the interpreter (ADR 0042).
 
 ### Performance
 
