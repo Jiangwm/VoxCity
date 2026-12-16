@@ -9,3 +9,4 @@
 | [0002](0002-fingerprinted-hotpath-benchmark.md) | 带输出指纹的热点基准脚本 | 已采纳 | V1 |
 | [0003](0003-vectorize-network-interpolation.md) | 路网插值改为向量化并缓存坐标转换器 | 已采纳 | V2 |
 | [0004](0004-vectorize-precise-cell-polygons.md) | 精确建筑栅格化：网格单元多边形批量构造 | 已采纳 | V3 |
+| [0005](0005-overlap-column-extraction.md) | 轮廓重叠合并：用预取列代替逐行 iloc | 已采纳 | V4 |
