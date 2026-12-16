@@ -33,3 +33,4 @@
 | [0026](0026-cpu-gpu-semantic-divergences.md) | CPU 与 GPU 模拟器的语义差异登记（不修改） | 已采纳 | V27 |
 | [0027](0027-mesh-failures-logged.md) | 地表网格提取与导出失败写入日志 | 已采纳 | V28 |
 | [0028](0028-sun-below-horizon-no-direct.md) | 太阳在地平线及以下时直射辐射为 0 | 已采纳 | V29 |
+| [0029](0029-gpu-ground-radiation-roof-nan.md) | GPU 地面辐射：不含屋顶时屋顶与水面为 NaN（行为变更） | 已采纳 | V30 |

@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **GPU ground radiation matches the CPU on rooftops and water.** With the
+  default `include_building_roofs=False`, `voxcity.simulator_gpu` ground
+  direct/global/cumulative irradiance and sunlight-hour maps now return NaN on
+  building roofs and water, exactly like the CPU maps. Pass
+  `include_building_roofs=True` to evaluate roofs (unchanged). See ADR 0029.
+
+### Fixed
+
+- Surface landmark visibility (CPU) traced rays in swapped u/v coordinates, so
+  faces facing the landmark were reported as not visible (ADR 0022).
+- GPU ground landmark visibility no longer places observers inside the landmark
+  building itself (ADR 0024).
+- Building footprints in a projected CRS (e.g. EPSG:3857) no longer produce an
+  all-zero building grid (ADR 0021).
+- `grid_to_geodataframe` / `grid_to_point_geodataframe` return an empty
+  GeoDataFrame for zero-size grids instead of raising ZeroDivisionError (ADR 0023).
+- Direct irradiance is 0, never negative, when the sun is at or below the
+  horizon (CPU ground and building, GPU ground) (ADR 0028).
+- `envimet.save_file` creates missing parent directories as documented;
+  `export_large_voxel_model` handles zero-size arrays (ADR 0025).
+- Silent fallbacks and mesh-extraction failures are now logged as warnings
+  (ADR 0020, 0027).
+
 ## 1.9.0 (2026-10-31)
 
 ### Added
