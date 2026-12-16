@@ -12,6 +12,7 @@ These functions match the voxcity.simulator.solar API signatures for
 drop-in replacement with GPU acceleration.
 """
 
+from ....utils.kwargs_check import warn_unknown_kwargs
 import numpy as np
 from typing import Optional, Tuple
 
@@ -186,6 +187,37 @@ def _cpu_ground_observer_valid(voxel_data: np.ndarray) -> np.ndarray:
     return has & ~bad
 
 
+# Keys get_direct_solar_irradiance_map() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_DIRECT_SOLAR_IRRADIANCE_MAP_KWARGS = frozenset({
+    'alpha',
+    'azimuth_degrees_ori',
+    'colormap',
+    'computation_mask',
+    'default_lad',
+    'diffuse_irradiance',
+    'direct_normal_irradiance',
+    'elevation_degrees',
+    'include_building_roofs',
+    'irradiance_map',
+    'n_azimuth',
+    'n_elevation',
+    'n_reflection_steps',
+    'num_colors',
+    'obj_export',
+    'output_directory',
+    'output_file_name',
+    'output_name',
+    'progress_report',
+    'tree_k',
+    'tree_lad',
+    'view_point_height',
+    'vmax',
+    'vmin',
+    'voxcity',
+})
+
+
 def get_direct_solar_irradiance_map(
     voxcity,
     azimuth_degrees_ori: float,
@@ -221,6 +253,7 @@ def get_direct_solar_irradiance_map(
     Returns:
         2D numpy array of direct horizontal irradiance (W/m²)
     """
+    warn_unknown_kwargs("get_direct_solar_irradiance_map", kwargs, _GET_DIRECT_SOLAR_IRRADIANCE_MAP_KWARGS)
     direct_normal_irradiance = clamp_negative_irradiance(direct_normal_irradiance, "direct_normal_irradiance")
     import taichi as ti
     from ...init_taichi import ensure_initialized
@@ -309,6 +342,50 @@ def get_direct_solar_irradiance_map(
     return direct_map
 
 
+# Keys get_diffuse_solar_irradiance_map() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_DIFFUSE_SOLAR_IRRADIANCE_MAP_KWARGS = frozenset({
+    'N_azimuth',
+    'N_elevation',
+    'N_rays',
+    'alpha',
+    'azimuth_degrees_ori',
+    'colormap',
+    'computation_mask',
+    'default_lad',
+    'dem_grid',
+    'diffuse_irradiance',
+    'direct_normal_irradiance',
+    'elevation_degrees',
+    'elevation_max_degrees',
+    'elevation_min_degrees',
+    'hit_values',
+    'include_building_roofs',
+    'inclusion_mode',
+    'irradiance_map',
+    'mode',
+    'n_azimuth',
+    'n_elevation',
+    'n_rays',
+    'n_reflection_steps',
+    'num_colors',
+    'obj_default_name',
+    'obj_export',
+    'output_directory',
+    'output_file_name',
+    'output_name',
+    'progress_report',
+    'ray_sampling',
+    'show_plot',
+    'tree_k',
+    'tree_lad',
+    'view_point_height',
+    'vmax',
+    'vmin',
+    'voxcity',
+})
+
+
 def get_diffuse_solar_irradiance_map(
     voxcity,
     diffuse_irradiance: float = 1.0,
@@ -334,6 +411,7 @@ def get_diffuse_solar_irradiance_map(
     Returns:
         2D numpy array of diffuse horizontal irradiance (W/m²)
     """
+    warn_unknown_kwargs("get_diffuse_solar_irradiance_map", kwargs, _GET_DIFFUSE_SOLAR_IRRADIANCE_MAP_KWARGS)
     diffuse_irradiance = clamp_negative_irradiance(diffuse_irradiance, "diffuse_irradiance")
     colormap = kwargs.get('colormap', 'magma')
     vmin = kwargs.get('vmin', 0.0)
@@ -387,6 +465,51 @@ def get_diffuse_solar_irradiance_map(
     return diffuse_map
 
 
+# Keys get_global_solar_irradiance_map() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_GLOBAL_SOLAR_IRRADIANCE_MAP_KWARGS = frozenset({
+    'N_azimuth',
+    'N_elevation',
+    'N_rays',
+    'alpha',
+    'azimuth_degrees_ori',
+    'colormap',
+    'computation_mask',
+    'default_lad',
+    'dem_grid',
+    'diffuse_irradiance',
+    'direct_normal_irradiance',
+    'elevation_degrees',
+    'elevation_max_degrees',
+    'elevation_min_degrees',
+    'hit_values',
+    'include_building_roofs',
+    'inclusion_mode',
+    'irradiance_map',
+    'mode',
+    'n_azimuth',
+    'n_elevation',
+    'n_rays',
+    'n_reflection_steps',
+    'num_colors',
+    'obj_default_name',
+    'obj_export',
+    'output_directory',
+    'output_file_name',
+    'output_name',
+    'progress_report',
+    'ray_sampling',
+    'show_plot',
+    'tree_k',
+    'tree_lad',
+    'view_point_height',
+    'vmax',
+    'vmin',
+    'voxcity',
+    'with_reflections',
+})
+
+
 def get_global_solar_irradiance_map(
     voxcity,
     azimuth_degrees_ori: float,
@@ -417,6 +540,7 @@ def get_global_solar_irradiance_map(
     Returns:
         2D numpy array of global horizontal irradiance (W/m²)
     """
+    warn_unknown_kwargs("get_global_solar_irradiance_map", kwargs, _GET_GLOBAL_SOLAR_IRRADIANCE_MAP_KWARGS)
     direct_normal_irradiance = clamp_negative_irradiance(direct_normal_irradiance, "direct_normal_irradiance")
     diffuse_irradiance = clamp_negative_irradiance(diffuse_irradiance, "diffuse_irradiance")
     computation_mask = kwargs.pop('computation_mask', None)
@@ -494,6 +618,64 @@ def get_global_solar_irradiance_map(
     return global_map
 
 
+# Keys get_cumulative_global_solar_irradiance() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_CUMULATIVE_GLOBAL_SOLAR_IRRADIANCE_KWARGS = frozenset({
+    'N_azimuth',
+    'N_elevation',
+    'N_rays',
+    'alpha',
+    'azimuth_degrees_ori',
+    'colormap',
+    'computation_mask',
+    'daily_end_hour',
+    'daily_start_hour',
+    'default_lad',
+    'dem_grid',
+    'diffuse_irradiance',
+    'direct_normal_irradiance',
+    'elevation_degrees',
+    'elevation_max_degrees',
+    'elevation_min_degrees',
+    'end_time',
+    'hit_values',
+    'include_building_roofs',
+    'inclusion_mode',
+    'irradiance_map',
+    'mf',
+    'mode',
+    'n_azimuth',
+    'n_elevation',
+    'n_patches',
+    'n_rays',
+    'n_reflection_steps',
+    'num_colors',
+    'obj_default_name',
+    'obj_export',
+    'output_directory',
+    'output_file_name',
+    'output_name',
+    'progress_report',
+    'ray_sampling',
+    'reinhart_mf',
+    'show_plot',
+    'sky_discretization',
+    'sky_n_azimuth',
+    'sky_n_elevation',
+    'sky_n_patches',
+    'start_time',
+    'time_step_hours',
+    'tree_k',
+    'tree_lad',
+    'use_sky_patches',
+    'view_point_height',
+    'vmax',
+    'vmin',
+    'voxcity',
+    'with_reflections',
+})
+
+
 def get_cumulative_global_solar_irradiance(
     voxcity,
     df,
@@ -535,6 +717,7 @@ def get_cumulative_global_solar_irradiance(
     Returns:
         2D numpy array of cumulative irradiance (Wh/m²)
     """
+    warn_unknown_kwargs("get_cumulative_global_solar_irradiance", kwargs, _GET_CUMULATIVE_GLOBAL_SOLAR_IRRADIANCE_KWARGS)
     import time
     from datetime import datetime
     import pytz
@@ -792,6 +975,55 @@ def get_cumulative_global_solar_irradiance(
     return cumulative_map
 
 
+# Keys get_sunlight_hours() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_SUNLIGHT_HOURS_KWARGS = frozenset({
+    'alpha',
+    'azimuth_degrees_ori',
+    'colormap',
+    'computation_mask',
+    'default_lad',
+    'diffuse_irradiance',
+    'direct_normal_irradiance',
+    'download_nearest_epw',
+    'elevation_degrees',
+    'epw_file_path',
+    'include_building_roofs',
+    'irradiance_map',
+    'max_distance',
+    'mf',
+    'min_elevation',
+    'n_azimuth',
+    'n_elevation',
+    'n_reflection_steps',
+    'num_colors',
+    'obj_export',
+    'output_dir',
+    'output_directory',
+    'output_file_name',
+    'output_name',
+    'period_end',
+    'period_start',
+    'progress_report',
+    'rectangle_vertices',
+    'reinhart_mf',
+    'show_plot',
+    'sky_discretization',
+    'sky_n_azimuth',
+    'sky_n_elevation',
+    'sky_n_patches',
+    'time_step_hours',
+    'tree_k',
+    'tree_lad',
+    'use_sky_patches',
+    'view_point_height',
+    'vmax',
+    'vmin',
+    'voxcity',
+    'with_reflections',
+})
+
+
 def get_sunlight_hours(
     voxcity,
     mode: str = 'PSH',
@@ -832,6 +1064,7 @@ def get_sunlight_hours(
     Returns:
         2D numpy array with sunlight hours and metadata attribute
     """
+    warn_unknown_kwargs("get_sunlight_hours", kwargs, _GET_SUNLIGHT_HOURS_KWARGS)
     from datetime import datetime
     import pytz
     

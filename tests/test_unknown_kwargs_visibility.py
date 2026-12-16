@@ -176,6 +176,13 @@ def test_cpu_diffuse_irradiance_does_not_warn_through_svf():
             city, diffuse_irradiance=100.0, show_plot=False, N_azimuth=4, N_elevation=2,
             # what get_cumulative_global_solar_irradiance forwards: not an SVF key
             start_time="01-01 05:00:00")
-    assert _msgs(rec) == []
+    # The SVF call stays silent. Since V43 (ADR 0043) the diffuse entry point
+    # itself reports the key once, because this test calls it directly; the
+    # real forwarding path (cumulative -> diffuse) is internal and stays
+    # silent, see tests/test_unknown_kwargs_solar.py.
+    assert not any("get_sky_view_factor_map" in m for m in _msgs(rec))
+    assert _msgs(rec) == [
+        "get_diffuse_solar_irradiance_map() got an unknown keyword argument "
+        "'start_time'; it is ignored."]
     assert np.isfinite(out).any()
     assert np.nanmax(out) <= 100.0 + 1e-9

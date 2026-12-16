@@ -2,6 +2,7 @@
 Stage 3: Time-series integration.
 """
 
+from ...utils.kwargs_check import warn_unknown_kwargs
 import os
 from datetime import datetime
 import pytz
@@ -211,6 +212,57 @@ def _aggregate_weather_to_sky_patches(
     }
 
 
+# Keys get_cumulative_global_solar_irradiance() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_CUMULATIVE_GLOBAL_SOLAR_IRRADIANCE_KWARGS = frozenset({
+    'N_azimuth',
+    'N_elevation',
+    'N_rays',
+    'alpha',
+    'azimuth_arr',
+    'azimuth_degrees_ori',
+    'colormap',
+    'dem_grid',
+    'dhi_arr',
+    'diffuse_irradiance',
+    'direct_normal_irradiance',
+    'dni_arr',
+    'elevation_arr',
+    'elevation_degrees',
+    'elevation_max_degrees',
+    'elevation_min_degrees',
+    'end_time',
+    'include_building_roofs',
+    'mf',
+    'n_azimuth',
+    'n_elevation',
+    'n_patches',
+    'num_colors',
+    'numba_num_threads',
+    'obj_export',
+    'output_directory',
+    'output_file_name',
+    'progress_report',
+    'ray_sampling',
+    'reinhart_mf',
+    'show_each_timestep',
+    'show_plot',
+    'sky_discretization',
+    'sky_n_azimuth',
+    'sky_n_elevation',
+    'sky_n_patches',
+    'start_time',
+    'time_step_hours',
+    'tree_k',
+    'tree_lad',
+    'use_sky_patches',
+    'view_point_height',
+    'vmax',
+    'vmin',
+    'voxcity',
+})
+
+
 def get_cumulative_global_solar_irradiance(
     voxcity: VoxCity,
     df,
@@ -259,6 +311,7 @@ def get_cumulative_global_solar_irradiance(
     np.ndarray
         Cumulative global solar irradiance map (Wh/m²).
     """
+    warn_unknown_kwargs("get_cumulative_global_solar_irradiance", kwargs, _GET_CUMULATIVE_GLOBAL_SOLAR_IRRADIANCE_KWARGS)
     view_point_height = kwargs.get("view_point_height", 1.5)
     colormap = kwargs.get("colormap", "magma")
     start_time = kwargs.get("start_time", "01-01 05:00:00")
@@ -477,6 +530,46 @@ def get_cumulative_global_solar_irradiance(
     return cumulative_map
 
 
+# Keys get_cumulative_building_solar_irradiance() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_CUMULATIVE_BUILDING_SOLAR_IRRADIANCE_KWARGS = frozenset({
+    'azimuth_arr',
+    'azimuth_degrees',
+    'building_svf_mesh',
+    'dhi_arr',
+    'diffuse_irradiance',
+    'diffuse_irradiance_scaling',
+    'direct_normal_irradiance',
+    'direct_normal_irradiance_scaling',
+    'dni_arr',
+    'elevation_arr',
+    'elevation_degrees',
+    'fast_path',
+    'mf',
+    'n_azimuth',
+    'n_elevation',
+    'n_patches',
+    'obj_export',
+    'period_end',
+    'period_start',
+    'precomputed_geometry',
+    'precomputed_masks',
+    'precomputed_solar_positions',
+    'progress_report',
+    'reinhart_mf',
+    'sky_discretization',
+    'sky_n_azimuth',
+    'sky_n_elevation',
+    'sky_n_patches',
+    'time_batch_size',
+    'time_step_hours',
+    'tree_k',
+    'tree_lad',
+    'use_sky_patches',
+    'voxcity',
+})
+
+
 def get_cumulative_building_solar_irradiance(
     voxcity: VoxCity,
     building_svf_mesh,
@@ -520,6 +613,7 @@ def get_cumulative_building_solar_irradiance(
     trimesh.Trimesh
         Mesh with cumulative irradiance in metadata (direct, diffuse, global in Wh/m²).
     """
+    warn_unknown_kwargs("get_cumulative_building_solar_irradiance", kwargs, _GET_CUMULATIVE_BUILDING_SOLAR_IRRADIANCE_KWARGS)
     import numpy as _np
     from ..common.coordinates import scene_points_to_uv_domain, scene_vectors_to_uv_domain
 

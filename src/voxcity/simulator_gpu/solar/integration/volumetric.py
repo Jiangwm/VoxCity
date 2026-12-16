@@ -15,6 +15,7 @@ Functions:
 """
 
 from __future__ import annotations
+from ....utils.kwargs_check import warn_unknown_kwargs
 
 import math
 import time
@@ -137,6 +138,25 @@ def _compute_volumetric_sun_direction(voxcity, azimuth_degrees: float, elevation
     return (sun_dir_x, sun_dir_y, sun_dir_z), cos_zenith
 
 
+# Keys get_volumetric_solar_irradiance_map() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_VOLUMETRIC_SOLAR_IRRADIANCE_MAP_KWARGS = frozenset({
+    'colormap',
+    'computation_mask',
+    'default_lad',
+    'include_building_roofs',
+    'min_opaque_lad',
+    'n_azimuth',
+    'n_elevation',
+    'n_reflection_steps',
+    'n_zenith',
+    'progress_report',
+    'vmax',
+    'vmin',
+    'voxcity',
+})
+
+
 def get_volumetric_solar_irradiance_map(
     voxcity,
     azimuth_degrees_ori: float,
@@ -180,6 +200,7 @@ def get_volumetric_solar_irradiance_map(
     Returns:
         2D numpy array of volumetric irradiance at the specified height (W/m²)
     """
+    warn_unknown_kwargs("get_volumetric_solar_irradiance_map", kwargs, _GET_VOLUMETRIC_SOLAR_IRRADIANCE_MAP_KWARGS)
     direct_normal_irradiance = clamp_negative_irradiance(direct_normal_irradiance, "direct_normal_irradiance")
     diffuse_irradiance = clamp_negative_irradiance(diffuse_irradiance, "diffuse_irradiance")
     kwargs = kwargs.copy()
@@ -335,6 +356,37 @@ def get_volumetric_solar_irradiance_map(
     return volumetric_map
 
 
+# Keys get_cumulative_volumetric_solar_irradiance() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_CUMULATIVE_VOLUMETRIC_SOLAR_IRRADIANCE_KWARGS = frozenset({
+    'colormap',
+    'computation_mask',
+    'daily_end_hour',
+    'daily_start_hour',
+    'default_lad',
+    'end_time',
+    'include_building_roofs',
+    'mf',
+    'min_opaque_lad',
+    'n_azimuth',
+    'n_elevation',
+    'n_reflection_steps',
+    'n_zenith',
+    'progress_report',
+    'reinhart_mf',
+    'sky_discretization',
+    'sky_n_azimuth',
+    'sky_n_elevation',
+    'sky_n_patches',
+    'start_time',
+    'time_step_hours',
+    'use_sky_patches',
+    'vmax',
+    'vmin',
+    'voxcity',
+})
+
+
 def get_cumulative_volumetric_solar_irradiance(
     voxcity,
     df: 'pd.DataFrame',
@@ -382,6 +434,7 @@ def get_cumulative_volumetric_solar_irradiance(
     Returns:
         2D numpy array of cumulative volumetric irradiance at the specified height (Wh/m²)
     """
+    warn_unknown_kwargs("get_cumulative_volumetric_solar_irradiance", kwargs, _GET_CUMULATIVE_VOLUMETRIC_SOLAR_IRRADIANCE_KWARGS)
     # Extract parameters
     kwargs = kwargs.copy()
     progress_report = kwargs.pop('progress_report', False)
@@ -728,6 +781,56 @@ def get_cumulative_volumetric_solar_irradiance(
     return cumulative_map
 
 
+# Keys get_volumetric_solar_irradiance_using_epw() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_VOLUMETRIC_SOLAR_IRRADIANCE_USING_EPW_KWARGS = frozenset({
+    'azimuth_degrees_ori',
+    'calc_time',
+    'colormap',
+    'computation_mask',
+    'daily_end_hour',
+    'daily_start_hour',
+    'default_lad',
+    'df',
+    'diffuse_irradiance',
+    'diffuse_irradiance_scaling',
+    'direct_normal_irradiance',
+    'direct_normal_irradiance_scaling',
+    'download_nearest_epw',
+    'elevation_degrees',
+    'end_time',
+    'epw_file_path',
+    'include_building_roofs',
+    'lat',
+    'lon',
+    'max_distance',
+    'mf',
+    'min_opaque_lad',
+    'n_azimuth',
+    'n_elevation',
+    'n_reflection_steps',
+    'n_zenith',
+    'output_dir',
+    'progress_report',
+    'rectangle_vertices',
+    'reinhart_mf',
+    'show_plot',
+    'sky_discretization',
+    'sky_n_azimuth',
+    'sky_n_elevation',
+    'sky_n_patches',
+    'start_time',
+    'time_step_hours',
+    'tz',
+    'use_sky_patches',
+    'vmax',
+    'vmin',
+    'volumetric_height',
+    'voxcity',
+    'with_reflections',
+})
+
+
 def get_volumetric_solar_irradiance_using_epw(
     voxcity,
     calc_type: str = 'instantaneous',
@@ -770,6 +873,7 @@ def get_volumetric_solar_irradiance_using_epw(
     Returns:
         2D numpy array of volumetric irradiance at the specified height (W/m² or Wh/m²)
     """
+    warn_unknown_kwargs("get_volumetric_solar_irradiance_using_epw", kwargs, _GET_VOLUMETRIC_SOLAR_IRRADIANCE_USING_EPW_KWARGS)
     # Load EPW data using helper function
     kwargs_copy = dict(kwargs)
     df, lon, lat, tz = load_epw_data(
@@ -841,6 +945,79 @@ def get_volumetric_solar_irradiance_using_epw(
         raise ValueError(f"Unknown calc_type: {calc_type}. Use 'instantaneous' or 'cumulative'.")
 
 
+# Keys get_global_solar_irradiance_using_epw() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_GLOBAL_SOLAR_IRRADIANCE_USING_EPW_KWARGS = frozenset({
+    'N_azimuth',
+    'N_elevation',
+    'N_rays',
+    'alpha',
+    'azimuth_degrees_ori',
+    'calc_time',
+    'colormap',
+    'computation_mask',
+    'daily_end_hour',
+    'daily_start_hour',
+    'default_lad',
+    'dem_grid',
+    'df',
+    'diffuse_irradiance',
+    'diffuse_irradiance_scaling',
+    'direct_normal_irradiance',
+    'direct_normal_irradiance_scaling',
+    'download_nearest_epw',
+    'elevation_degrees',
+    'elevation_max_degrees',
+    'elevation_min_degrees',
+    'end_time',
+    'epw_file_path',
+    'hit_values',
+    'include_building_roofs',
+    'inclusion_mode',
+    'irradiance_map',
+    'lat',
+    'lon',
+    'max_distance',
+    'mf',
+    'min_opaque_lad',
+    'mode',
+    'n_azimuth',
+    'n_elevation',
+    'n_patches',
+    'n_rays',
+    'n_reflection_steps',
+    'n_zenith',
+    'num_colors',
+    'obj_default_name',
+    'obj_export',
+    'output_dir',
+    'output_directory',
+    'output_file_name',
+    'output_name',
+    'progress_report',
+    'ray_sampling',
+    'rectangle_vertices',
+    'reinhart_mf',
+    'show_plot',
+    'sky_discretization',
+    'sky_n_azimuth',
+    'sky_n_elevation',
+    'sky_n_patches',
+    'start_time',
+    'time_step_hours',
+    'tree_k',
+    'tree_lad',
+    'tz',
+    'use_sky_patches',
+    'view_point_height',
+    'vmax',
+    'vmin',
+    'volumetric_height',
+    'voxcity',
+    'with_reflections',
+})
+
+
 def get_global_solar_irradiance_using_epw(
     voxcity,
     temporal_mode: str = 'instantaneous',
@@ -910,6 +1087,7 @@ def get_global_solar_irradiance_using_epw(
             epw_file_path='weather.epw'
         )
     """
+    warn_unknown_kwargs("get_global_solar_irradiance_using_epw", kwargs, _GET_GLOBAL_SOLAR_IRRADIANCE_USING_EPW_KWARGS)
     # Import ground-level functions for horizontal mode
     from .ground import (
         get_global_solar_irradiance_map,

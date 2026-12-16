@@ -11,6 +11,7 @@ These functions match the voxcity.simulator.solar API signatures for
 drop-in replacement with GPU acceleration.
 """
 
+from ....utils.kwargs_check import warn_unknown_kwargs
 import logging
 from functools import lru_cache
 
@@ -242,6 +243,27 @@ def _drop_override_export(metadata):
 # Public API Functions
 # =============================================================================
 
+# Keys get_building_solar_irradiance() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_BUILDING_SOLAR_IRRADIANCE_KWARGS = frozenset({
+    'building_class_id',
+    'computation_mask',
+    'default_lad',
+    'n_azimuth',
+    'n_elevation',
+    'n_reflection_steps',
+    'obj_export',
+    'output_directory',
+    'output_file_name',
+    'progress_report',
+    'reference_mesh',
+    'surface_override',
+    'target_selectors',
+    'voxcity',
+    'with_reflections',
+})
+
+
 def get_building_solar_irradiance(
     voxcity,
     building_svf_mesh=None,
@@ -306,6 +328,7 @@ def get_building_solar_irradiance(
         validity patterns: a face whose irradiance is NaN still reports the
         real normal that produced it.
     """
+    warn_unknown_kwargs("get_building_solar_irradiance", kwargs, _GET_BUILDING_SOLAR_IRRADIANCE_KWARGS)
     direct_normal_irradiance = clamp_negative_irradiance(direct_normal_irradiance, "direct_normal_irradiance")
     diffuse_irradiance = clamp_negative_irradiance(diffuse_irradiance, "diffuse_irradiance")
     # Handle positional argument order from VoxCity API
@@ -644,6 +667,39 @@ def get_building_solar_irradiance(
     return building_mesh
 
 
+# Keys get_cumulative_building_solar_irradiance() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_CUMULATIVE_BUILDING_SOLAR_IRRADIANCE_KWARGS = frozenset({
+    'azimuth_degrees_ori',
+    'building_class_id',
+    'building_svf_mesh',
+    'computation_mask',
+    'daily_end_hour',
+    'daily_start_hour',
+    'default_lad',
+    'diffuse_irradiance',
+    'direct_normal_irradiance',
+    'elevation_degrees',
+    'n_azimuth',
+    'n_elevation',
+    'n_reflection_steps',
+    'obj_export',
+    'output_directory',
+    'output_file_name',
+    'period_end',
+    'period_start',
+    'progress_report',
+    'reference_mesh',
+    'sky_discretization',
+    'surface_override',
+    'target_selectors',
+    'time_step_hours',
+    'use_sky_patches',
+    'voxcity',
+    'with_reflections',
+})
+
+
 def get_cumulative_building_solar_irradiance(
     voxcity,
     building_svf_mesh,
@@ -684,6 +740,7 @@ def get_cumulative_building_solar_irradiance(
         thing here. Absent when no override table was supplied, including
         when the input mesh arrives carrying an earlier run's export.
     """
+    warn_unknown_kwargs("get_cumulative_building_solar_irradiance", kwargs, _GET_CUMULATIVE_BUILDING_SOLAR_IRRADIANCE_KWARGS)
     from datetime import datetime
     import pytz
     
@@ -923,6 +980,49 @@ def get_cumulative_building_solar_irradiance(
     return result_mesh
 
 
+# Keys get_building_sunlight_hours() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_BUILDING_SUNLIGHT_HOURS_KWARGS = frozenset({
+    'azimuth_degrees_ori',
+    'building_class_id',
+    'building_svf_mesh',
+    'computation_mask',
+    'daily_end_hour',
+    'daily_start_hour',
+    'default_lad',
+    'diffuse_irradiance',
+    'direct_normal_irradiance',
+    'download_nearest_epw',
+    'elevation_degrees',
+    'epw_file_path',
+    'max_distance',
+    'min_elevation',
+    'n_azimuth',
+    'n_elevation',
+    'n_reflection_steps',
+    'obj_export',
+    'output_dir',
+    'output_directory',
+    'output_file_name',
+    'period_end',
+    'period_start',
+    'progress_report',
+    'rectangle_vertices',
+    'reference_mesh',
+    'reinhart_mf',
+    'sky_discretization',
+    'sky_n_azimuth',
+    'sky_n_elevation',
+    'sky_n_patches',
+    'surface_override',
+    'target_selectors',
+    'time_step_hours',
+    'use_sky_patches',
+    'voxcity',
+    'with_reflections',
+})
+
+
 def get_building_sunlight_hours(
     voxcity,
     building_svf_mesh=None,
@@ -971,6 +1071,7 @@ def get_building_sunlight_hours(
         the early return for a period with no sunshine at all, which runs no
         timestep and so has nothing to report a normal for.
     """
+    warn_unknown_kwargs("get_building_sunlight_hours", kwargs, _GET_BUILDING_SUNLIGHT_HOURS_KWARGS)
     from datetime import datetime
     import pytz
     
@@ -1224,6 +1325,51 @@ def get_building_sunlight_hours(
     return result_mesh
 
 
+# Keys get_building_global_solar_irradiance_using_epw() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_BUILDING_GLOBAL_SOLAR_IRRADIANCE_USING_EPW_KWARGS = frozenset({
+    'azimuth_degrees_ori',
+    'building_class_id',
+    'building_svf_mesh',
+    'calc_time',
+    'computation_mask',
+    'daily_end_hour',
+    'daily_start_hour',
+    'default_lad',
+    'diffuse_irradiance',
+    'diffuse_irradiance_scaling',
+    'direct_normal_irradiance',
+    'direct_normal_irradiance_scaling',
+    'download_nearest_epw',
+    'elevation_degrees',
+    'epw_file_path',
+    'lat',
+    'lon',
+    'max_distance',
+    'n_azimuth',
+    'n_elevation',
+    'n_reflection_steps',
+    'obj_export',
+    'output_dir',
+    'output_directory',
+    'output_file_name',
+    'period_end',
+    'period_start',
+    'progress_report',
+    'rectangle_vertices',
+    'reference_mesh',
+    'sky_discretization',
+    'surface_override',
+    'target_selectors',
+    'time_step_hours',
+    'tz',
+    'use_sky_patches',
+    'voxcity',
+    'weather_df',
+    'with_reflections',
+})
+
+
 def get_building_global_solar_irradiance_using_epw(
     voxcity,
     calc_type: str = 'instantaneous',
@@ -1246,6 +1392,7 @@ def get_building_global_solar_irradiance_using_epw(
     Returns:
         Trimesh object with irradiance values in metadata
     """
+    warn_unknown_kwargs("get_building_global_solar_irradiance_using_epw", kwargs, _GET_BUILDING_GLOBAL_SOLAR_IRRADIANCE_USING_EPW_KWARGS)
     from datetime import datetime
     import pytz
     

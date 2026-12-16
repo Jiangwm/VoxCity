@@ -2,6 +2,7 @@
 Stage 2: Physics - convert geometry to irradiance.
 """
 
+from ...utils.kwargs_check import warn_unknown_kwargs
 import numpy as np
 import matplotlib.pyplot as plt
 from numba import njit, prange
@@ -16,6 +17,25 @@ from .kernels import compute_direct_solar_irradiance_map_binary
 from ...utils.weather.epw import clamp_negative_irradiance
 
 
+# Keys get_direct_solar_irradiance_map() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_DIRECT_SOLAR_IRRADIANCE_MAP_KWARGS = frozenset({
+    'alpha',
+    'colormap',
+    'dem_grid',
+    'include_building_roofs',
+    'num_colors',
+    'obj_export',
+    'output_directory',
+    'output_file_name',
+    'tree_k',
+    'tree_lad',
+    'view_point_height',
+    'vmax',
+    'vmin',
+})
+
+
 def get_direct_solar_irradiance_map(
     voxcity: VoxCity,
     azimuth_degrees_ori,
@@ -27,6 +47,7 @@ def get_direct_solar_irradiance_map(
     """
     Compute horizontal direct irradiance map (W/m²) with tree transmittance.
     """
+    warn_unknown_kwargs("get_direct_solar_irradiance_map", kwargs, _GET_DIRECT_SOLAR_IRRADIANCE_MAP_KWARGS)
     direct_normal_irradiance = clamp_negative_irradiance(direct_normal_irradiance, "direct_normal_irradiance")
     voxel_data = voxcity.voxels.classes
     meshsize = voxcity.voxels.meta.meshsize
@@ -100,6 +121,33 @@ def get_direct_solar_irradiance_map(
     return direct_map
 
 
+# Keys get_diffuse_solar_irradiance_map() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_DIFFUSE_SOLAR_IRRADIANCE_MAP_KWARGS = frozenset({
+    'N_azimuth',
+    'N_elevation',
+    'N_rays',
+    'alpha',
+    'colormap',
+    'dem_grid',
+    'elevation_max_degrees',
+    'elevation_min_degrees',
+    'include_building_roofs',
+    'num_colors',
+    'obj_export',
+    'output_directory',
+    'output_file_name',
+    'ray_sampling',
+    'show_plot',
+    'tree_k',
+    'tree_lad',
+    'view_point_height',
+    'vmax',
+    'vmin',
+    'voxcity',
+})
+
+
 def get_diffuse_solar_irradiance_map(
     voxcity: VoxCity,
     diffuse_irradiance=1.0,
@@ -109,6 +157,7 @@ def get_diffuse_solar_irradiance_map(
     """
     Compute diffuse horizontal irradiance map (W/m²) using SVF.
     """
+    warn_unknown_kwargs("get_diffuse_solar_irradiance_map", kwargs, _GET_DIFFUSE_SOLAR_IRRADIANCE_MAP_KWARGS)
     diffuse_irradiance = clamp_negative_irradiance(diffuse_irradiance, "diffuse_irradiance")
     meshsize = voxcity.voxels.meta.meshsize
     view_point_height = kwargs.get("view_point_height", 1.5)
@@ -157,6 +206,37 @@ def get_diffuse_solar_irradiance_map(
     return diffuse_map
 
 
+# Keys get_global_solar_irradiance_map() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_GLOBAL_SOLAR_IRRADIANCE_MAP_KWARGS = frozenset({
+    'N_azimuth',
+    'N_elevation',
+    'N_rays',
+    'alpha',
+    'azimuth_degrees_ori',
+    'colormap',
+    'dem_grid',
+    'diffuse_irradiance',
+    'direct_normal_irradiance',
+    'elevation_degrees',
+    'elevation_max_degrees',
+    'elevation_min_degrees',
+    'include_building_roofs',
+    'num_colors',
+    'obj_export',
+    'output_directory',
+    'output_file_name',
+    'ray_sampling',
+    'show_plot',
+    'tree_k',
+    'tree_lad',
+    'view_point_height',
+    'vmax',
+    'vmin',
+    'voxcity',
+})
+
+
 def get_global_solar_irradiance_map(
     voxcity: VoxCity,
     azimuth_degrees_ori,
@@ -169,6 +249,7 @@ def get_global_solar_irradiance_map(
     """
     Combine direct and diffuse horizontal irradiance (W/m²).
     """
+    warn_unknown_kwargs("get_global_solar_irradiance_map", kwargs, _GET_GLOBAL_SOLAR_IRRADIANCE_MAP_KWARGS)
     direct_normal_irradiance = clamp_negative_irradiance(direct_normal_irradiance, "direct_normal_irradiance")
     diffuse_irradiance = clamp_negative_irradiance(diffuse_irradiance, "diffuse_irradiance")
     direct_map = get_direct_solar_irradiance_map(
@@ -555,6 +636,18 @@ def compute_cumulative_solar_irradiance_faces_masked_timeseries(
     return out_dir, out_diff, out_glob
 
 
+# Keys get_building_solar_irradiance() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_BUILDING_SOLAR_IRRADIANCE_KWARGS = frozenset({
+    'fast_path',
+    'precomputed_geometry',
+    'precomputed_masks',
+    'progress_report',
+    'tree_k',
+    'tree_lad',
+})
+
+
 def get_building_solar_irradiance(
     voxcity: VoxCity,
     building_svf_mesh,
@@ -567,6 +660,7 @@ def get_building_solar_irradiance(
     """
     Compute per-face direct/diffuse/global (W/m²) on a building mesh with SVF.
     """
+    warn_unknown_kwargs("get_building_solar_irradiance", kwargs, _GET_BUILDING_SOLAR_IRRADIANCE_KWARGS)
     direct_normal_irradiance = clamp_negative_irradiance(direct_normal_irradiance, "direct_normal_irradiance")
     diffuse_irradiance = clamp_negative_irradiance(diffuse_irradiance, "diffuse_irradiance")
     tree_k = kwargs.get("tree_k", 0.6)

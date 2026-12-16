@@ -2,6 +2,7 @@
 Stage 4: High-level workflows & I/O.
 """
 
+from ...utils.kwargs_check import warn_unknown_kwargs
 from datetime import datetime
 import pytz
 
@@ -15,6 +16,75 @@ from .temporal import get_cumulative_global_solar_irradiance, get_cumulative_bui
 from ..visibility import get_surface_view_factor
 
 
+# Keys get_global_solar_irradiance_using_epw() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_GLOBAL_SOLAR_IRRADIANCE_USING_EPW_KWARGS = frozenset({
+    'N_azimuth',
+    'N_elevation',
+    'N_rays',
+    'allow_http_fallback',
+    'allow_insecure_ssl',
+    'alpha',
+    'azimuth_arr',
+    'azimuth_degrees_ori',
+    'calc_time',
+    'colormap',
+    'dem_grid',
+    'df',
+    'dhi_arr',
+    'diffuse_irradiance',
+    'diffuse_irradiance_scaling',
+    'direct_normal_irradiance',
+    'direct_normal_irradiance_scaling',
+    'dni_arr',
+    'download_nearest_epw',
+    'elevation_arr',
+    'elevation_degrees',
+    'elevation_max_degrees',
+    'elevation_min_degrees',
+    'end_hour',
+    'end_time',
+    'epw_file_path',
+    'include_building_roofs',
+    'lat',
+    'lon',
+    'max_distance',
+    'max_distance_km',
+    'mf',
+    'n_azimuth',
+    'n_elevation',
+    'n_patches',
+    'num_colors',
+    'numba_num_threads',
+    'obj_export',
+    'output_dir',
+    'output_directory',
+    'output_file_name',
+    'progress_report',
+    'ray_sampling',
+    'rectangle_vertices',
+    'reinhart_mf',
+    'show_each_timestep',
+    'show_plot',
+    'sky_discretization',
+    'sky_n_azimuth',
+    'sky_n_elevation',
+    'sky_n_patches',
+    'ssl_verify',
+    'start_hour',
+    'start_time',
+    'time_step_hours',
+    'tree_k',
+    'tree_lad',
+    'tz',
+    'use_sky_patches',
+    'view_point_height',
+    'vmax',
+    'vmin',
+    'voxcity',
+})
+
+
 def get_global_solar_irradiance_using_epw(
     voxcity: VoxCity,
     calc_type: str = "instantaneous",
@@ -25,6 +95,7 @@ def get_global_solar_irradiance_using_epw(
     """
     Compute global irradiance from EPW, either instantaneous or cumulative.
     """
+    warn_unknown_kwargs("get_global_solar_irradiance_using_epw", kwargs, _GET_GLOBAL_SOLAR_IRRADIANCE_USING_EPW_KWARGS)
     # EPW acquisition
     download_nearest_epw = kwargs.get("download_nearest_epw", False)
     epw_file_path = kwargs.get("epw_file_path", None)
@@ -123,10 +194,54 @@ def get_global_solar_irradiance_using_epw(
         return solar_map
 
     raise ValueError("calc_type must be 'instantaneous' or 'cumulative'")
+# Keys get_building_global_solar_irradiance_using_epw() and the functions it forwards **kwargs to may read
+# (drift-tested against an AST harvest, ADR 0043).
+_GET_BUILDING_GLOBAL_SOLAR_IRRADIANCE_USING_EPW_KWARGS = frozenset({
+    'N_azimuth',
+    'N_elevation',
+    'allow_http_fallback',
+    'allow_insecure_ssl',
+    'azimuth_degrees',
+    'building_id_grid',
+    'building_svf_mesh',
+    'calc_time',
+    'calc_type',
+    'debug',
+    'diffuse_irradiance',
+    'diffuse_irradiance_scaling',
+    'direct_normal_irradiance',
+    'direct_normal_irradiance_scaling',
+    'download_nearest_epw',
+    'elevation_degrees',
+    'epw_file_path',
+    'fast_path',
+    'max_distance',
+    'max_distance_km',
+    'mesh_output_path',
+    'numba_num_threads',
+    'output_dir',
+    'output_directory',
+    'output_file_name',
+    'period_end',
+    'period_start',
+    'precomputed_geometry',
+    'precomputed_masks',
+    'progress_report',
+    'rectangle_vertices',
+    'save_mesh',
+    'ssl_verify',
+    'time_step_hours',
+    'tree_k',
+    'tree_lad',
+    'voxcity',
+})
+
+
 def get_building_global_solar_irradiance_using_epw(*args, **kwargs):
     """
     Compute building-surface irradiance using EPW (instantaneous or cumulative).
     """
+    warn_unknown_kwargs("get_building_global_solar_irradiance_using_epw", kwargs, _GET_BUILDING_GLOBAL_SOLAR_IRRADIANCE_USING_EPW_KWARGS)
     voxcity: VoxCity = kwargs.get("voxcity")
     if voxcity is None and len(args) > 0 and isinstance(args[0], VoxCity):
         voxcity = args[0]
