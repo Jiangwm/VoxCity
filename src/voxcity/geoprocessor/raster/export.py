@@ -25,6 +25,11 @@ def _boxes(minx: ArrayLike, miny: ArrayLike, maxx: ArrayLike, maxy: ArrayLike) -
     return shapely.polygons(coords)
 
 
+def _empty_value_gdf() -> gpd.GeoDataFrame:
+    """Empty result for a grid with zero rows or columns (ADR 0023)."""
+    return gpd.GeoDataFrame({'geometry': gpd.GeoSeries([], dtype="geometry"), 'value': []}, crs=CRS.from_epsg(4326))
+
+
 def grid_to_geodataframe(
     grid_ori: np.ndarray, rectangle_vertices: Sequence[Tuple[float, float]], meshsize: float
 ) -> gpd.GeoDataFrame:
@@ -41,6 +46,8 @@ def grid_to_geodataframe(
     max_lat = max(v[1] for v in rectangle_vertices)
 
     rows, cols = grid.shape
+    if rows == 0 or cols == 0:
+        return _empty_value_gdf()
 
     transformer_to_mercator = setup_transformer("EPSG:4326", "EPSG:3857")
     transformer_to_wgs84 = setup_transformer("EPSG:3857", "EPSG:4326")
@@ -95,6 +102,8 @@ def grid_to_point_geodataframe(
     max_lat = max(v[1] for v in rectangle_vertices)
 
     rows, cols = grid.shape
+    if rows == 0 or cols == 0:
+        return _empty_value_gdf()
 
     transformer_to_mercator = setup_transformer("EPSG:4326", "EPSG:3857")
     transformer_to_wgs84 = setup_transformer("EPSG:3857", "EPSG:4326")
