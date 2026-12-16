@@ -34,3 +34,4 @@
 | [0027](0027-mesh-failures-logged.md) | 地表网格提取与导出失败写入日志 | 已采纳 | V28 |
 | [0028](0028-sun-below-horizon-no-direct.md) | 太阳在地平线及以下时直射辐射为 0 | 已采纳 | V29 |
 | [0029](0029-gpu-ground-radiation-roof-nan.md) | GPU 地面辐射：不含屋顶时屋顶与水面为 NaN（行为变更） | 已采纳 | V30 |
+| [0030](0030-mypy-pass-invalid-rectangle-error.md) | mypy 检查改动模块：修正标注，顶点不足给出明确错误 | 已采纳 | V31 |
