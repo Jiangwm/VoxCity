@@ -224,7 +224,13 @@ def create_land_cover_grid_from_gdf_polygon(
                 all_touched=False,  # Only cells whose center is inside
             )
         except Exception:
-            # Fallback: try each geometry individually
+            # Fallback: try each geometry individually. Never silent (ADR 0020):
+            # geometries that still fail are dropped from the land-cover grid.
+            _logger.warning(
+                "Batch rasterization failed for land-cover class %r; retrying %d geometries one by one",
+                lc_class, len(shapes), exc_info=True,
+            )
+            dropped = 0
             for geom, val in shapes:
                 try:
                     features.rasterize(
@@ -234,7 +240,13 @@ def create_land_cover_grid_from_gdf_polygon(
                         all_touched=False,
                     )
                 except Exception:
+                    dropped += 1
                     continue
+            if dropped:
+                _logger.warning(
+                    "Dropped %d of %d %r geometries that could not be rasterized",
+                    dropped, len(shapes), lc_class,
+                )
 
     # Apply ocean detection on the bounding-box grid BEFORE resampling
     if detect_ocean:
@@ -276,7 +288,7 @@ def create_land_cover_grid_from_gdf_polygon(
                         _logger.info(f"  Ocean detection: {ocean_count:,} cells ({pct:.1f}%) classified as '{ocean_class}'")
                         
                 except Exception as e:
-                    _logger.info(f"  Warning: Ocean rasterization failed: {e}")
+                    _logger.warning(f"  Warning: Ocean rasterization failed: {e}")
             else:
                 from ...downloader.ocean import check_if_area_is_ocean_via_land_features
                 is_ocean = check_if_area_is_ocean_via_land_features(rectangle_vertices)
@@ -289,7 +301,7 @@ def create_land_cover_grid_from_gdf_polygon(
                         _logger.info(f"  Ocean detection: {ocean_count:,} cells ({pct:.1f}%) classified as '{ocean_class}' (open ocean)")
                         
         except Exception as e:
-            _logger.info(f"  Warning: Ocean detection failed: {e}")
+            _logger.warning(f"  Warning: Ocean detection failed: {e}")
 
     # Sample the bounding-box grid at rotated cell centre coordinates
     cc = compute_cell_center_coords(rectangle_vertices, meshsize)

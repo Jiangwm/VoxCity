@@ -5,6 +5,9 @@ from shapely.geometry import Polygon, box
 
 from ..utils import initialize_geod, calculate_distance, normalize_to_one_meter
 from voxcity.utils.projector import GridGeom
+from ...utils.logging import get_logger
+
+_logger = get_logger(__name__)
 
 
 def apply_operation(arr: np.ndarray, meshsize: float) -> np.ndarray:
@@ -79,7 +82,8 @@ def process_grid(grid_bi: np.ndarray, dem_grid: np.ndarray) -> np.ndarray:
     try:
         return process_grid_optimized(grid_bi, dem_grid)
     except Exception as e:
-        print(f"Optimized process_grid failed: {e}, using original method")
+        _logger.warning("Optimized process_grid failed (%s); using the original method", e,
+                        exc_info=True)
         unique_ids = np.unique(grid_bi[grid_bi != 0])
         result = dem_grid.copy()
         for id_num in unique_ids:

@@ -560,6 +560,9 @@ def get_surface_view_factor(voxcity, **kwargs):
         except Exception as e:
             if debug:
                 print(f"Fast view-factor path failed: {e}. Falling back to standard path.")
+            # Never silent (ADR 0020), like the view-index fast path (ADR 0010).
+            _logger.warning("Surface view-factor fast path failed; using the standard path",
+                            exc_info=True)
             face_vf_values = None
     if face_vf_values is None:
         face_vf_values = compute_view_factor_for_all_faces(
