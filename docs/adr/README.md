@@ -24,3 +24,4 @@
 | [0017](0017-voxelizer-replace-nan-flat-pass.md) | 体素化：replace_nan_in_nested 一次扁平遍历 | 已采纳 | V17 |
 | [0018](0018-obj-export-batched-greedy-numba.md) | OBJ 导出：numba 贪心网格化加批量顶点去重 | 已采纳 | V18 |
 | [0019](0019-svf-3d-tile-empty-space-skipping.md) | （否决）SVF 射线追踪：3D 分块空域跳跃 | 已否决 | V19 |
+| [0020](0020-never-silent-fallbacks.md) | 回退路径不再静默：失败一律记 warning | 已采纳 | V20 |
