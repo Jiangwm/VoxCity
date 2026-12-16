@@ -296,6 +296,159 @@ def mesh_faces(mask, layer_index, axis, positive_direction, normal_idx, voxel_si
             last_material = material_name
         faces_out.extend(faces)
 
+_MESH_FACES_IMPL = mesh_faces  # export_obj takes the legacy per-layer route if this is replaced
+
+
+@njit(cache=True)
+def _greedy_rectangles_nb(mask):
+    """Numba port of _greedy_rectangles for an int64 2-D mask (ADR 0018).
+
+    Returns arrays (u, v, width, height, value) of the rectangles in exactly
+    the order _greedy_rectangles yields them.
+    """
+    h, w = mask.shape
+    cap = h * w
+    us = np.empty(cap, dtype=np.int64)
+    vs = np.empty(cap, dtype=np.int64)
+    ws = np.empty(cap, dtype=np.int64)
+    hs = np.empty(cap, dtype=np.int64)
+    vals = np.empty(cap, dtype=np.int64)
+    visited = np.zeros((h, w), dtype=np.bool_)
+    n = 0
+    for u in range(h):
+        v = 0
+        while v < w:
+            if visited[u, v] or mask[u, v] == 0:
+                v += 1
+                continue
+            value = mask[u, v]
+            width = 1
+            while v + width < w and mask[u, v + width] == value and not visited[u, v + width]:
+                width += 1
+            height = 1
+            done = False
+            while u + height < h and not done:
+                for k in range(width):
+                    if mask[u + height, v + k] != value or visited[u + height, v + k]:
+                        done = True
+                        break
+                if not done:
+                    height += 1
+            for uu in range(u, u + height):
+                for vv in range(v, v + width):
+                    visited[uu, vv] = True
+            us[n] = u
+            vs[n] = v
+            ws[n] = width
+            hs[n] = height
+            vals[n] = value
+            n += 1
+            v += width
+    return us[:n], vs[:n], ws[:n], hs[:n], vals[:n]
+
+
+def _layer_face_corners(us, vs, ws, hs, layer_index, axis, positive_direction, voxel_size):
+    """Corner coordinates (R, 4, 3) in the order mesh_faces visits them.
+
+    Same float expressions as mesh_faces: float(u) * voxel_size etc., and the
+    same per-axis corner layout and winding.
+    """
+    i = float(layer_index) * voxel_size
+    a0 = us.astype(np.float64) * voxel_size
+    a1 = (us + hs).astype(np.float64) * voxel_size
+    b0 = vs.astype(np.float64) * voxel_size
+    b1 = (vs + ws).astype(np.float64) * voxel_size
+    ii = np.full(us.shape[0], i)
+    if axis == 'x':
+        c = [(b0, a0, ii), (b0, a1, ii), (b1, a1, ii), (b1, a0, ii)]
+    elif axis == 'y':
+        c = [(b0, ii, a0), (b0, ii, a1), (b1, ii, a1), (b1, ii, a0)]
+    else:
+        c = [(ii, b0, a0), (ii, b0, a1), (ii, b1, a1), (ii, b1, a0)]
+    if axis == 'y':
+        order = (3, 2, 1, 0) if positive_direction else (0, 1, 2, 3)
+    else:
+        order = (0, 3, 2, 1) if positive_direction else (0, 1, 2, 3)
+    return np.stack([np.stack(c[o], axis=1) for o in order], axis=1)
+
+
+def _export_faces_fast(array, voxel_size, unique_voxel_values, normal_indices):
+    """Batched equivalent of export_obj's per-layer mesh_faces loop (ADR 0018).
+
+    Returns (vertices (V, 3) float64 in first-use order, blocks) where blocks
+    is a list of (value_index, triangles (F, 3) 1-based, normal_idx (F,)) in
+    the order materials first receive faces. Produces the same vertex order,
+    vertex indices and per-material face order as mesh_faces with a shared
+    vertex_dict, which an OBJ byte comparison in the tests pins down.
+    """
+    size_x, size_y, size_z = array.shape
+    corners, tri_local, mats, nrms = [], [], [], []
+    base = 0
+    passes = (('nx', 'x', False), ('px', 'x', True), ('ny', 'y', False),
+              ('py', 'y', True), ('nz', 'z', False), ('pz', 'z', True))
+    for direction, axis, positive in passes:
+        normal_idx = normal_indices[direction]
+        n_layers = {'x': size_x, 'y': size_y, 'z': size_z}[axis]
+        for layer in range(n_layers):
+            if axis == 'x':
+                voxel_slice = array[layer, :, :]
+                nb = layer - 1 if not positive else layer + 1
+                neighbor_slice = array[nb, :, :] if 0 <= nb < size_x else np.zeros_like(voxel_slice)
+            elif axis == 'y':
+                voxel_slice = array[:, layer, :]
+                nb = layer - 1 if not positive else layer + 1
+                neighbor_slice = array[:, nb, :] if 0 <= nb < size_y else np.zeros_like(voxel_slice)
+            else:
+                voxel_slice = array[:, :, layer]
+                nb = layer - 1 if not positive else layer + 1
+                neighbor_slice = array[:, :, nb] if 0 <= nb < size_z else np.zeros_like(voxel_slice)
+            mask = np.where((voxel_slice != neighbor_slice) & (voxel_slice != 0), voxel_slice, 0)
+            if not mask.any():
+                continue
+            us, vs, ws, hs, vals = _greedy_rectangles_nb(np.ascontiguousarray(mask, dtype=np.int64))
+            out_layer = layer + 1 if positive else layer
+            corners.append(_layer_face_corners(us, vs, ws, hs, out_layer, axis, positive,
+                                               voxel_size).reshape(-1, 3))
+            r = us.shape[0]
+            q = base + 4 * np.arange(r, dtype=np.int64)[:, None]
+            if axis == 'y':
+                t = np.stack([q + np.array([2, 1, 0]), q + np.array([3, 2, 0])], axis=1)
+            else:
+                t = np.stack([q + np.array([0, 1, 2]), q + np.array([0, 2, 3])], axis=1)
+            tri_local.append(t.reshape(-1, 3))
+            codes = np.searchsorted(unique_voxel_values, vals)
+            mats.append(np.repeat(codes, 2))
+            nrms.append(np.full(2 * r, normal_idx, dtype=np.int64))
+            base += 4 * r
+    if not corners:
+        return np.empty((0, 3)), []
+    allc = np.concatenate(corners)
+    _, first, inverse = np.unique(allc, axis=0, return_index=True, return_inverse=True)
+    rank = np.empty(first.shape[0], dtype=np.int64)
+    rank[np.argsort(first, kind='stable')] = np.arange(first.shape[0])
+    vid = rank[inverse.reshape(-1)] + 1
+    vertices = allc[np.sort(first)]
+    tris = vid[np.concatenate(tri_local)]
+    mat = np.concatenate(mats)
+    nrm = np.concatenate(nrms)
+    uniq_codes, first_m = np.unique(mat, return_index=True)
+    blocks = []
+    for code in uniq_codes[np.argsort(first_m, kind='stable')]:
+        sel = mat == code
+        blocks.append((int(code), tris[sel], nrm[sel]))
+    return vertices, blocks
+
+
+def _fast_export_eligible(array, voxel_size):
+    try:
+        vs = float(voxel_size)
+    except (TypeError, ValueError):
+        return False
+    return (mesh_faces is _MESH_FACES_IMPL and np.issubdtype(array.dtype, np.integer)
+            and (array.dtype.kind == 'i' or array.dtype.itemsize < 8)
+            and np.isfinite(vs) and vs > 0)
+
+
 def export_obj(array, output_dir, file_name, voxel_size=None, voxel_color_map=None):
     """
     Export a voxel array to OBJ format with materials and proper face orientations.
@@ -401,6 +554,12 @@ def export_obj(array, output_dir, file_name, voxel_size=None, voxel_color_map=No
         ('pz', (0, 0, 1)),
     ]
 
+    fast_vertices = fast_blocks = None
+    if _fast_export_eligible(array, voxel_size):
+        fast_vertices, fast_blocks = _export_faces_fast(
+            array, voxel_size, unique_voxel_values, normal_indices)
+        directions = []  # the per-layer mesh_faces loop below is not needed
+
     # Process each face direction
     for direction, normal in directions:
         normal_idx = normal_indices[direction]
@@ -471,11 +630,21 @@ def export_obj(array, output_dir, file_name, voxel_size=None, voxel_color_map=No
 
         # Write vertex coordinates
         f.write('# verts\n')
+        if fast_vertices is not None:
+            vertex_list = fast_vertices.tolist()
         f.write(''.join(f'v {vx:.6f} {vy:.6f} {vz:.6f}\n' for vx, vy, vz in vertex_list))
         f.write('\n')
 
         # Write faces grouped by material
         f.write('# faces\n')
+        if fast_blocks is not None:
+            for code, tris, nrm in fast_blocks:
+                material_name = voxel_value_to_material[unique_voxel_values[code]]
+                lines = [f'usemtl {material_name}\n']
+                lines.extend(f'f {a}//{ni} {b}//{ni} {c}//{ni}\n'
+                             for (a, b, c), ni in zip(tris.tolist(), nrm.tolist()))
+                lines.append('\n')
+                f.write(''.join(lines))
         for material_name, faces in faces_per_material.items():
             lines = [f'usemtl {material_name}\n']
             for face in faces:
