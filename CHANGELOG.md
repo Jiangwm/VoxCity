@@ -18,6 +18,12 @@
   `get_surface_landmark_visibility`, CPU and GPU) warn the same way when
   called directly with a keyword they do not read. This also surfaces CPU
   options the GPU versions ignore, such as `N_rays` or `sky_diffuse` (ADR 0035).
+- The solar entry points (CPU ground/building/cumulative/EPW and GPU ground,
+  building, volumetric, cumulative, sunlight-hours and EPW functions, 21 in
+  total) warn the same way about keywords that nothing along their forwarding
+  chain reads. Internal forwarding (global -> direct/diffuse, cumulative ->
+  instantaneous) stays silent; the known-key sets are drift-tested against an
+  AST harvest of the chain (ADR 0043).
 
 ### Fixed
 
