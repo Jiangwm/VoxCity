@@ -592,6 +592,9 @@ def get_sky_view_factor_map(voxcity, show_plot=False, **kwargs):
         2D array of SVF values
     """
     warn_unknown_kwargs("get_sky_view_factor_map", kwargs, _GET_SKY_VIEW_FACTOR_MAP_KWARGS)
+    # SVF is always mode='sky'; like the CPU version, a caller's mode is
+    # ignored instead of raising "multiple values" (ADR 0038).
+    kwargs.pop('mode', None)
     n_azimuth = kwargs.pop('N_azimuth', kwargs.pop('n_azimuth', 120))
     n_elevation = kwargs.pop('N_elevation', kwargs.pop('n_elevation', 20))
     # Same keys and defaults as the CPU get_sky_view_factor_map (ADR 0036):
@@ -1168,14 +1171,15 @@ def get_sky_view_factor_map_gpu(
     Returns:
         2D array of SVF values
     """
+    kwargs.pop('mode', None)  # always 'sky' (ADR 0038)
     return get_view_index_gpu(
         voxcity,
         mode='sky',
         view_point_height=view_point_height,
         n_azimuth=n_azimuth,
         n_elevation=n_elevation,
-        elevation_min_degrees=0.0,
-        elevation_max_degrees=90.0,
+        elevation_min_degrees=kwargs.pop('elevation_min_degrees', 0.0),
+        elevation_max_degrees=kwargs.pop('elevation_max_degrees', 90.0),
         tree_k=tree_k,
         tree_lad=tree_lad,
         show_plot=show_plot,

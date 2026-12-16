@@ -99,7 +99,9 @@ def get_global_solar_irradiance_using_epw(
             elevation_degrees,
             DNI,
             DHI,
-            show_plot=True,
+            # A caller's show_plot used to collide with this keyword
+            # ("multiple values for keyword argument"); default unchanged (ADR 0038).
+            show_plot=kwargs.pop("show_plot", True),
             **kwargs,
         )
         return solar_map
