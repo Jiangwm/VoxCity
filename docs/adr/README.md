@@ -36,3 +36,4 @@
 | [0029](0029-gpu-ground-radiation-roof-nan.md) | GPU 地面辐射：不含屋顶时屋顶与水面为 NaN（行为变更） | 已采纳 | V30 |
 | [0030](0030-mypy-pass-invalid-rectangle-error.md) | mypy 检查改动模块：修正标注，顶点不足给出明确错误 | 已采纳 | V31 |
 | [0031](0031-epw-missing-radiation.md) | EPW 缺测值（9999）与负值不再进入太阳辐射模拟 | 已采纳 | V32 |
+| [0032](0032-faster-min-heights-serialization.md) | 加速 min_heights 的 HDF5 序列化/反序列化 | 已采纳 | V33 |

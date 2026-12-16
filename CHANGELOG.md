@@ -31,6 +31,12 @@
 - Grid builders raise `InvalidRectangleError` (a ValueError and TypeError) for
   fewer than 4 rectangle vertices instead of a NoneType TypeError (ADR 0030).
 
+### Performance
+
+- Saving and loading VoxCity HDF5 files serializes the per-cell building
+  min-height lists about 2.5x (save) and 1.7x (load) faster; output is
+  identical (ADR 0032).
+
 ## 1.9.0 (2026-10-31)
 
 ### Added
