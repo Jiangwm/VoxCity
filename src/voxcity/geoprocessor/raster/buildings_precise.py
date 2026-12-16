@@ -17,6 +17,7 @@ import math
 
 import numpy as np
 import pandas as pd
+import shapely
 from shapely.errors import GEOSException
 
 from .core import create_cell_polygon
@@ -131,6 +132,45 @@ def _candidate_cells_by_building(building_polygons, grid_size, adjusted_meshsize
     return candidates
 
 
+def _build_cell_polygons(cell_keys, origin, adjusted_meshsize, u_vec, v_vec):
+    """Vectorized equivalent of calling create_cell_polygon per (i, j).
+
+    Corner coordinates are computed with the same floating-point operation
+    order as create_cell_polygon (origin + (i*du)*u_vec + (j*dv)*v_vec), so
+    the polygons are bit-identical; only the per-cell Python/shapely object
+    overhead is removed. Invalid cells are repaired with buffer(0) exactly as
+    before. Returns (cells, areas, bounds) as a shapely array, a list of
+    Python floats and a list of 4-tuples of Python floats.
+    """
+    if not cell_keys:
+        return np.empty(0, dtype=object), [], []
+    ij = np.asarray(cell_keys, dtype=np.int64)
+    i_idx, j_idx = ij[:, 0], ij[:, 1]
+    du, dv = adjusted_meshsize[0], adjusted_meshsize[1]
+    origin = np.asarray(origin)
+    u_vec = np.asarray(u_vec)
+    v_vec = np.asarray(v_vec)
+
+    def _corner(ii, jj):
+        a = (ii * du)[:, None] * u_vec[None, :]
+        b = (jj * dv)[:, None] * v_vec[None, :]
+        return origin[None, :] + a + b
+
+    coords = np.stack([
+        _corner(i_idx, j_idx),
+        _corner(i_idx + 1, j_idx),
+        _corner(i_idx + 1, j_idx + 1),
+        _corner(i_idx, j_idx + 1),
+    ], axis=1)
+    cells = shapely.polygons(coords)
+    invalid = ~shapely.is_valid(cells)
+    if invalid.any():
+        cells[invalid] = [c.buffer(0) for c in cells[invalid]]
+    areas = shapely.area(cells).tolist()
+    bounds = [tuple(b) for b in shapely.bounds(cells).tolist()]
+    return cells, areas, bounds
+
+
 def _process_with_geometry_intersection(filtered_gdf, grid_size, adjusted_meshsize,
                                         origin, u_vec, v_vec, complement_height):
     building_height_grid = np.zeros(grid_size)
@@ -144,11 +184,15 @@ def _process_with_geometry_intersection(filtered_gdf, grid_size, adjusted_meshsi
         building_polygons, grid_size, adjusted_meshsize, origin, u_vec, v_vec
     )
 
-    for (i, j), cand_ks in candidates.items():
-        cell = create_cell_polygon(origin, i, j, adjusted_meshsize, u_vec, v_vec)
-        if not cell.is_valid:
-            cell = cell.buffer(0)
-        cell_area = cell.area
+    cell_keys = list(candidates.keys())
+    cells, cell_areas, cell_bounds = _build_cell_polygons(
+        cell_keys, origin, adjusted_meshsize, u_vec, v_vec
+    )
+
+    for n_cell, ((i, j), cand_ks) in enumerate(candidates.items()):
+        cell = cells[n_cell]
+        cell_area = cell_areas[n_cell]
+        minx_c, miny_c, maxx_c, maxy_c = cell_bounds[n_cell]
 
         cell_buildings = []
         for k in cand_ks:
@@ -175,7 +219,6 @@ def _process_with_geometry_intersection(filtered_gdf, grid_size, adjusted_meshsi
         for (k, polygon, bbox, height, min_height, is_inner, feature_id, _) in cell_buildings:
             try:
                 minx_p, miny_p, maxx_p, maxy_p = bbox
-                minx_c, miny_c, maxx_c, maxy_c = cell.bounds
                 overlap_minx = max(minx_p, minx_c)
                 overlap_miny = max(miny_p, miny_c)
                 overlap_maxx = min(maxx_p, maxx_c)
