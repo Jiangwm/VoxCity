@@ -636,6 +636,7 @@ def get_building_solar_irradiance(
             building_mesh.export(f"{output_dir}/{output_file_name}.obj")
         except Exception as e:
             print(f"Error exporting mesh: {e}")
+            logger.warning("Surface mesh OBJ export failed", exc_info=True)  # ADR 0027
     
     return building_mesh
 

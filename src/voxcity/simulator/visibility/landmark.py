@@ -9,6 +9,11 @@ from ...exporter.obj import grid_to_obj, export_obj
 from ..common.coordinates import scene_points_to_uv_domain, scene_vectors_to_uv_domain
 
 
+from voxcity.utils.logging import get_logger
+
+_logger = get_logger(__name__)
+
+
 def mark_building_by_id(voxcity_grid_ori, building_id_grid_ori, ids, mark):
     voxcity_grid = voxcity_grid_ori.copy()
     building_id_grid = building_id_grid_ori  # uv_m layout, no flip needed
@@ -361,6 +366,7 @@ def get_surface_landmark_visibility(voxcity, building_gdf=None, **kwargs):
             return None, None
     except Exception as e:
         print(f"Error during mesh extraction: {e}")
+        _logger.warning("Surface mesh extraction failed", exc_info=True)  # ADR 0027
         return None, None
     if progress_report:
         print(f"Processing landmark visibility for {len(building_mesh.faces)} faces...")
@@ -413,5 +419,6 @@ def get_surface_landmark_visibility(voxcity, building_gdf=None, **kwargs):
             print(f"Exported surface mesh to {output_dir}/{output_file_name}.obj")
         except Exception as e:
             print(f"Error exporting mesh: {e}")
+            _logger.warning("Surface mesh OBJ export failed", exc_info=True)  # ADR 0027
     return building_mesh, voxel_data_modified
 

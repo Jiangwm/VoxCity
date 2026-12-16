@@ -39,6 +39,10 @@ from .workspace import (
     ViewWorkspaceKey,
 )
 import importlib as _importlib
+from voxcity.utils.logging import get_logger
+
+_logger = get_logger(__name__)
+
 # Use importlib to get the actual init_taichi MODULE (not the function that
 # voxcity.simulator_gpu.__init__.py re-exports under the same name).
 _init_taichi_module = _importlib.import_module("voxcity.simulator_gpu.init_taichi")
@@ -645,6 +649,7 @@ def get_surface_view_factor(voxcity, mode=None, **kwargs):
                 return None
         except Exception as e:
             print(f"Error during mesh extraction: {e}")
+            _logger.warning("Surface mesh extraction failed", exc_info=True)  # ADR 0027
             return None
     
     if progress_report:
@@ -731,6 +736,7 @@ def get_surface_view_factor(voxcity, mode=None, **kwargs):
                 print(f"Exported surface mesh to {output_dir}/{output_file_name}.obj")
         except Exception as e:
             print(f"Error exporting mesh: {e}")
+            _logger.warning("Surface mesh OBJ export failed", exc_info=True)  # ADR 0027
     
     return building_mesh
 
@@ -954,6 +960,7 @@ def get_surface_landmark_visibility(voxcity, building_gdf=None, **kwargs):
         raise ImportError("VoxCity geoprocessor.mesh module required for surface landmark visibility")
     except Exception as e:
         print(f"Error during mesh extraction: {e}")
+        _logger.warning("Surface mesh extraction failed", exc_info=True)  # ADR 0027
         return None, None
     
     if progress_report:
@@ -1014,6 +1021,7 @@ def get_surface_landmark_visibility(voxcity, building_gdf=None, **kwargs):
                 print(f"Exported surface mesh to {output_dir}/{output_file_name}.obj")
         except Exception as e:
             print(f"Error exporting mesh: {e}")
+            _logger.warning("Surface mesh OBJ export failed", exc_info=True)  # ADR 0027
     
     return building_mesh, voxel_data_modified
 

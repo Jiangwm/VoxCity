@@ -510,6 +510,7 @@ def get_surface_view_factor(voxcity, **kwargs):
             return None
     except Exception as e:
         print(f"Error during mesh extraction: {e}")
+        _logger.warning("Surface mesh extraction failed", exc_info=True)  # ADR 0027
         return None
     if progress_report:
         print(f"Processing view factor for {len(building_mesh.faces)} faces...")
@@ -594,6 +595,7 @@ def get_surface_view_factor(voxcity, **kwargs):
             print(f"Exported surface mesh to {output_dir}/{output_file_name}.obj")
         except Exception as e:
             print(f"Error exporting mesh: {e}")
+            _logger.warning("Surface mesh OBJ export failed", exc_info=True)  # ADR 0027
     return building_mesh
 """Visibility API aggregator.
 
