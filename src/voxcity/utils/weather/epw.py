@@ -1,6 +1,36 @@
 from pathlib import Path
 from typing import Tuple, Union
+import numpy as np
 import pandas as pd
+
+from ..logging import get_logger
+
+_logger = get_logger(__name__)
+
+# EPW "missing" sentinel for the radiation fields (EnergyPlus Auxiliary
+# Programs, EPW data dictionary): 9999 for direct/diffuse/global radiation.
+EPW_RADIATION_MISSING = 9999.0
+
+
+def clean_epw_radiation(values, name: str = "radiation") -> np.ndarray:
+    """Replace EPW missing-value sentinels (>= 9999) and negatives with 0 W/m².
+
+    Feeding 9999 W/m² hours into the solar simulators produced irradiance
+    totals many times the solar constant; a negative value is impossible.
+    Missing hours count as no radiation, and a warning reports how many
+    were replaced (ADR 0031).
+    """
+    arr = np.asarray(values, dtype=np.float64).copy()
+    missing = arr >= EPW_RADIATION_MISSING
+    negative = arr < 0
+    n_missing, n_negative = int(missing.sum()), int(negative.sum())
+    if n_missing or n_negative:
+        _logger.warning(
+            "EPW %s: replaced %d missing (>= 9999) and %d negative values with 0",
+            name, n_missing, n_negative,
+        )
+        arr[missing | negative] = 0.0
+    return arr
 
 
 def process_epw(epw_path: Union[str, Path]) -> Tuple[pd.DataFrame, dict]:
@@ -141,6 +171,9 @@ def read_epw_for_solar_simulation(epw_file_path):
 
     df = pd.DataFrame(data, columns=['time', 'DNI', 'DHI']).set_index('time')
     df = df.sort_index()
+    if len(df):
+        df['DNI'] = clean_epw_radiation(df['DNI'].to_numpy(), "DNI")
+        df['DHI'] = clean_epw_radiation(df['DHI'].to_numpy(), "DHI")
     return df, lon, lat, tz, elevation_m
 
 

@@ -226,6 +226,11 @@ def read_epw_solar_data(
         dt = datetime.date(row['year'], row['month'], row['day'])
         day_of_year[i] = dt.timetuple().tm_yday
         hour[i] = row['hour']
+
+    from voxcity.utils.weather.epw import clean_epw_radiation  # ADR 0031
+    dni = clean_epw_radiation(dni, "DNI")
+    dhi = clean_epw_radiation(dhi, "DHI")
+    ghi = clean_epw_radiation(ghi, "GHI")
     
     return EPWSolarData(
         timestamps=timestamps,
