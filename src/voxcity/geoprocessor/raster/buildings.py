@@ -59,6 +59,18 @@ def _validate_meshsize(meshsize: float) -> None:
         )
 
 
+def _to_wgs84_if_projected(gdf):
+    """Reproject a GeoDataFrame with a non-EPSG:4326 CRS to EPSG:4326.
+
+    GeoDataFrames without a CRS are returned unchanged (they have always been
+    treated as lon/lat here, without a warning).
+    """
+    crs = getattr(gdf, "crs", None)
+    if crs is not None and crs.to_epsg() != 4326:
+        return gdf.to_crs(epsg=4326)
+    return gdf
+
+
 def create_building_height_grid_from_gdf_polygon(
     gdf: gpd.GeoDataFrame,
     meshsize: float,
@@ -74,6 +86,11 @@ def create_building_height_grid_from_gdf_polygon(
     Returns: (building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings)
     """
     _validate_meshsize(meshsize)
+    # rectangle_vertices are lon/lat; footprints in a projected CRS (e.g. EPSG:3857)
+    # used to miss the bbox test and yield an all-zero grid silently (ADR 0021).
+    gdf = _to_wgs84_if_projected(gdf)
+    if gdf_comp is not None:
+        gdf_comp = _to_wgs84_if_projected(gdf_comp)
     geom = compute_grid_geometry(rectangle_vertices, meshsize)
     origin = geom["origin"]
     side_1, side_2 = geom["side_1"], geom["side_2"]
