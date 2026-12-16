@@ -29,3 +29,4 @@
 | [0022](0022-surface-landmark-uv-domain.md) | 地表地标可见性：网格坐标先转回 uv 域 | 已采纳 | V22 |
 | [0023](0023-empty-grid-to-gdf.md) | 栅格转 GeoDataFrame：空网格返回空表 | 已采纳 | V23 |
 | [0024](0024-coordinate-frame-audit-gpu-landmark-observer.md) | 坐标系审计（CPU 对 GPU）与 GPU 地标观察点修复 | 已采纳 | V24 |
+| [0025](0025-exporter-entry-point-fixes.md) | 导出器无测试入口：save_file 建目录、空模型导出 | 已采纳 | V25 |
