@@ -229,11 +229,16 @@ def _process_with_rasterio(filtered_gdf, grid_size, adjusted_meshsize, origin, u
     height_raster = np.zeros((grid_size[1], grid_size[0]), dtype=np.float64)
     id_raster = np.zeros((grid_size[1], grid_size[0]), dtype=np.float64)
 
+    # The valid regular buildings and their GeoJSON mappings are needed by
+    # three rasterize passes (height, id, min_height); compute them once.
+    valid_buildings = None
+    valid_geojson = []
     if len(regular_buildings) > 0:
         valid_buildings = regular_buildings[regular_buildings.geometry.is_valid].copy()
+        valid_geojson = [mapping(geom) for geom in valid_buildings.geometry]
         if len(valid_buildings) > 0:
-            height_shapes = [(mapping(geom), height) for geom, height in 
-                           zip(valid_buildings.geometry, valid_buildings['height']) 
+            height_shapes = [(geo, height) for geo, height in
+                           zip(valid_geojson, valid_buildings['height'])
                            if pd.notna(height) and height > 0]
             if height_shapes:
                 height_raster = features.rasterize(
@@ -243,8 +248,8 @@ def _process_with_rasterio(filtered_gdf, grid_size, adjusted_meshsize, origin, u
                     fill=0,
                     dtype=np.float64
                 )
-            id_shapes = [(mapping(geom), id_val) for geom, id_val in 
-                        zip(valid_buildings.geometry, valid_buildings['id'])]
+            id_shapes = [(geo, id_val) for geo, id_val in
+                        zip(valid_geojson, valid_buildings['id'])]
             if id_shapes:
                 id_raster = features.rasterize(
                     id_shapes,
@@ -271,10 +276,9 @@ def _process_with_rasterio(filtered_gdf, grid_size, adjusted_meshsize, origin, u
     building_min_height_grid = np.empty(grid_size, dtype=object)
     min_heights_raster = np.zeros((grid_size[1], grid_size[0]), dtype=np.float64)
     if len(regular_buildings) > 0:
-        valid_buildings = regular_buildings[regular_buildings.geometry.is_valid].copy()
         if len(valid_buildings) > 0:
-            min_height_shapes = [(mapping(geom), min_h) for geom, min_h in 
-                               zip(valid_buildings.geometry, valid_buildings['min_height']) 
+            min_height_shapes = [(geo, min_h) for geo, min_h in
+                               zip(valid_geojson, valid_buildings['min_height'])
                                if pd.notna(min_h)]
             if min_height_shapes:
                 min_heights_raster = features.rasterize(
