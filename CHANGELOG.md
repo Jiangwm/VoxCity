@@ -45,6 +45,10 @@
 - GPU `get_sky_view_factor_map` accepts `elevation_min_degrees` /
   `elevation_max_degrees` (previously a "multiple values" TypeError) and the CPU
   spelling `N_rays` (previously ignored), like the CPU version (ADR 0036).
+- GPU `get_view_index`, `get_sky_view_factor_map` and `get_landmark_visibility_map`
+  now honour `obj_export=True` (documented but previously a no-op), writing the
+  same OBJ files as the CPU versions; GPU `get_landmark_visibility_map` accepts
+  `show_plot` instead of raising a "multiple values" TypeError (ADR 0037).
 
 ### Performance
 

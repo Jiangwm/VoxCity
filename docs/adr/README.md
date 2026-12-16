@@ -41,3 +41,4 @@
 | [0034](0034-warn-unknown-generator-kwargs.md) | get_voxcity / get_voxcity_CityGML 对未知关键字参数发出警告 | 已采纳 | V35 |
 | [0035](0035-warn-unknown-visibility-kwargs.md) | 可视性模拟入口（CPU/GPU）对未知关键字参数发出警告 | 已采纳 | V36 |
 | [0036](0036-gpu-svf-kwargs-parity.md) | GPU get_sky_view_factor_map 支持 CPU 版的 N_rays 与仰角范围参数 | 已采纳 | V37 |
+| [0037](0037-gpu-visibility-obj-export-and-show-plot.md) | GPU 可视性包装函数：兑现 obj_export，landmark 接受 show_plot | 已采纳 | V38 |
