@@ -165,6 +165,26 @@ def _compute_ground_irradiance_with_reflections(
 # Public API Functions
 # =============================================================================
 
+def _cpu_ground_observer_valid(voxel_data: np.ndarray) -> np.ndarray:
+    """Columns where the CPU ground kernel (include_building_roofs=False) places an observer.
+
+    Mirrors voxcity.simulator.solar.kernels.compute_direct_solar_irradiance_map_binary:
+    the first z >= 1 from the bottom with voxel in (0, -2) above a voxel not in
+    (0, -2); the column is invalid (NaN) when that supporting voxel is water
+    (7, 8, 9) or negative (buildings, etc.), or when no such z exists (ADR 0029).
+    """
+    v = np.asarray(voxel_data)
+    if v.ndim != 3 or v.shape[2] < 2:
+        return np.zeros(v.shape[:2], dtype=bool)
+    open_ = (v == 0) | (v == -2)
+    surface = open_[:, :, 1:] & ~open_[:, :, :-1]
+    has = surface.any(axis=2)
+    first = np.argmax(surface, axis=2)
+    below = np.take_along_axis(v[:, :, :-1], first[:, :, None], axis=2)[:, :, 0]
+    bad = np.isin(below, (7, 8, 9)) | (below < 0)
+    return has & ~bad
+
+
 def get_direct_solar_irradiance_map(
     voxcity,
     azimuth_degrees_ori: float,
@@ -258,6 +278,10 @@ def get_direct_solar_irradiance_map(
         if sin_elev <= 0.0:
             # Sun at or below the horizon: no direct beam (ADR 0028).
             direct_map = np.where(np.isnan(direct_map), np.nan, 0.0)
+        if not include_building_roofs:
+            # Drop-in parity with the CPU map: rooftops, water and other
+            # unsupported surfaces are NaN unless roofs are requested (ADR 0029).
+            direct_map = np.where(_cpu_ground_observer_valid(voxel_data), direct_map, np.nan)
         
     
     if show_plot:
