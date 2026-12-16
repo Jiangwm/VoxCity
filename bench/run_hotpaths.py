@@ -213,6 +213,58 @@ def wl_export_obj():
     return run
 
 
+def _rect_2km():
+    lon0, lat0 = 139.70, 35.68
+    return [(lon0, lat0), (lon0 + 0.022, lat0), (lon0 + 0.022, lat0 + 0.018), (lon0, lat0 + 0.018)]
+
+
+def wl_veg_grid():
+    import geopandas as gpd
+    from shapely.geometry import box
+    from voxcity.geoprocessor.raster.canopy import create_vegetation_height_grid_from_gdf_polygon
+
+    rect = _rect_2km()
+    rng = np.random.default_rng(11)
+    n = 1500
+    x = rng.uniform(rect[0][0], rect[1][0], n)
+    y = rng.uniform(rect[0][1], rect[2][1], n)
+    s = rng.uniform(0.0001, 0.0006, n)
+    gdf = gpd.GeoDataFrame({"height": rng.uniform(2, 25, n)},
+                           geometry=[box(a, b, a + d, b + d) for a, b, d in zip(x, y, s)],
+                           crs="EPSG:4326")
+    return lambda: create_vegetation_height_grid_from_gdf_polygon(gdf, 5.0, rect)
+
+
+def wl_dem_grid():
+    import geopandas as gpd
+    from shapely.geometry import Point
+    from voxcity.geoprocessor.raster.canopy import create_dem_grid_from_gdf_polygon
+
+    rect = _rect_2km()
+    rng = np.random.default_rng(12)
+    gx, gy = np.meshgrid(np.linspace(rect[0][0], rect[1][0], 60),
+                         np.linspace(rect[0][1], rect[2][1], 50))
+    gdf = gpd.GeoDataFrame({"elevation": rng.uniform(0, 40, gx.size)},
+                           geometry=[Point(a, b) for a, b in zip(gx.ravel(), gy.ravel())],
+                           crs="EPSG:4326")
+    return lambda: create_dem_grid_from_gdf_polygon(gdf, 5.0, rect)
+
+
+def wl_grid_to_gdf():
+    from voxcity.geoprocessor.raster.export import grid_to_geodataframe, grid_to_point_geodataframe
+
+    rect = _rect_2km()
+    grid = np.random.default_rng(13).uniform(0, 1, (400, 440))
+
+    def run():
+        poly = grid_to_geodataframe(grid, rect, 5.0)
+        pts = grid_to_point_geodataframe(grid, rect, 5.0)
+        import shapely
+        return [shapely.get_coordinates(poly.geometry.values), poly["value"].to_numpy(),
+                shapely.get_coordinates(pts.geometry.values), pts["value"].to_numpy()]
+    return run
+
+
 WORKLOADS = {
     "building_grid": wl_building_grid,
     "network_interp": wl_network_interp,
@@ -223,6 +275,9 @@ WORKLOADS = {
     "svf_map": wl_svf_map,
     "global_solar": wl_global_solar,
     "export_obj": wl_export_obj,
+    "veg_grid": wl_veg_grid,
+    "dem_grid": wl_dem_grid,
+    "grid_to_gdf": wl_grid_to_gdf,
 }
 
 
