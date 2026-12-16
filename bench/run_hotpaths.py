@@ -280,6 +280,27 @@ def wl_veg_grid():
     return lambda: create_vegetation_height_grid_from_gdf_polygon(gdf, 5.0, rect)
 
 
+def wl_tree_canopy():
+    """Point-tree ellipsoid crowns: 8000 trees, some off-grid, swapped or NaN heights."""
+    import geopandas as gpd
+    from shapely.geometry import Point
+    from voxcity.geoprocessor.raster.canopy import create_canopy_grids_from_tree_gdf
+
+    rect = _rect_2km()
+    rng = np.random.default_rng(21)
+    n = 8000
+    x = rng.uniform(rect[0][0] - 0.001, rect[1][0] + 0.001, n)
+    y = rng.uniform(rect[0][1] - 0.001, rect[2][1] + 0.001, n)
+    top = rng.uniform(3, 25, n)
+    bot = rng.uniform(0, 8, n)
+    bot[rng.random(n) < 0.05] = np.nan
+    gdf = gpd.GeoDataFrame(
+        {"top_height": top, "bottom_height": bot, "crown_diameter": rng.uniform(2, 16, n),
+         "geometry_type": "point"},
+        geometry=[Point(a, b) for a, b in zip(x, y)], crs="EPSG:4326")
+    return lambda: list(create_canopy_grids_from_tree_gdf(gdf, 2.0, rect))
+
+
 def wl_dem_grid():
     import geopandas as gpd
     from shapely.geometry import Point
@@ -325,6 +346,7 @@ WORKLOADS = {
     "dem_grid": wl_dem_grid,
     "grid_to_gdf": wl_grid_to_gdf,
     "edge_values": wl_edge_values,
+    "tree_canopy": wl_tree_canopy,
 }
 
 
