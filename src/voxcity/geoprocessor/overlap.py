@@ -3,7 +3,19 @@ Utilities for processing overlaps between building footprints.
 """
 
 from rtree import index
+from pandas.api.types import is_extension_array_dtype
 from shapely.errors import GEOSException
+
+
+def _row_scalars(series):
+    """Return a column's values as the scalars a row lookup would yield.
+
+    df.iloc[k][col] on a mixed-dtype frame returns numpy scalars for numpy
+    columns and the extension array's scalars (e.g. pd.NA) otherwise.
+    """
+    if is_extension_array_dtype(series.dtype):
+        return list(series.array)
+    return list(series.to_numpy())
 
 
 def process_building_footprints_by_overlap(filtered_gdf, overlap_threshold=0.5):
@@ -34,12 +46,20 @@ def process_building_footprints_by_overlap(filtered_gdf, overlap_threshold=0.5):
             if fixed_geom.is_valid:
                 spatial_idx.insert(i, fixed_geom.bounds)
 
+    # Pre-extracted columns instead of per-row gdf_projected.iloc[k] access:
+    # building a row Series per lookup dominated the runtime. _row_scalars
+    # yields the same scalar objects (numpy scalars, pd.NA, ...) as iloc rows,
+    # which matters e.g. for np.float64 division by a zero area.
+    geoms = list(gdf_projected.geometry)
+    areas = _row_scalars(gdf_projected['area'])
+    ids = _row_scalars(gdf_projected['id'])
+
     id_mapping = {}
 
     for i in range(1, len(gdf_projected)):
-        current_poly = gdf_projected.iloc[i].geometry
-        current_area = gdf_projected.iloc[i].area
-        current_id = gdf_projected.iloc[i]['id']
+        current_poly = geoms[i]
+        current_area = areas[i]
+        current_id = ids[i]
 
         if current_id in id_mapping:
             continue
@@ -52,8 +72,8 @@ def process_building_footprints_by_overlap(filtered_gdf, overlap_threshold=0.5):
         potential_overlaps = [j for j in spatial_idx.intersection(current_poly.bounds) if j < i]
 
         for j in potential_overlaps:
-            larger_poly = gdf_projected.iloc[j].geometry
-            larger_id = gdf_projected.iloc[j]['id']
+            larger_poly = geoms[j]
+            larger_id = ids[j]
 
             if larger_id in id_mapping:
                 larger_id = id_mapping[larger_id]
@@ -69,16 +89,18 @@ def process_building_footprints_by_overlap(filtered_gdf, overlap_threshold=0.5):
                     overlap_ratio = overlap.area / current_area
                     if overlap_ratio > overlap_threshold:
                         id_mapping[current_id] = larger_id
-                        gdf_projected.at[i, 'id'] = larger_id
+                        # Mirrors the legacy gdf_projected.at[i, 'id'] write,
+                        # which later iterations read back via iloc[j]['id'].
+                        ids[i] = larger_id
                         break
             except (GEOSException, ValueError):
                 continue
 
-    for i, row in filtered_gdf.iterrows():
-        orig_id = row.get('id')
-        if orig_id in id_mapping:
-            filtered_gdf.at[i, 'id'] = id_mapping[orig_id]
+    if id_mapping:
+        orig_ids = (_row_scalars(filtered_gdf['id']) if 'id' in filtered_gdf.columns
+                    else [None] * len(filtered_gdf))
+        for label, orig_id in zip(filtered_gdf.index, orig_ids):
+            if orig_id in id_mapping:
+                filtered_gdf.at[label, 'id'] = id_mapping[orig_id]
 
     return filtered_gdf
-
-
