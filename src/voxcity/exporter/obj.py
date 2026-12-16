@@ -150,6 +150,52 @@ def create_face_vertices(coords, positive_direction, axis):
         else:
             return [coords[0], coords[1], coords[2], coords[3]]
 
+def _greedy_rectangles(mask):
+    """Greedy-mesh a 2D mask into same-value rectangles.
+
+    Yields (u, v, width, height, voxel_value) in exactly the order and shape
+    the original per-element loop in mesh_faces produced: rows u ascending,
+    columns v ascending, each rectangle grown first along v, then along u.
+    Works on Python lists (mask.tolist()) because per-element numpy scalar
+    indexing dominated export time. voxel_value is a Python scalar equal to
+    the mask element (it hashes and compares equal to the numpy value).
+    """
+    if not mask.any():
+        return
+    h, w = mask.shape
+    m = mask.tolist()
+    visited = [[False] * w for _ in range(h)]
+    for u in range(h):
+        row = m[u]
+        vis_row = visited[u]
+        v = 0
+        while v < w:
+            if vis_row[v] or row[v] == 0:
+                v += 1
+                continue
+            value = row[v]
+            width = 1
+            while v + width < w and row[v + width] == value and not vis_row[v + width]:
+                width += 1
+            height = 1
+            done = False
+            while u + height < h and not done:
+                r2 = m[u + height]
+                vis2 = visited[u + height]
+                for k in range(width):
+                    if r2[v + k] != value or vis2[v + k]:
+                        done = True
+                        break
+                if not done:
+                    height += 1
+            for uu in range(u, u + height):
+                vis_uu = visited[uu]
+                for vv in range(v, v + width):
+                    vis_uu[vv] = True
+            yield u, v, width, height, value
+            v += width
+
+
 def mesh_faces(mask, layer_index, axis, positive_direction, normal_idx, voxel_size_m, 
               vertex_dict, vertex_list, faces_per_material, voxel_value_to_material):
     """
@@ -191,115 +237,63 @@ def mesh_faces(mask, layer_index, axis, positive_direction, normal_idx, voxel_si
     """
 
     voxel_size = voxel_size_m
+    material_cache = {}
+    if axis not in ('x', 'y', 'z'):
+        return
+    # Same expressions as the legacy per-axis branches, hoisted out of the loop.
+    i = float(layer_index) * voxel_size
+    faces_out = None
+    last_material = None
 
-    # Create copy to avoid modifying original mask
-    mask = mask.copy()
-    h, w = mask.shape
-    
-    # Track which voxels have been processed
-    visited = np.zeros_like(mask, dtype=bool)
-
-    # Iterate through each position in the mask
-    for u in range(h):
-        v = 0
-        while v < w:
-            # Skip if already visited or empty voxel
-            if visited[u, v] or mask[u, v] == 0:
-                v += 1
-                continue
-
-            voxel_value = mask[u, v]
+    for u, v, width, height, voxel_value in _greedy_rectangles(mask):
+        material_name = material_cache.get(voxel_value)
+        if material_name is None:
             material_name = voxel_value_to_material[voxel_value]
+            material_cache[voxel_value] = material_name
 
-            # Greedy meshing: Find maximum width of consecutive same-value voxels
-            width = 1
-            while v + width < w and mask[u, v + width] == voxel_value and not visited[u, v + width]:
-                width += 1
+        a0 = float(u) * voxel_size
+        a1 = float(u + height) * voxel_size
+        b0 = float(v) * voxel_size
+        b1 = float(v + width) * voxel_size
+        # Corner order and the (c[2], c[1], c[0]) right-handed swap of the
+        # legacy code, then create_face_vertices' winding, written out.
+        if axis == 'x':
+            c0, c1, c2, c3 = (b0, a0, i), (b0, a1, i), (b1, a1, i), (b1, a0, i)
+        elif axis == 'y':
+            c0, c1, c2, c3 = (b0, i, a0), (b0, i, a1), (b1, i, a1), (b1, i, a0)
+        else:
+            c0, c1, c2, c3 = (i, b0, a0), (i, b0, a1), (i, b1, a1), (i, b1, a0)
+        if axis == 'y':
+            face_vertices = (c3, c2, c1, c0) if positive_direction else (c0, c1, c2, c3)
+        else:
+            face_vertices = (c0, c3, c2, c1) if positive_direction else (c0, c1, c2, c3)
 
-            # Find maximum height of same-value voxels
-            height = 1
-            done = False
-            while u + height < h and not done:
-                for k in range(width):
-                    if mask[u + height, v + k] != voxel_value or visited[u + height, v + k]:
-                        done = True
-                        break
-                if not done:
-                    height += 1
+        indices = []
+        for coord in face_vertices:
+            idx = vertex_dict.get(coord)
+            if idx is None:
+                vertex_list.append(coord)
+                idx = len(vertex_list)
+                vertex_dict[coord] = idx
+            indices.append(idx)
 
-            # Mark processed voxels as visited
-            visited[u:u + height, v:v + width] = True
+        if axis == 'y':
+            faces = (
+                {'vertices': [indices[2], indices[1], indices[0]], 'normal_idx': normal_idx},
+                {'vertices': [indices[3], indices[2], indices[0]], 'normal_idx': normal_idx},
+            )
+        else:
+            faces = (
+                {'vertices': [indices[0], indices[1], indices[2]], 'normal_idx': normal_idx},
+                {'vertices': [indices[0], indices[2], indices[3]], 'normal_idx': normal_idx},
+            )
 
-            # Generate vertex coordinates based on axis orientation
-            if axis == 'x':
-                i = float(layer_index) * voxel_size
-                y0 = float(u) * voxel_size
-                y1 = float(u + height) * voxel_size
-                z0 = float(v) * voxel_size
-                z1 = float(v + width) * voxel_size
-                coords = [
-                    (i, y0, z0),
-                    (i, y1, z0),
-                    (i, y1, z1),
-                    (i, y0, z1),
-                ]
-            elif axis == 'y':
-                i = float(layer_index) * voxel_size
-                x0 = float(u) * voxel_size
-                x1 = float(u + height) * voxel_size
-                z0 = float(v) * voxel_size
-                z1 = float(v + width) * voxel_size
-                coords = [
-                    (x0, i, z0),
-                    (x1, i, z0),
-                    (x1, i, z1),
-                    (x0, i, z1),
-                ]
-            elif axis == 'z':
-                i = float(layer_index) * voxel_size
-                x0 = float(u) * voxel_size
-                x1 = float(u + height) * voxel_size
-                y0 = float(v) * voxel_size
-                y1 = float(v + width) * voxel_size
-                coords = [
-                    (x0, y0, i),
-                    (x1, y0, i),
-                    (x1, y1, i),
-                    (x0, y1, i),
-                ]
-            else:
-                continue
-
-            # Convert to right-handed coordinate system
-            coords = [(c[2], c[1], c[0]) for c in coords]
-            face_vertices = create_face_vertices(coords, positive_direction, axis)
-
-            # Convert vertices to indices, adding new vertices as needed
-            indices = []
-            for coord in face_vertices:
-                if coord not in vertex_dict:
-                    vertex_list.append(coord)
-                    vertex_dict[coord] = len(vertex_list)
-                indices.append(vertex_dict[coord])
-
-            # Create triangulated faces with proper winding order
-            if axis == 'y':
-                faces = [
-                    {'vertices': [indices[2], indices[1], indices[0]], 'normal_idx': normal_idx},
-                    {'vertices': [indices[3], indices[2], indices[0]], 'normal_idx': normal_idx}
-                ]
-            else:
-                faces = [
-                    {'vertices': [indices[0], indices[1], indices[2]], 'normal_idx': normal_idx},
-                    {'vertices': [indices[0], indices[2], indices[3]], 'normal_idx': normal_idx}
-                ]
-
-            # Store faces by material
-            if material_name not in faces_per_material:
-                faces_per_material[material_name] = []
-            faces_per_material[material_name].extend(faces)
-
-            v += width
+        if material_name is not last_material:
+            faces_out = faces_per_material.get(material_name)
+            if faces_out is None:
+                faces_out = faces_per_material[material_name] = []
+            last_material = material_name
+        faces_out.extend(faces)
 
 def export_obj(array, output_dir, file_name, voxel_size=None, voxel_color_map=None):
     """
