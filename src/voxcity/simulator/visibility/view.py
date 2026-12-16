@@ -122,7 +122,8 @@ def get_view_index(voxcity, mode=None, hit_values=None, inclusion_mode=True, fas
             num_colors=num_colors,
             alpha=alpha,
             vmin=vmin,
-            vmax=vmax
+            vmax=vmax,
+            allow_degenerate_range=True,
         )
     return vi_map
 
@@ -189,7 +190,8 @@ def get_sky_view_factor_map(voxcity, show_plot=False, **kwargs):
             num_colors=num_colors,
             alpha=alpha,
             vmin=vmin,
-            vmax=vmax
+            vmax=vmax,
+            allow_degenerate_range=True,
         )
     return vi_map
 

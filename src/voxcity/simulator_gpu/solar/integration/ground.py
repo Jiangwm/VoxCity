@@ -1127,7 +1127,8 @@ def _export_irradiance_to_obj(voxcity, irradiance_map: np.ndarray, output_name: 
             num_colors=num_colors,
             alpha=alpha,
             vmin=vmin,
-            vmax=vmax
+            vmax=vmax,
+            allow_degenerate_range=True,
         )
     except ImportError:
         print("VoxCity exporter.obj required for OBJ export")

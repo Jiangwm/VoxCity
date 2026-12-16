@@ -92,6 +92,7 @@ def get_direct_solar_irradiance_map(
             alpha=alpha,
             vmin=vmin,
             vmax=vmax,
+            allow_degenerate_range=True,
         )
 
     return direct_map
@@ -147,6 +148,7 @@ def get_diffuse_solar_irradiance_map(
             alpha=alpha,
             vmin=vmin,
             vmax=vmax,
+            allow_degenerate_range=True,
         )
 
     return diffuse_map
@@ -212,6 +214,7 @@ def get_global_solar_irradiance_map(
             alpha=alpha,
             vmin=kwargs.get("vmin", 0.0),
             vmax=kwargs.get("vmax", vmax if "vmax" in kwargs else None),
+            allow_degenerate_range=True,
         )
 
     return global_map

@@ -672,7 +672,8 @@ def export_obj(array, output_dir, file_name, voxel_size=None, voxel_color_map=No
     _logger.info(f'OBJ and MTL files have been generated in {output_dir} with the base name "{file_name}".')
 
 def grid_to_obj(value_array_ori, dem_array_ori, output_dir, file_name, cell_size, offset,
-                 colormap_name='viridis', num_colors=256, alpha=1.0, vmin=None, vmax=None):
+                 colormap_name='viridis', num_colors=256, alpha=1.0, vmin=None, vmax=None,
+                 allow_degenerate_range=False):
     """
     Converts a 2D array of values and a corresponding DEM array to an OBJ file
     with specified colormap, transparency, and value range.
@@ -713,8 +714,13 @@ def grid_to_obj(value_array_ori, dem_array_ori, output_dir, file_name, cell_size
         - Maintains consistent coordinate system
         - Optimizes mesh generation for large grids
         
+        allow_degenerate_range (bool, optional): If True, vmin == vmax maps
+            every cell to the lowest colour (with a logged warning) instead of
+            raising. The simulators' obj_export paths set it (ADR 0039).
+
     Raises:
-        ValueError: If vmin equals vmax or if colormap_name is invalid
+        ValueError: If vmin equals vmax (unless allow_degenerate_range) or if
+            colormap_name is invalid
     """
     # Validate input arrays
     if value_array_ori.shape != dem_array_ori.shape:
@@ -736,14 +742,22 @@ def grid_to_obj(value_array_ori, dem_array_ori, output_dir, file_name, cell_size
     if vmax is None:
         vmax = np.nanmax(value_array)
     
-    # Handle case where vmin equals vmax
     if vmin == vmax:
-        raise ValueError("vmin and vmax cannot be the same value.")
-    
-    # Normalize values to [0, 1] based on vmin and vmax
-    normalized_values = (value_array - vmin) / (vmax - vmin)
-    # Clip normalized values to [0, 1]
-    normalized_values = np.clip(normalized_values, 0.0, 1.0)
+        if not allow_degenerate_range:
+            raise ValueError("vmin and vmax cannot be the same value.")
+        # Degenerate range (e.g. a uniform map, or an all-zero night-time
+        # irradiance map with vmin=0): like matplotlib's Normalize, every
+        # cell gets the lowest colour (ADR 0039).
+        _logger.warning(
+            "grid_to_obj(%s): vmin == vmax (%s); all cells use the lowest colour",
+            file_name, vmin,
+        )
+        normalized_values = np.where(np.isnan(value_array), np.nan, 0.0)
+    else:
+        # Normalize values to [0, 1] based on vmin and vmax
+        normalized_values = (value_array - vmin) / (vmax - vmin)
+        # Clip normalized values to [0, 1]
+        normalized_values = np.clip(normalized_values, 0.0, 1.0)
     
     # Prepare the colormap
     if colormap_name not in plt.colormaps():

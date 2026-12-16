@@ -232,7 +232,8 @@ def get_landmark_visibility_map(voxcity, building_gdf=None, **kwargs):
             num_colors=num_colors,
             alpha=alpha,
             vmin=vmin,
-            vmax=vmax
+            vmax=vmax,
+            allow_degenerate_range=True,
         )
         output_file_name_vox = 'voxcity_' + output_file_name
         export_obj(voxcity_grid, output_dir, output_file_name_vox, meshsize)

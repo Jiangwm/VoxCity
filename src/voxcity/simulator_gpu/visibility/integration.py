@@ -346,6 +346,7 @@ def _export_map_to_obj(value_map, voxcity, kwargs, view_point_height, *,
         alpha=kwargs.get("alpha", 1.0),
         vmin=vmin,
         vmax=vmax,
+        allow_degenerate_range=True,
     )
     return output_dir, output_file_name
 

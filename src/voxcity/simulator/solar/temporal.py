@@ -471,6 +471,7 @@ def get_cumulative_global_solar_irradiance(
             alpha=alpha,
             vmin=vmin,
             vmax=vmax,
+            allow_degenerate_range=True,
         )
 
     return cumulative_map
