@@ -26,6 +26,10 @@
   `export_large_voxel_model` handles zero-size arrays (ADR 0025).
 - Silent fallbacks and mesh-extraction failures are now logged as warnings
   (ADR 0020, 0027).
+- EPW radiation values marked missing (9999) or negative are read as 0 W/m²
+  with a warning instead of being fed to the solar simulators (ADR 0031).
+- Grid builders raise `InvalidRectangleError` (a ValueError and TypeError) for
+  fewer than 4 rectangle vertices instead of a NoneType TypeError (ADR 0030).
 
 ## 1.9.0 (2026-10-31)
 
