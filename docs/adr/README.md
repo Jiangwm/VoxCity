@@ -32,3 +32,4 @@
 | [0025](0025-exporter-entry-point-fixes.md) | 导出器无测试入口：save_file 建目录、空模型导出 | 已采纳 | V25 |
 | [0026](0026-cpu-gpu-semantic-divergences.md) | CPU 与 GPU 模拟器的语义差异登记（不修改） | 已采纳 | V27 |
 | [0027](0027-mesh-failures-logged.md) | 地表网格提取与导出失败写入日志 | 已采纳 | V28 |
+| [0028](0028-sun-below-horizon-no-direct.md) | 太阳在地平线及以下时直射辐射为 0 | 已采纳 | V29 |
