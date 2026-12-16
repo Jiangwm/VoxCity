@@ -54,6 +54,10 @@
   `mode` to GPU `get_sky_view_factor_map`, or `elevation_min/max_degrees` to the
   legacy `get_sky_view_factor_map_gpu`; a static test guards against new ones
   (ADR 0038).
+- `obj_export=True` in the CPU and GPU simulators no longer crashes with
+  "vmin and vmax cannot be the same value" on uniform maps or all-zero
+  night-time irradiance maps; those cells get the lowest colour. `grid_to_obj`
+  keeps raising by default and gains `allow_degenerate_range` (ADR 0039).
 
 ### Performance
 

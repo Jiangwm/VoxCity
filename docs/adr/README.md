@@ -43,3 +43,4 @@
 | [0036](0036-gpu-svf-kwargs-parity.md) | GPU get_sky_view_factor_map 支持 CPU 版的 N_rays 与仰角范围参数 | 已采纳 | V37 |
 | [0037](0037-gpu-visibility-obj-export-and-show-plot.md) | GPU 可视性包装函数：兑现 obj_export，landmark 接受 show_plot | 已采纳 | V38 |
 | [0038](0038-keyword-collision-sweep.md) | 清理 "multiple values for keyword argument" 崩溃并加静态防护 | 已采纳 | V39 |
+| [0039](0039-grid-to-obj-degenerate-range.md) | 模拟器 obj_export 在 vmin == vmax 时不再崩溃 | 已采纳 | V40 |
