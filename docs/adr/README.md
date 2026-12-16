@@ -26,3 +26,4 @@
 | [0019](0019-svf-3d-tile-empty-space-skipping.md) | （否决）SVF 射线追踪：3D 分块空域跳跃 | 已否决 | V19 |
 | [0020](0020-never-silent-fallbacks.md) | 回退路径不再静默：失败一律记 warning | 已采纳 | V20 |
 | [0021](0021-building-grid-reprojects-projected-footprints.md) | 建筑高度栅格化：投影坐标系轮廓先转 EPSG:4326 | 已采纳 | V21 |
+| [0022](0022-surface-landmark-uv-domain.md) | 地表地标可见性：网格坐标先转回 uv 域 | 已采纳 | V22 |
