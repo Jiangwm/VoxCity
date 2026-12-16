@@ -33,6 +33,29 @@ def clean_epw_radiation(values, name: str = "radiation") -> np.ndarray:
     return arr
 
 
+
+def clamp_negative_irradiance(value, name: str):
+    """Clamp a negative DNI/DHI passed straight to a solar API to 0 W/m².
+
+    Same policy as clean_epw_radiation for EPW files: negative irradiance is
+    impossible, so it counts as no radiation and a warning is logged
+    (ADR 0041). Non-negative input (and None/NaN) is returned unchanged,
+    as the same object.
+    """
+    if value is None:
+        return value
+    arr = np.asarray(value, dtype=np.float64)
+    negative = arr < 0
+    if not negative.any():
+        return value
+    _logger.warning("%s=%s is negative; using 0 W/m² instead", name,
+                    value if arr.ndim == 0 else f"<{int(negative.sum())} negative values>")
+    if arr.ndim == 0:
+        return 0.0
+    out = arr.copy()
+    out[negative] = 0.0
+    return out
+
 def process_epw(epw_path: Union[str, Path]) -> Tuple[pd.DataFrame, dict]:
     """
     Process an EPW file into a pandas DataFrame and header metadata.

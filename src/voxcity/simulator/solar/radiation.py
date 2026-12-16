@@ -13,6 +13,7 @@ from ..visibility import get_sky_view_factor_map
 from ..common.coordinates import scene_points_to_uv_domain, scene_vectors_to_uv_domain
 from ..common.raytracing import trace_ray_generic
 from .kernels import compute_direct_solar_irradiance_map_binary
+from ...utils.weather.epw import clamp_negative_irradiance
 
 
 def get_direct_solar_irradiance_map(
@@ -26,6 +27,7 @@ def get_direct_solar_irradiance_map(
     """
     Compute horizontal direct irradiance map (W/m²) with tree transmittance.
     """
+    direct_normal_irradiance = clamp_negative_irradiance(direct_normal_irradiance, "direct_normal_irradiance")
     voxel_data = voxcity.voxels.classes
     meshsize = voxcity.voxels.meta.meshsize
 
@@ -107,6 +109,7 @@ def get_diffuse_solar_irradiance_map(
     """
     Compute diffuse horizontal irradiance map (W/m²) using SVF.
     """
+    diffuse_irradiance = clamp_negative_irradiance(diffuse_irradiance, "diffuse_irradiance")
     meshsize = voxcity.voxels.meta.meshsize
     view_point_height = kwargs.get("view_point_height", 1.5)
     colormap = kwargs.get("colormap", "magma")
@@ -166,6 +169,8 @@ def get_global_solar_irradiance_map(
     """
     Combine direct and diffuse horizontal irradiance (W/m²).
     """
+    direct_normal_irradiance = clamp_negative_irradiance(direct_normal_irradiance, "direct_normal_irradiance")
+    diffuse_irradiance = clamp_negative_irradiance(diffuse_irradiance, "diffuse_irradiance")
     direct_map = get_direct_solar_irradiance_map(
         voxcity,
         azimuth_degrees_ori,
@@ -562,6 +567,8 @@ def get_building_solar_irradiance(
     """
     Compute per-face direct/diffuse/global (W/m²) on a building mesh with SVF.
     """
+    direct_normal_irradiance = clamp_negative_irradiance(direct_normal_irradiance, "direct_normal_irradiance")
+    diffuse_irradiance = clamp_negative_irradiance(diffuse_irradiance, "diffuse_irradiance")
     tree_k = kwargs.get("tree_k", 0.6)
     tree_lad = kwargs.get("tree_lad", 1.0)
     progress_report = kwargs.get("progress_report", False)

@@ -37,6 +37,7 @@ from .caching import (
     get_or_create_radiation_model,
     get_or_create_volumetric_calculator,
 )
+from ....utils.weather.epw import clamp_negative_irradiance
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -179,6 +180,8 @@ def get_volumetric_solar_irradiance_map(
     Returns:
         2D numpy array of volumetric irradiance at the specified height (W/m²)
     """
+    direct_normal_irradiance = clamp_negative_irradiance(direct_normal_irradiance, "direct_normal_irradiance")
+    diffuse_irradiance = clamp_negative_irradiance(diffuse_irradiance, "diffuse_irradiance")
     kwargs = kwargs.copy()
     progress_report = kwargs.pop('progress_report', False)
     n_azimuth = kwargs.pop('n_azimuth', 36)

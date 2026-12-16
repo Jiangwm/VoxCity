@@ -41,6 +41,7 @@ from .caching import (
     CachedBuildingRadiationModel,
     BUILDING_SURFACE_CLASSES,
 )
+from ....utils.weather.epw import clamp_negative_irradiance
 
 
 logger = logging.getLogger(__name__)
@@ -305,6 +306,8 @@ def get_building_solar_irradiance(
         validity patterns: a face whose irradiance is NaN still reports the
         real normal that produced it.
     """
+    direct_normal_irradiance = clamp_negative_irradiance(direct_normal_irradiance, "direct_normal_irradiance")
+    diffuse_irradiance = clamp_negative_irradiance(diffuse_irradiance, "diffuse_irradiance")
     # Handle positional argument order from VoxCity API
     if isinstance(building_svf_mesh, (int, float)):
         diffuse_irradiance = direct_normal_irradiance

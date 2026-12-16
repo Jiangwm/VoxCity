@@ -37,6 +37,7 @@ from .caching import (
     get_or_create_gpu_ray_tracer,
     compute_direct_transmittance_map_gpu,
 )
+from ....utils.weather.epw import clamp_negative_irradiance
 
 
 # =============================================================================
@@ -220,6 +221,7 @@ def get_direct_solar_irradiance_map(
     Returns:
         2D numpy array of direct horizontal irradiance (W/m²)
     """
+    direct_normal_irradiance = clamp_negative_irradiance(direct_normal_irradiance, "direct_normal_irradiance")
     import taichi as ti
     from ...init_taichi import ensure_initialized
     ensure_initialized()
@@ -332,6 +334,7 @@ def get_diffuse_solar_irradiance_map(
     Returns:
         2D numpy array of diffuse horizontal irradiance (W/m²)
     """
+    diffuse_irradiance = clamp_negative_irradiance(diffuse_irradiance, "diffuse_irradiance")
     colormap = kwargs.get('colormap', 'magma')
     vmin = kwargs.get('vmin', 0.0)
     vmax = kwargs.get('vmax', diffuse_irradiance)
@@ -414,6 +417,8 @@ def get_global_solar_irradiance_map(
     Returns:
         2D numpy array of global horizontal irradiance (W/m²)
     """
+    direct_normal_irradiance = clamp_negative_irradiance(direct_normal_irradiance, "direct_normal_irradiance")
+    diffuse_irradiance = clamp_negative_irradiance(diffuse_irradiance, "diffuse_irradiance")
     computation_mask = kwargs.pop('computation_mask', None)
     
     if with_reflections:
