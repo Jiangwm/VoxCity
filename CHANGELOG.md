@@ -49,6 +49,11 @@
   now honour `obj_export=True` (documented but previously a no-op), writing the
   same OBJ files as the CPU versions; GPU `get_landmark_visibility_map` accepts
   `show_plot` instead of raising a "multiple values" TypeError (ADR 0037).
+- No more "got multiple values for keyword argument" crashes when passing
+  `show_plot` to CPU `get_global_solar_irradiance_using_epw` (instantaneous),
+  `mode` to GPU `get_sky_view_factor_map`, or `elevation_min/max_degrees` to the
+  legacy `get_sky_view_factor_map_gpu`; a static test guards against new ones
+  (ADR 0038).
 
 ### Performance
 
