@@ -222,6 +222,22 @@ def wl_global_solar():
         city, 160.0, 45.0, 800.0, 120.0, show_plot=False)
 
 
+def wl_cumulative_solar():
+    """Hourly cumulative ground irradiance over March (744 h) from a synthetic EPW-like frame."""
+    import pandas as pd
+    from voxcity.simulator.solar.temporal import get_cumulative_global_solar_irradiance
+
+    city = _synthetic_city()
+    idx = pd.date_range("2019-01-01 00:00", periods=8760, freq="h")
+    rng = np.random.default_rng(5)
+    day = (idx.hour.values > 6) & (idx.hour.values < 18)
+    df = pd.DataFrame({"DNI": np.where(day, rng.uniform(0, 800, 8760), 0.0),
+                       "DHI": np.where(day, rng.uniform(0, 200, 8760), 0.0)}, index=idx)
+    kw = dict(start_time="03-01 00:00:00", end_time="03-31 23:00:00", show_plot=False,
+              N_azimuth=12, N_elevation=4)
+    return lambda: get_cumulative_global_solar_irradiance(city, df, 139.7, 35.68, 9, **kw)
+
+
 def wl_export_obj():
     from voxcity.exporter.obj import export_obj
 
@@ -341,6 +357,7 @@ WORKLOADS = {
     "svf_map": wl_svf_map,
     "global_solar": wl_global_solar,
     "export_obj": wl_export_obj,
+    "cumulative_solar": wl_cumulative_solar,
     "building_grid_raster": wl_building_grid_raster,
     "veg_grid": wl_veg_grid,
     "dem_grid": wl_dem_grid,
