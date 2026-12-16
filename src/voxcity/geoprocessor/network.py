@@ -8,6 +8,7 @@ import shapely.ops as ops
 import networkx as nx
 import osmnx as ox
 import os
+import threading
 import shapely
 from shapely.geometry import Point
 from shapely.ops import transform
@@ -300,12 +301,15 @@ def interpolate_points_along_line(line, interval):
     if line.is_empty:
         return []
 
-    # Transformers for metric distance calculations
-    project = Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True).transform
-    project_rev = Transformer.from_crs("EPSG:3857", "EPSG:4326", always_xy=True).transform
+    if line.has_z:
+        return _interpolate_points_along_line_legacy(line, interval)
 
-    # Project line to Web Mercator
-    line_merc = shapely.ops.transform(project, line)
+    to_merc, to_wgs = _wgs84_mercator_transformers()
+
+    # Project line to Web Mercator (one array call instead of shapely.ops.transform)
+    xy = shapely.get_coordinates(line)
+    mx, my = to_merc.transform(xy[:, 0], xy[:, 1])
+    line_merc = shapely.linestrings(np.column_stack([mx, my]))
     length_m = line_merc.length
     if length_m == 0:
         return [Point(line.coords[0])]
@@ -314,17 +318,54 @@ def interpolate_points_along_line(line, interval):
     if length_m < interval:
         return [Point(line.coords[0]), Point(line.coords[-1])]
 
-    # Otherwise, create distances
+    # Same distances as the legacy list comprehension: i * interval per i.
+    num_points = int(length_m // interval)
+    dists = np.arange(num_points + 1, dtype=np.int64) * float(interval)
+    if dists[-1] < length_m:
+        dists = np.append(dists, length_m)
+
+    # Interpolate all distances in one vectorized GEOS call, then reproject
+    pts_merc = shapely.get_coordinates(shapely.line_interpolate_point(line_merc, dists))
+    lon, lat = to_wgs.transform(pts_merc[:, 0], pts_merc[:, 1])
+    return list(shapely.points(np.column_stack([lon, lat])))
+
+
+_TRANSFORMERS = threading.local()
+
+
+def _wgs84_mercator_transformers():
+    """Per-thread cached EPSG:4326 <-> EPSG:3857 transformers.
+
+    Building a pyproj Transformer costs far more than transforming a short
+    line, and gather_interpolation_points calls this once per edge. The cache
+    is thread-local because gather_interpolation_points may fan out over a
+    threading backend.
+    """
+    pair = getattr(_TRANSFORMERS, "pair", None)
+    if pair is None:
+        pair = (
+            Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True),
+            Transformer.from_crs("EPSG:3857", "EPSG:4326", always_xy=True),
+        )
+        _TRANSFORMERS.pair = pair
+    return pair
+
+
+def _interpolate_points_along_line_legacy(line, interval):
+    """Original per-point implementation, kept for 3D (has_z) lines."""
+    to_merc, to_wgs = _wgs84_mercator_transformers()
+    line_merc = shapely.ops.transform(to_merc.transform, line)
+    length_m = line_merc.length
+    if length_m == 0:
+        return [Point(line.coords[0])]
+    if length_m < interval:
+        return [Point(line.coords[0]), Point(line.coords[-1])]
     num_points = int(length_m // interval)
     dists = [i * interval for i in range(num_points + 1)]
-    # Ensure end
     if dists[-1] < length_m:
         dists.append(length_m)
-
-    # Interpolate
     points_merc = [line_merc.interpolate(d) for d in dists]
-    # Reproject back
-    return [shapely.ops.transform(project_rev, pt) for pt in points_merc]
+    return [shapely.ops.transform(to_wgs.transform, pt) for pt in points_merc]
 
 
 def gather_interpolation_points(G, interval=10.0, n_jobs=1):
