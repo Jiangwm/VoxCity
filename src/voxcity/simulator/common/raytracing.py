@@ -351,8 +351,35 @@ def _trace_ray_exclusion_masks(is_tree, is_allowed, origin, direction, meshsize,
     return False, cumulative_transmittance
 
 
-@njit(parallel=True, cache=True, fastmath=True)
+_MASK_PLACEHOLDER = np.zeros((1, 1, 1), dtype=np.bool_)
+
+
+def _as_mask3d(mask):
+    """Return mask unchanged if 3-D, else a (1, 1, 1) placeholder.
+
+    Callers pass np.zeros(1) for the masks the chosen mode does not use. In
+    nopython mode numba types BOTH branches of the inclusion/exclusion switch,
+    and a 1-D placeholder cannot be indexed with (i, j, k), so compilation
+    failed with a TypingError. get_view_index caught that and silently fell
+    back to the slow generic kernel on every call. The placeholder is never
+    read at run time (its branch is not taken), so only its type matters.
+    """
+    if mask is None or np.ndim(mask) != 3:
+        return _MASK_PLACEHOLDER
+    return mask
+
+
 def _compute_vi_map_generic_fast(voxel_data, ray_directions, view_height_voxel, meshsize, tree_k, tree_lad, is_tree, is_target, is_allowed, is_blocker_inc, inclusion_mode, trees_in_targets, include_building_roofs=False):
+    """Mask-based view-index kernel; accepts 1-D placeholders for unused masks."""
+    return _compute_vi_map_generic_fast_kernel(
+        voxel_data, ray_directions, view_height_voxel, meshsize, tree_k, tree_lad,
+        is_tree, _as_mask3d(is_target), _as_mask3d(is_allowed), _as_mask3d(is_blocker_inc),
+        inclusion_mode, trees_in_targets, include_building_roofs,
+    )
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def _compute_vi_map_generic_fast_kernel(voxel_data, ray_directions, view_height_voxel, meshsize, tree_k, tree_lad, is_tree, is_target, is_allowed, is_blocker_inc, inclusion_mode, trees_in_targets, include_building_roofs=False):
     nx, ny, nz = voxel_data.shape
     vi_map = np.full((nx, ny), np.nan)
     if include_building_roofs:

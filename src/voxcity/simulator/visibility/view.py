@@ -11,7 +11,10 @@ from ..common.raytracing import (
 )
 
 from ...exporter.obj import grid_to_obj
+from ...utils.logging import get_logger
 import matplotlib.pyplot as plt
+
+_logger = get_logger(__name__)
 
 from ..common.coordinates import scene_points_to_uv_domain, scene_vectors_to_uv_domain
 
@@ -73,6 +76,9 @@ def get_view_index(voxcity, mode=None, hit_values=None, inclusion_mode=True, fas
                 inclusion_mode, trees_in_targets, include_building_roofs
             )
         except Exception:
+            # Never silent again: this fallback used to hide a numba TypingError
+            # that disabled the fast path on every JIT run (see ADR 0010).
+            _logger.warning("View-index fast path failed; using the generic kernel", exc_info=True)
             vi_map = compute_vi_map_generic(voxel_data, ray_directions, view_height_voxel, hit_values, meshsize, tree_k, tree_lad, inclusion_mode, include_building_roofs=include_building_roofs)
     else:
         vi_map = compute_vi_map_generic(voxel_data, ray_directions, view_height_voxel, hit_values, meshsize, tree_k, tree_lad, inclusion_mode, include_building_roofs=include_building_roofs)
