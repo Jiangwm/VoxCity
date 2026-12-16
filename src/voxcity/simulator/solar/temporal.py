@@ -37,13 +37,14 @@ def get_solar_positions_astral(times, lon, lat):
     from astral.sun import elevation, azimuth
 
     observer = Observer(latitude=lat, longitude=lon)
-    df_pos = pd.DataFrame(index=times, columns=['azimuth', 'elevation'], dtype=float)
+    els = []
+    azs = []
     for t in times:
-        el = elevation(observer=observer, dateandtime=t)
-        az = azimuth(observer=observer, dateandtime=t)
-        df_pos.at[t, 'elevation'] = el
-        df_pos.at[t, 'azimuth'] = az
-    return df_pos
+        els.append(elevation(observer=observer, dateandtime=t))
+        azs.append(azimuth(observer=observer, dateandtime=t))
+    # Built in one go instead of per-cell .at writes; same index, columns and values.
+    return pd.DataFrame({'azimuth': azs, 'elevation': els}, index=times,
+                        columns=['azimuth', 'elevation'], dtype=float)
 
 def _configure_num_threads(desired_threads=None, progress=False):
     try:
@@ -391,21 +392,34 @@ def get_cumulative_global_solar_irradiance(
     # Original Per-Timestep Path
     # =========================================================================
     else:
-        for idx, (time_utc, row) in enumerate(df_period_utc.iterrows()):
-            DNI = float(row['DNI']) * direct_normal_irradiance_scaling
-            DHI = float(row['DHI']) * diffuse_irradiance_scaling
+        # Positional arrays instead of iterrows()/.loc per hour (ADR 0014):
+        # solar_positions is built from df_period_utc.index in the same order.
+        dni_hours = df_period_utc['DNI'].to_numpy(dtype=float)
+        dhi_hours = df_period_utc['DHI'].to_numpy(dtype=float)
+        az_hours = solar_positions['azimuth'].to_numpy(dtype=float)
+        el_hours = solar_positions['elevation'].to_numpy(dtype=float)
+        # Zero-DNI hours (night, overcast) have a direct map of 0 on every valid
+        # cell and NaN on invalid ones; that NaN mask depends only on the voxel
+        # geometry, so it is computed once and reused.
+        zero_direct_map = None
+        for idx in range(len(df_period_utc)):
+            DNI = float(dni_hours[idx]) * direct_normal_irradiance_scaling
+            DHI = float(dhi_hours[idx]) * diffuse_irradiance_scaling
+            azimuth_degrees = float(az_hours[idx])
+            elevation_degrees = float(el_hours[idx])
 
-            solpos = solar_positions.loc[time_utc]
-            azimuth_degrees = float(solpos['azimuth'])
-            elevation_degrees = float(solpos['elevation'])
-
-            direct_map = get_direct_solar_irradiance_map(
-                voxcity,
-                azimuth_degrees,
-                elevation_degrees,
-                direct_normal_irradiance=DNI,
-                **direct_kwargs,
-            )
+            if DNI == 0.0 and zero_direct_map is not None:
+                direct_map = zero_direct_map
+            else:
+                direct_map = get_direct_solar_irradiance_map(
+                    voxcity,
+                    azimuth_degrees,
+                    elevation_degrees,
+                    direct_normal_irradiance=DNI,
+                    **direct_kwargs,
+                )
+                if zero_direct_map is None:
+                    zero_direct_map = np.where(np.isnan(direct_map), np.nan, 0.0)
 
             diffuse_map = base_diffuse_map * DHI
             global_map = direct_map + diffuse_map
