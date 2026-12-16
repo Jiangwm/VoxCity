@@ -1,0 +1,9 @@
+# 架构决策记录（ADR）索引
+
+本目录用 [MADR](https://adr.github.io/madr/) 格式记录 `optimize` 分支上的重要决策，正文用中文。
+新增 ADR 时按编号递增，文件名为 `NNNN-简短英文标题.md`，并在下表登记。
+
+| 编号 | 标题 | 状态 | 里程碑 |
+|---|---|---|---|
+| [0001](0001-record-decisions-and-milestones.md) | 用 ADR 记录决策、按里程碑推进优化 | 已采纳 | V1 |
+| [0002](0002-fingerprinted-hotpath-benchmark.md) | 带输出指纹的热点基准脚本 | 已采纳 | V1 |
