@@ -22,3 +22,4 @@
 | [0015](0015-scalar-ray-kernel-arguments.md) | 逐面片射线内核传标量，不再每条射线分配数组 | 已采纳 | V15 |
 | [0016](0016-rejected-svf-empty-space-skipping.md) | （否决）SVF 射线追踪的层次化空域跳跃 | 已否决 | V16 |
 | [0017](0017-voxelizer-replace-nan-flat-pass.md) | 体素化：replace_nan_in_nested 一次扁平遍历 | 已采纳 | V17 |
+| [0018](0018-obj-export-batched-greedy-numba.md) | OBJ 导出：numba 贪心网格化加批量顶点去重 | 已采纳 | V18 |
