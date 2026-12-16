@@ -260,6 +260,12 @@ def export_large_voxel_model(array, color_map, output_prefix, max_size=255, base
     # Create output directory if it doesn't exist
     os.makedirs(output_prefix, exist_ok=True)
 
+    # Same construction numpy_to_vox uses; returned as-is when there are no
+    # chunks (zero-size array) instead of raising UnboundLocalError (ADR 0025).
+    palette = create_custom_palette(color_map)
+    value_mapping = create_mapping(color_map)
+    value_mapping[0] = 0
+
     # Process each chunk of the model
     for sub_array, (i, j, k) in split_array(array, max_size):
         output_file = f"{output_prefix}/{base_filename}_{i}_{j}_{k}.vox"

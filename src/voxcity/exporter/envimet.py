@@ -538,6 +538,9 @@ def save_file(content, output_file_path):
         - Uses UTF-8 encoding for compatibility
         - Overwrites existing file if present
     """
+    parent = os.path.dirname(os.fspath(output_file_path))
+    if parent:
+        os.makedirs(parent, exist_ok=True)  # as the docstring promises (ADR 0025)
     with open(output_file_path, 'w', encoding='utf-8') as file:
         file.write(content)
 
