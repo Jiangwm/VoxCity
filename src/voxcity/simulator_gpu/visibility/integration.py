@@ -324,6 +324,32 @@ def create_domain_from_voxcity(voxcity) -> Domain:
     return domain
 
 
+
+def _export_map_to_obj(value_map, voxcity, kwargs, view_point_height, *,
+                       default_name, colormap, vmin, vmax, num_colors):
+    """OBJ export of a 2-D result map, same call as the CPU simulators
+    (voxcity.simulator.visibility.view / landmark) make (ADR 0037)."""
+    from voxcity.exporter.obj import grid_to_obj
+    dem_grid = kwargs.get(
+        "dem_grid", voxcity.dem.elevation if voxcity.dem else np.zeros_like(value_map))
+    output_dir = kwargs.get("output_directory", "output")
+    output_file_name = kwargs.get("output_file_name", default_name)
+    grid_to_obj(
+        value_map,
+        dem_grid,
+        output_dir,
+        output_file_name,
+        voxcity.voxels.meta.meshsize,
+        view_point_height,
+        colormap_name=colormap,
+        num_colors=num_colors,
+        alpha=kwargs.get("alpha", 1.0),
+        vmin=vmin,
+        vmax=vmax,
+    )
+    return output_dir, output_file_name
+
+
 def get_view_index_gpu(
     voxcity,
     mode: str = None,
@@ -341,6 +367,7 @@ def get_view_index_gpu(
     show_plot: bool = False,
     computation_mask: np.ndarray = None,
     include_building_roofs: bool = False,
+    obj_default_name: str = 'view_index',
     **kwargs
 ) -> np.ndarray:
     """
@@ -435,6 +462,15 @@ def get_view_index_gpu(
         except ImportError:
             pass
     
+    if kwargs.get('obj_export', False):
+        _export_map_to_obj(
+            vi_map, voxcity, kwargs, view_point_height,
+            default_name=obj_default_name,
+            colormap=kwargs.get('colormap', 'viridis'),
+            vmin=kwargs.get('vmin', 0.0), vmax=kwargs.get('vmax', 1.0),
+            num_colors=kwargs.get('num_colors', 10),
+        )
+
     return vi_map
 
 
@@ -442,11 +478,13 @@ def get_view_index_gpu(
 # Keywords get_view_index() reads (kept in sync by
 # tests/test_unknown_kwargs_visibility.py, ADR 0035).
 _GET_VIEW_INDEX_KWARGS = frozenset({
-    'N_azimuth', 'N_elevation', 'N_rays', 'colormap',
-    'computation_mask', 'elevation_max_degrees', 'elevation_min_degrees', 'include_building_roofs',
-    'n_azimuth', 'n_elevation', 'n_rays', 'obj_export',
-    'ray_sampling', 'show_plot', 'tree_k', 'tree_lad',
-    'view_point_height', 'vmax', 'vmin',
+    'N_azimuth', 'N_elevation', 'N_rays', 'alpha',
+    'colormap', 'computation_mask', 'dem_grid', 'elevation_max_degrees',
+    'elevation_min_degrees', 'include_building_roofs', 'n_azimuth', 'n_elevation',
+    'n_rays', 'num_colors', 'obj_default_name', 'obj_export',
+    'output_directory', 'output_file_name', 'ray_sampling', 'show_plot',
+    'tree_k', 'tree_lad', 'view_point_height', 'vmax',
+    'vmin',
 })
 
 
@@ -518,10 +556,12 @@ def get_view_index(voxcity, mode=None, hit_values=None, inclusion_mode=True, fas
 # Keywords get_sky_view_factor_map() reads (kept in sync by
 # tests/test_unknown_kwargs_visibility.py, ADR 0035).
 _GET_SKY_VIEW_FACTOR_MAP_KWARGS = frozenset({
-    'N_azimuth', 'N_elevation', 'N_rays', 'colormap', 'computation_mask',
-    'elevation_max_degrees', 'elevation_min_degrees', 'hit_values', 'include_building_roofs',
-    'inclusion_mode', 'mode', 'n_azimuth', 'n_elevation',
-    'n_rays', 'ray_sampling', 'tree_k', 'tree_lad',
+    'N_azimuth', 'N_elevation', 'N_rays', 'alpha',
+    'colormap', 'computation_mask', 'dem_grid', 'elevation_max_degrees',
+    'elevation_min_degrees', 'hit_values', 'include_building_roofs', 'inclusion_mode',
+    'mode', 'n_azimuth', 'n_elevation', 'n_rays',
+    'num_colors', 'obj_default_name', 'obj_export', 'output_directory',
+    'output_file_name', 'ray_sampling', 'tree_k', 'tree_lad',
     'view_point_height', 'vmax', 'vmin',
 })
 
@@ -570,6 +610,7 @@ def get_sky_view_factor_map(voxcity, show_plot=False, **kwargs):
     return get_view_index_gpu(
         voxcity,
         mode='sky',
+        obj_default_name='sky_view_factor',
         view_point_height=view_point_height,
         n_azimuth=n_azimuth,
         n_elevation=n_elevation,
@@ -794,9 +835,10 @@ def get_surface_view_factor(voxcity, mode=None, **kwargs):
 # Keywords get_landmark_visibility_map() reads (kept in sync by
 # tests/test_unknown_kwargs_visibility.py, ADR 0035).
 _GET_LANDMARK_VISIBILITY_MAP_KWARGS = frozenset({
-    'colormap', 'include_building_roofs', 'landmark_building_ids', 'landmark_polygon',
-    'obj_export', 'rectangle_vertices', 'show_plot', 'tree_k',
-    'tree_lad', 'view_point_height',
+    'alpha', 'colormap', 'dem_grid', 'include_building_roofs',
+    'landmark_building_ids', 'landmark_polygon', 'obj_export', 'output_directory',
+    'output_file_name', 'rectangle_vertices', 'show_plot', 'tree_k',
+    'tree_lad', 'view_point_height', 'vmax', 'vmin',
 })
 
 
@@ -885,7 +927,9 @@ def get_landmark_visibility_map(voxcity, building_gdf=None, **kwargs):
         view_point_height=view_point_height,
         tree_k=tree_k,
         tree_lad=tree_lad,
-        show_plot=True,  # VoxCity default shows plot
+        # VoxCity default shows plot; a caller's show_plot used to raise
+        # "multiple values for keyword argument" (ADR 0037).
+        show_plot=kwargs.pop('show_plot', True),
         colormap=colormap,
         include_building_roofs=include_building_roofs,
         **kwargs
@@ -1220,4 +1264,15 @@ def get_landmark_visibility_map_gpu(
         except ImportError:
             pass
     
+    if kwargs.get('obj_export', False):
+        from voxcity.exporter.obj import export_obj
+        output_dir, output_file_name = _export_map_to_obj(
+            visibility_map, voxcity, kwargs, view_point_height,
+            default_name='landmark_visibility',
+            colormap=kwargs.get('colormap', 'viridis'),
+            vmin=kwargs.get('vmin', 0.0), vmax=kwargs.get('vmax', 1.0),
+            num_colors=2,
+        )
+        export_obj(voxel_data_modified, output_dir, 'voxcity_' + output_file_name, meshsize)
+
     return visibility_map, voxel_data_modified
