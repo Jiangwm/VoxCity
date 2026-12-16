@@ -95,18 +95,15 @@ def wl_building_grid():
     return run
 
 
-def wl_network_interp():
+def _synthetic_graph(n_edges=400, seed=7, lon0=139.70, lat0=35.68, spread=0.02):
     import networkx as nx
     from shapely.geometry import LineString
-    from voxcity.geoprocessor.network import gather_interpolation_points
 
-    rng = np.random.default_rng(7)
+    rng = np.random.default_rng(seed)
     G = nx.MultiDiGraph()
-    lon0, lat0 = 139.70, 35.68
-    n_edges = 400
     for e in range(n_edges):
-        x = lon0 + rng.uniform(0, 0.02)
-        y = lat0 + rng.uniform(0, 0.02)
+        x = lon0 + rng.uniform(0, spread)
+        y = lat0 + rng.uniform(0, spread)
         k = int(rng.integers(2, 6))
         steps = rng.uniform(-0.001, 0.001, size=(k, 2))
         coords = np.vstack([[x, y], np.array([x, y]) + np.cumsum(steps, axis=0)])
@@ -116,6 +113,30 @@ def wl_network_interp():
             G.add_edge(2 * e, 2 * e + 1)  # no geometry: straight node-to-node line
         else:
             G.add_edge(2 * e, 2 * e + 1, geometry=LineString(coords))
+    return G
+
+
+def wl_edge_values():
+    from voxcity.geoprocessor.network import vectorized_edge_values
+    from voxcity.geoprocessor.raster.export import grid_to_geodataframe
+
+    G = _synthetic_graph()
+    rect = _rect_2km()
+    grid = np.random.default_rng(14).uniform(0, 1, (200, 220))
+    grid[::7, ::5] = np.nan
+    polys = grid_to_geodataframe(grid, rect, 10.0)
+
+    def run():
+        vals = vectorized_edge_values(G, polys, value_col="value")
+        keys = sorted(vals)
+        return [repr(keys), np.array([vals[k] for k in keys], dtype=float)]
+    return run
+
+
+def wl_network_interp():
+    from voxcity.geoprocessor.network import gather_interpolation_points
+
+    G = _synthetic_graph()
 
     def run():
         gdf = gather_interpolation_points(G, interval=5.0, n_jobs=1)
@@ -278,6 +299,7 @@ WORKLOADS = {
     "veg_grid": wl_veg_grid,
     "dem_grid": wl_dem_grid,
     "grid_to_gdf": wl_grid_to_gdf,
+    "edge_values": wl_edge_values,
 }
 
 
