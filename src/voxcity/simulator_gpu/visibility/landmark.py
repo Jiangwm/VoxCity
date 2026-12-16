@@ -180,6 +180,11 @@ class LandmarkVisibilityCalculator:
                     walkable = 1
                 else:
                     walkable = 0
+            # Landmark voxels stay transparent to rays but still occupy their
+            # cell, so no observer can stand inside the landmark (matches the
+            # CPU kernel; ADR 0024). -1 marks "occupied, not walkable".
+            if val == -30:
+                walkable = -1
             is_walkable[i, j, k] = walkable
     
     @ti.kernel
@@ -205,8 +210,8 @@ class LandmarkVisibilityCalculator:
                     z = self.nz - 1 - z_rev
                     if z < 1:
                         break
-                    val_above = is_solid[x, y, z] + is_tree[x, y, z]
-                    val_below = is_solid[x, y, z-1] + is_tree[x, y, z-1]
+                    val_above = is_solid[x, y, z] + is_tree[x, y, z] + ti.cast(is_walkable[x, y, z] == -1, ti.i32)
+                    val_below = is_solid[x, y, z-1] + is_tree[x, y, z-1] + ti.cast(is_walkable[x, y, z-1] == -1, ti.i32)
                     if val_above == 0 and val_below > 0:
                         if is_walkable[x, y, z-1] == 1:
                             surface_walkable = 1
@@ -215,10 +220,10 @@ class LandmarkVisibilityCalculator:
             else:
                 # First surface from bottom (original behaviour).
                 for z in range(1, self.nz):
-                    val_above = is_solid[x, y, z] + is_tree[x, y, z]
-                    val_below = is_solid[x, y, z-1] + is_tree[x, y, z-1]
+                    val_above = is_solid[x, y, z] + is_tree[x, y, z] + ti.cast(is_walkable[x, y, z] == -1, ti.i32)
+                    val_below = is_solid[x, y, z-1] + is_tree[x, y, z-1] + ti.cast(is_walkable[x, y, z-1] == -1, ti.i32)
                     if val_above == 0 and val_below > 0:
-                        surface_walkable = is_walkable[x, y, z-1]
+                        surface_walkable = ti.select(is_walkable[x, y, z-1] == 1, 1, 0)
                         observer_z = z + view_height_voxel
                         break
 
