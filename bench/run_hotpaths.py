@@ -239,6 +239,30 @@ def _rect_2km():
     return [(lon0, lat0), (lon0 + 0.022, lat0), (lon0 + 0.022, lat0 + 0.018), (lon0, lat0 + 0.018)]
 
 
+def wl_building_grid_raster():
+    """Default (non-precise, rasterio) building path on 5000 footprints."""
+    import geopandas as gpd
+    from shapely.geometry import box
+    from voxcity.geoprocessor.raster import create_building_height_grid_from_gdf_polygon
+
+    rect = _rect_2km()
+    rng = np.random.default_rng(3)
+    n = 5000
+    x = rng.uniform(rect[0][0], rect[1][0], n)
+    y = rng.uniform(rect[0][1], rect[2][1], n)
+    d = rng.uniform(0.00005, 0.0002, n)
+    gdf = gpd.GeoDataFrame(
+        {"height": rng.uniform(3, 60, n), "min_height": rng.uniform(0, 3, n),
+         "id": np.arange(n), "is_inner": rng.random(n) < 0.02},
+        geometry=[box(a, b, a + e, b + e) for a, b, e in zip(x, y, d)], crs="EPSG:4326")
+
+    def run():
+        h, mh, ids, _ = create_building_height_grid_from_gdf_polygon(
+            gdf, 5.0, rect, overlapping_footprint=False)
+        return [h, mh, ids]
+    return run
+
+
 def wl_veg_grid():
     import geopandas as gpd
     from shapely.geometry import box
@@ -296,6 +320,7 @@ WORKLOADS = {
     "svf_map": wl_svf_map,
     "global_solar": wl_global_solar,
     "export_obj": wl_export_obj,
+    "building_grid_raster": wl_building_grid_raster,
     "veg_grid": wl_veg_grid,
     "dem_grid": wl_dem_grid,
     "grid_to_gdf": wl_grid_to_gdf,
