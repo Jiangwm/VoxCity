@@ -418,6 +418,51 @@ def auto_select_data_sources(rectangle_vertices):
     }
 
 
+# Every keyword get_voxcity / get_voxcity_CityGML (or the generator code they
+# forward **kwargs to) actually reads. Anything else is silently ignored, so
+# a typo such as save_voxcity=False used to have no effect at all. Kept in sync
+# with the source by tests/test_unknown_kwargs_warning.py (ADR 0034).
+_KNOWN_GENERATOR_KWARGS = frozenset({
+    # read via kwargs.get/pop/[] in voxcity.generator (api, pipeline, grids, ...)
+    "allow_crop_xy", "allow_crop_z", "allow_http_fallback", "allow_insecure_ssl",
+    "building_complement_height", "building_complementary_path",
+    "building_complementary_source", "building_path", "ca_bundle",
+    "canopy_resample_res", "canopy_resampling", "complement_building_footprints",
+    "complement_height", "default_crown_diameter", "default_crown_ratio",
+    "default_land_cover_class", "default_top_height", "default_trunk_height",
+    "dem_interpolation", "dem_path", "detect_ocean", "dynamic_world_date",
+    "esri_landcover_year", "flat_dem", "flatten_water_dem", "floor_height",
+    "force_refresh", "gba_clip", "gba_download_dir", "gdf_comp",
+    "geotiff_path_comp", "gridvis", "gsi3d_height_stat", "gsi3d_path",
+    "gsi_dem_type", "land_cover_like", "land_cover_source", "mapvis",
+    "mask_canopy_under_buildings", "max_voxel_ram_mb", "min_canopy_height",
+    "output_dir", "overlapping_footprint", "pad_align_xy", "pad_values",
+    "parallel_download", "print_class_info", "quiet", "remove_perimeter_object",
+    "save_data_path", "save_path", "save_voxcity_data", "save_voxctiy_data",
+    "ssl_verify", "static_tree_height", "target_voxel_shape", "terrain_gdf",
+    "timeout", "tree_gdf", "tree_gdf_path", "trunk_height_ratio",
+    "use_download_cache", "verify", "voxel_dtype", "water_dem_connectivity",
+    # grouped option keys (get_voxcity) and named parameters of the grid
+    # builders that receive the forwarded **kwargs
+    "land_cover_path", "land_cover_resample", "land_cover_classes",
+    "building_gdf",
+})
+
+
+def _warn_unknown_kwargs(func_name, kwargs, known=_KNOWN_GENERATOR_KWARGS):
+    """Warn (never raise) once per keyword that nothing downstream reads."""
+    import difflib
+    for key in sorted(set(kwargs) - known):
+        close = difflib.get_close_matches(key, sorted(known), n=1)
+        hint = f" Did you mean {close[0]!r}?" if close else ""
+        warnings.warn(
+            f"{func_name}() got an unknown keyword argument {key!r}; "
+            f"it is ignored.{hint}",
+            UserWarning,
+            stacklevel=3,
+        )
+
+
 def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_source=None, canopy_height_source=None, dem_source=None, building_complementary_source=None, building_gdf=None, terrain_gdf=None, **kwargs):
     """
     Generate a VoxCity model with automatic or custom data source selection.
@@ -468,10 +513,13 @@ def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_s
                   - output_dir: Directory for intermediate/downloaded data (default: "output")
                   - save_path: Full file path to save the VoxCity object (overrides output_dir default)
                   - save_voxcity_data / save_voxctiy_data: bool flag to enable saving (default: True)
+                  Keywords that nothing reads emit a UserWarning (with a
+                  "did you mean" hint) and are ignored (ADR 0034).
     
     Returns:
         VoxCity object containing the generated 3D city model
     """
+    _warn_unknown_kwargs("get_voxcity", kwargs)
     if rectangle_vertices is not None:
         rectangle_vertices = normalize_rectangle_vertices(rectangle_vertices)
 
@@ -800,6 +848,7 @@ def _flatten_citygml_water_dem(dem_grid, land_cover_grid, land_cover_source,
 
 
 def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_source, meshsize, url_citygml=None, citygml_path=None, dem_source=None, **kwargs):
+    _warn_unknown_kwargs("get_voxcity_CityGML", kwargs)
     from ..downloader.gee import (
         get_roi,
         save_geotiff_open_buildings_temporal,
