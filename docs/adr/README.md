@@ -39,3 +39,4 @@
 | [0032](0032-faster-min-heights-serialization.md) | 加速 min_heights 的 HDF5 序列化/反序列化 | 已采纳 | V33 |
 | [0033](0033-min-heights-ragged-tail-fix.md) | min_heights 反序列化：尾元组不得读入下一格 | 已采纳 | V34 |
 | [0034](0034-warn-unknown-generator-kwargs.md) | get_voxcity / get_voxcity_CityGML 对未知关键字参数发出警告 | 已采纳 | V35 |
+| [0035](0035-warn-unknown-visibility-kwargs.md) | 可视性模拟入口（CPU/GPU）对未知关键字参数发出警告 | 已采纳 | V36 |

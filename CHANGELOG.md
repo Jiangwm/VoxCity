@@ -13,6 +13,11 @@
   keyword argument nothing reads (for example `save_voxcity=False` instead of
   `save_voxcity_data=False`), with a "did you mean" hint. The keyword is still
   ignored, so existing code keeps running (ADR 0034).
+- The visibility entry points (`get_view_index`, `get_sky_view_factor_map`,
+  `get_surface_view_factor`, `get_landmark_visibility_map`,
+  `get_surface_landmark_visibility`, CPU and GPU) warn the same way when
+  called directly with a keyword they do not read. This also surfaces CPU
+  options the GPU versions ignore, such as `N_rays` or `sky_diffuse` (ADR 0035).
 
 ### Fixed
 
