@@ -1,7 +1,8 @@
 import warnings
-from typing import List, Tuple
+from typing import List, Sequence, Tuple
 
 import numpy as np
+from numpy.typing import ArrayLike
 import geopandas as gpd
 import shapely
 from shapely.geometry import Polygon, Point
@@ -15,7 +16,7 @@ from ...utils.orientation import from_rasterio_layout
 _logger = get_logger(__name__)
 
 
-def _cell_center_points(lons, lats):
+def _cell_center_points(lons: ArrayLike, lats: ArrayLike) -> np.ndarray:
     """Vectorized [Point(lon, lat) for ...]: same coordinates, one GEOS call."""
     return shapely.points(np.asarray(lons, dtype=float), np.asarray(lats, dtype=float))
 
@@ -33,7 +34,7 @@ def _validate_meshsize(meshsize: float) -> None:
         )
 
 
-def _ensure_active_geometry(gdf):
+def _ensure_active_geometry(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     """Ensure *gdf* has an active geometry column, returning the (possibly fixed) GeoDataFrame."""
     try:
         _ = gdf.crs  # fast check – succeeds when geometry column is active
@@ -44,7 +45,9 @@ def _ensure_active_geometry(gdf):
         raise
 
 
-def create_vegetation_height_grid_from_gdf_polygon(veg_gdf, mesh_size, polygon):
+def create_vegetation_height_grid_from_gdf_polygon(
+    veg_gdf: gpd.GeoDataFrame, mesh_size: float, polygon
+) -> np.ndarray:
     """
     Create a vegetation height grid from a GeoDataFrame of vegetation polygons/objects.
     Cells with vegetation take the max height of intersecting features.
@@ -107,7 +110,9 @@ def create_vegetation_height_grid_from_gdf_polygon(veg_gdf, mesh_size, polygon):
     return veg_grid
 
 
-def create_dem_grid_from_gdf_polygon(terrain_gdf, mesh_size, polygon):
+def create_dem_grid_from_gdf_polygon(
+    terrain_gdf: gpd.GeoDataFrame, mesh_size: float, polygon
+) -> np.ndarray:
     """
     Create a height grid from a terrain GeoDataFrame using nearest-neighbor sampling.
     Returns uv_m/SOUTH_UP grid (axis 0 = u/north, row 0 = southern origin edge).
@@ -193,7 +198,7 @@ def _rasterize_point_crowns(
     top_heights: np.ndarray,
     bot_heights: np.ndarray,
     diameters: np.ndarray,
-    adjusted_meshsize,
+    adjusted_meshsize: Sequence[float],
     i_centers_m: np.ndarray,
     j_centers_m: np.ndarray,
 ) -> None:
@@ -261,7 +266,9 @@ def _rasterize_point_crowns(
         canopy_bottom[...] = flat_bot.reshape(nx, ny)
 
 
-def create_canopy_grids_from_tree_gdf(tree_gdf, meshsize, rectangle_vertices):
+def create_canopy_grids_from_tree_gdf(
+    tree_gdf: gpd.GeoDataFrame, meshsize: float, rectangle_vertices: Sequence[Tuple[float, float]]
+) -> Tuple[np.ndarray, np.ndarray]:
     """
     Create canopy top and bottom height grids from a tree GeoDataFrame.
     

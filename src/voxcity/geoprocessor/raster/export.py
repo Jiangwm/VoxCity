@@ -1,4 +1,7 @@
+from typing import Sequence, Tuple
+
 import numpy as np
+from numpy.typing import ArrayLike
 import geopandas as gpd
 from shapely.geometry import box
 from pyproj import CRS
@@ -6,7 +9,7 @@ from ..utils import setup_transformer
 import shapely
 
 
-def _boxes(minx, miny, maxx, maxy):
+def _boxes(minx: ArrayLike, miny: ArrayLike, maxx: ArrayLike, maxy: ArrayLike) -> np.ndarray:
     """Vectorized [shapely.geometry.box(...) for ...] with identical rings.
 
     box() builds Polygon([(maxx, miny), (maxx, maxy), (minx, maxy), (minx, miny)])
@@ -22,7 +25,9 @@ def _boxes(minx, miny, maxx, maxy):
     return shapely.polygons(coords)
 
 
-def grid_to_geodataframe(grid_ori, rectangle_vertices, meshsize):
+def grid_to_geodataframe(
+    grid_ori: np.ndarray, rectangle_vertices: Sequence[Tuple[float, float]], meshsize: float
+) -> gpd.GeoDataFrame:
     """
     Converts a 2D grid to a GeoDataFrame with cell polygons and values.
     Output CRS: EPSG:4326
@@ -72,7 +77,9 @@ def grid_to_geodataframe(grid_ori, rectangle_vertices, meshsize):
     return gdf
 
 
-def grid_to_point_geodataframe(grid_ori, rectangle_vertices, meshsize):
+def grid_to_point_geodataframe(
+    grid_ori: np.ndarray, rectangle_vertices: Sequence[Tuple[float, float]], meshsize: float
+) -> gpd.GeoDataFrame:
     """
     Converts a 2D grid to a GeoDataFrame with point geometries at cell centers and values.
     Output CRS: EPSG:4326

@@ -8,6 +8,7 @@ import shapely.ops as ops
 import networkx as nx
 import osmnx as ox
 import os
+from typing import List, Tuple
 import threading
 import shapely
 from shapely.geometry import Point
@@ -275,7 +276,7 @@ def get_network_values(
 # 1) Functions for interpolation, parallelization, and slope
 # -------------------------------------------------------------------
 
-def interpolate_points_along_line(line, interval):
+def interpolate_points_along_line(line: LineString, interval: float) -> List[Point]:
     """
     Interpolate points along a single LineString at a given interval (in meters).
     If the line is shorter than `interval`, only start/end points are returned.
@@ -333,7 +334,7 @@ def interpolate_points_along_line(line, interval):
 _TRANSFORMERS = threading.local()
 
 
-def _wgs84_mercator_transformers():
+def _wgs84_mercator_transformers() -> Tuple[Transformer, Transformer]:
     """Per-thread cached EPSG:4326 <-> EPSG:3857 transformers.
 
     Building a pyproj Transformer costs far more than transforming a short
@@ -351,7 +352,7 @@ def _wgs84_mercator_transformers():
     return pair
 
 
-def _interpolate_points_along_line_legacy(line, interval):
+def _interpolate_points_along_line_legacy(line: LineString, interval: float) -> List[Point]:
     """Original per-point implementation, kept for 3D (has_z) lines."""
     to_merc, to_wgs = _wgs84_mercator_transformers()
     line_merc = shapely.ops.transform(to_merc.transform, line)

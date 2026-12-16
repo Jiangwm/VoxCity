@@ -2,12 +2,18 @@
 Utilities for processing overlaps between building footprints.
 """
 
+from typing import TYPE_CHECKING, Any, List
+
 from rtree import index
 from pandas.api.types import is_extension_array_dtype
 from shapely.errors import GEOSException
 
+if TYPE_CHECKING:
+    import geopandas as gpd
+    import pandas as pd
 
-def _row_scalars(series):
+
+def _row_scalars(series: "pd.Series") -> List[Any]:
     """Return a column's values as the scalars a row lookup would yield.
 
     df.iloc[k][col] on a mixed-dtype frame returns numpy scalars for numpy
@@ -18,7 +24,9 @@ def _row_scalars(series):
     return list(series.to_numpy())
 
 
-def process_building_footprints_by_overlap(filtered_gdf, overlap_threshold=0.5):
+def process_building_footprints_by_overlap(
+    filtered_gdf: "gpd.GeoDataFrame", overlap_threshold: float = 0.5
+) -> "gpd.GeoDataFrame":
     """
     Merge overlapping buildings based on area overlap ratio, assigning the ID of the larger building
     to smaller overlapping ones.

@@ -14,8 +14,10 @@ output on all cells whose overlapping buildings have distinct, non-NaN
 heights.
 """
 import math
+from typing import List, Sequence, Tuple
 
 import numpy as np
+from numpy.typing import ArrayLike
 import pandas as pd
 import shapely
 from shapely.errors import GEOSException
@@ -132,7 +134,13 @@ def _candidate_cells_by_building(building_polygons, grid_size, adjusted_meshsize
     return candidates
 
 
-def _build_cell_polygons(cell_keys, origin, adjusted_meshsize, u_vec, v_vec):
+def _build_cell_polygons(
+    cell_keys: Sequence[Tuple[int, int]],
+    origin: ArrayLike,
+    adjusted_meshsize: Sequence[float],
+    u_vec: ArrayLike,
+    v_vec: ArrayLike,
+) -> Tuple[np.ndarray, List[float], List[Tuple[float, float, float, float]]]:
     """Vectorized equivalent of calling create_cell_polygon per (i, j).
 
     Corner coordinates are computed with the same floating-point operation
