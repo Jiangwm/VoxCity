@@ -10,6 +10,7 @@ from ..common.coordinates import scene_points_to_uv_domain, scene_vectors_to_uv_
 
 
 from voxcity.utils.logging import get_logger
+from ...utils.kwargs_check import warn_unknown_kwargs
 
 _logger = get_logger(__name__)
 
@@ -164,7 +165,18 @@ def compute_landmark_visibility(voxel_data, target_value=-30, view_height_voxel=
     return visibility_map  # already in uv_m layout
 
 
+# Keywords get_landmark_visibility_map() reads (kept in sync by
+# tests/test_unknown_kwargs_visibility.py, ADR 0035).
+_GET_LANDMARK_VISIBILITY_MAP_KWARGS = frozenset({
+    'alpha', 'colormap', 'dem_grid', 'include_building_roofs',
+    'landmark_building_ids', 'landmark_polygon', 'obj_export', 'output_directory',
+    'output_file_name', 'rectangle_vertices', 'view_point_height', 'vmax',
+    'vmin',
+})
+
+
 def get_landmark_visibility_map(voxcity, building_gdf=None, **kwargs):
+    warn_unknown_kwargs("get_landmark_visibility_map", kwargs, _GET_LANDMARK_VISIBILITY_MAP_KWARGS)
     if building_gdf is None:
         building_gdf = voxcity.extras.get('building_gdf', None)
         if building_gdf is None:
@@ -309,7 +321,17 @@ def _compute_face_visibility(face_center, face_normal, landmark_positions_vox, v
     return 0.0
 
 
+# Keywords get_surface_landmark_visibility() reads (kept in sync by
+# tests/test_unknown_kwargs_visibility.py, ADR 0035).
+_GET_SURFACE_LANDMARK_VISIBILITY_KWARGS = frozenset({
+    'building_class_id', 'colormap', 'landmark_building_ids', 'landmark_polygon',
+    'obj_export', 'output_directory', 'output_file_name', 'progress_report',
+    'rectangle_vertices', 'tree_k', 'tree_lad',
+})
+
+
 def get_surface_landmark_visibility(voxcity, building_gdf=None, **kwargs):
+    warn_unknown_kwargs("get_surface_landmark_visibility", kwargs, _GET_SURFACE_LANDMARK_VISIBILITY_KWARGS)
     import os
     if building_gdf is None:
         building_gdf = voxcity.extras.get('building_gdf', None)

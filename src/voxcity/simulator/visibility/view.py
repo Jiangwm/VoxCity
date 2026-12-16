@@ -13,13 +13,26 @@ from ..common.raytracing import (
 from ...exporter.obj import grid_to_obj
 from ...utils.logging import get_logger
 import matplotlib.pyplot as plt
+from ...utils.kwargs_check import warn_unknown_kwargs
 
 _logger = get_logger(__name__)
 
 from ..common.coordinates import scene_points_to_uv_domain, scene_vectors_to_uv_domain
 
 
+# Keywords get_view_index() reads (kept in sync by
+# tests/test_unknown_kwargs_visibility.py, ADR 0035).
+_GET_VIEW_INDEX_KWARGS = frozenset({
+    'N_azimuth', 'N_elevation', 'N_rays', 'alpha',
+    'colormap', 'dem_grid', 'elevation_max_degrees', 'elevation_min_degrees',
+    'include_building_roofs', 'num_colors', 'num_threads', 'obj_export',
+    'output_directory', 'output_file_name', 'ray_sampling', 'tree_k',
+    'tree_lad', 'view_point_height', 'vmax', 'vmin',
+})
+
+
 def get_view_index(voxcity, mode=None, hit_values=None, inclusion_mode=True, fast_path=True, **kwargs):
+    warn_unknown_kwargs("get_view_index", kwargs, _GET_VIEW_INDEX_KWARGS)
     voxel_data = voxcity.voxels.classes
     meshsize = voxcity.voxels.meta.meshsize
 
@@ -114,7 +127,19 @@ def get_view_index(voxcity, mode=None, hit_values=None, inclusion_mode=True, fas
     return vi_map
 
 
+# Keywords get_sky_view_factor_map() reads (kept in sync by
+# tests/test_unknown_kwargs_visibility.py, ADR 0035).
+_GET_SKY_VIEW_FACTOR_MAP_KWARGS = frozenset({
+    'N_azimuth', 'N_elevation', 'N_rays', 'alpha',
+    'colormap', 'dem_grid', 'elevation_max_degrees', 'elevation_min_degrees',
+    'include_building_roofs', 'num_colors', 'obj_export', 'output_directory',
+    'output_file_name', 'ray_sampling', 'tree_k', 'tree_lad',
+    'view_point_height', 'vmax', 'vmin',
+})
+
+
 def get_sky_view_factor_map(voxcity, show_plot=False, **kwargs):
+    warn_unknown_kwargs("get_sky_view_factor_map", kwargs, _GET_SKY_VIEW_FACTOR_MAP_KWARGS)
     voxel_data = voxcity.voxels.classes
     meshsize = voxcity.voxels.meta.meshsize
     view_point_height = kwargs.get("view_point_height", 1.5)
@@ -471,7 +496,19 @@ def compute_view_factor_for_all_faces(face_centers, face_normals, hemisphere_dir
     return face_vf_values
 
 
+# Keywords get_surface_view_factor() reads (kept in sync by
+# tests/test_unknown_kwargs_visibility.py, ADR 0035).
+_GET_SURFACE_VIEW_FACTOR_KWARGS = frozenset({
+    'N_azimuth', 'N_elevation', 'N_rays', 'building_class_id',
+    'colormap', 'debug', 'fast_path', 'inclusion_mode',
+    'obj_export', 'output_directory', 'output_file_name', 'progress_report',
+    'ray_sampling', 'sky_diffuse', 'target_values', 'tree_k',
+    'tree_lad', 'value_name', 'vmax', 'vmin',
+})
+
+
 def get_surface_view_factor(voxcity, **kwargs):
+    warn_unknown_kwargs("get_surface_view_factor", kwargs, _GET_SURFACE_VIEW_FACTOR_KWARGS)
     import matplotlib.cm as cm
     import matplotlib.colors as mcolors
     import os

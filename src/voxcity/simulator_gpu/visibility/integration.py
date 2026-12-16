@@ -40,6 +40,7 @@ from .workspace import (
 )
 import importlib as _importlib
 from voxcity.utils.logging import get_logger
+from ...utils.kwargs_check import warn_unknown_kwargs
 
 _logger = get_logger(__name__)
 
@@ -438,6 +439,17 @@ def get_view_index_gpu(
 
 
 # VoxCity API-compatible function names (recommended interface)
+# Keywords get_view_index() reads (kept in sync by
+# tests/test_unknown_kwargs_visibility.py, ADR 0035).
+_GET_VIEW_INDEX_KWARGS = frozenset({
+    'N_azimuth', 'N_elevation', 'N_rays', 'colormap',
+    'computation_mask', 'elevation_max_degrees', 'elevation_min_degrees', 'include_building_roofs',
+    'n_azimuth', 'n_elevation', 'n_rays', 'obj_export',
+    'ray_sampling', 'show_plot', 'tree_k', 'tree_lad',
+    'view_point_height', 'vmax', 'vmin',
+})
+
+
 def get_view_index(voxcity, mode=None, hit_values=None, inclusion_mode=True, fast_path=True, **kwargs):
     """
     GPU-accelerated View Index calculation for VoxCity.
@@ -467,6 +479,7 @@ def get_view_index(voxcity, mode=None, hit_values=None, inclusion_mode=True, fas
     Returns:
         2D array of view index values
     """
+    warn_unknown_kwargs("get_view_index", kwargs, _GET_VIEW_INDEX_KWARGS)
     # Map VoxCity-style kwargs to our internal parameter names
     n_azimuth = kwargs.pop('N_azimuth', kwargs.pop('n_azimuth', 120))
     n_elevation = kwargs.pop('N_elevation', kwargs.pop('n_elevation', 20))
@@ -502,6 +515,17 @@ def get_view_index(voxcity, mode=None, hit_values=None, inclusion_mode=True, fas
     )
 
 
+# Keywords get_sky_view_factor_map() reads (kept in sync by
+# tests/test_unknown_kwargs_visibility.py, ADR 0035).
+_GET_SKY_VIEW_FACTOR_MAP_KWARGS = frozenset({
+    'N_azimuth', 'N_elevation', 'colormap', 'computation_mask',
+    'elevation_max_degrees', 'elevation_min_degrees', 'hit_values', 'include_building_roofs',
+    'inclusion_mode', 'mode', 'n_azimuth', 'n_elevation',
+    'n_rays', 'ray_sampling', 'tree_k', 'tree_lad',
+    'view_point_height', 'vmax', 'vmin',
+})
+
+
 def get_sky_view_factor_map(voxcity, show_plot=False, **kwargs):
     """
     GPU-accelerated Sky View Factor calculation for VoxCity.
@@ -523,6 +547,7 @@ def get_sky_view_factor_map(voxcity, show_plot=False, **kwargs):
     Returns:
         2D array of SVF values
     """
+    warn_unknown_kwargs("get_sky_view_factor_map", kwargs, _GET_SKY_VIEW_FACTOR_MAP_KWARGS)
     n_azimuth = kwargs.pop('N_azimuth', kwargs.pop('n_azimuth', 120))
     n_elevation = kwargs.pop('N_elevation', kwargs.pop('n_elevation', 20))
     view_point_height = kwargs.pop('view_point_height', 1.5)
@@ -548,6 +573,18 @@ def get_sky_view_factor_map(voxcity, show_plot=False, **kwargs):
         include_building_roofs=include_building_roofs,
         **kwargs
     )
+
+
+# Keywords get_surface_view_factor() reads (kept in sync by
+# tests/test_unknown_kwargs_visibility.py, ADR 0035).
+_GET_SURFACE_VIEW_FACTOR_KWARGS = frozenset({
+    'N_azimuth', 'N_elevation', 'N_rays', 'building_class_id',
+    'colormap', 'inclusion_mode', 'n_azimuth', 'n_elevation',
+    'n_rays', 'obj_export', 'output_directory', 'output_file_name',
+    'progress_report', 'ray_sampling', 'reference_mesh', 'reuse_reference_mesh',
+    'self_occlusion_guard', 'target_selectors', 'target_values', 'tree_k',
+    'tree_lad', 'value_name', 'vmax', 'vmin',
+})
 
 
 def get_surface_view_factor(voxcity, mode=None, **kwargs):
@@ -583,6 +620,7 @@ def get_surface_view_factor(voxcity, mode=None, **kwargs):
     Returns:
         Trimesh object with view factor values in metadata
     """
+    warn_unknown_kwargs("get_surface_view_factor", kwargs, _GET_SURFACE_VIEW_FACTOR_KWARGS)
     voxel_data = voxcity.voxels.classes
     meshsize = voxcity.voxels.meta.meshsize
     building_id_grid = voxcity.buildings.ids
@@ -741,6 +779,15 @@ def get_surface_view_factor(voxcity, mode=None, **kwargs):
     return building_mesh
 
 
+# Keywords get_landmark_visibility_map() reads (kept in sync by
+# tests/test_unknown_kwargs_visibility.py, ADR 0035).
+_GET_LANDMARK_VISIBILITY_MAP_KWARGS = frozenset({
+    'colormap', 'include_building_roofs', 'landmark_building_ids', 'landmark_polygon',
+    'obj_export', 'rectangle_vertices', 'show_plot', 'tree_k',
+    'tree_lad', 'view_point_height',
+})
+
+
 def get_landmark_visibility_map(voxcity, building_gdf=None, **kwargs):
     """
     GPU-accelerated Landmark Visibility Map calculation for VoxCity.
@@ -763,6 +810,7 @@ def get_landmark_visibility_map(voxcity, building_gdf=None, **kwargs):
     Returns:
         Tuple of (visibility_map, modified_voxel_data)
     """
+    warn_unknown_kwargs("get_landmark_visibility_map", kwargs, _GET_LANDMARK_VISIBILITY_MAP_KWARGS)
     landmark_building_ids = kwargs.pop('landmark_building_ids', None)
     view_point_height = kwargs.pop('view_point_height', 1.5)
     tree_k = kwargs.pop('tree_k', 0.6)
@@ -832,6 +880,15 @@ def get_landmark_visibility_map(voxcity, building_gdf=None, **kwargs):
     )
 
 
+# Keywords get_surface_landmark_visibility() reads (kept in sync by
+# tests/test_unknown_kwargs_visibility.py, ADR 0035).
+_GET_SURFACE_LANDMARK_VISIBILITY_KWARGS = frozenset({
+    'building_class_id', 'colormap', 'landmark_building_ids', 'landmark_polygon',
+    'obj_export', 'output_directory', 'output_file_name', 'progress_report',
+    'rectangle_vertices', 'tree_k', 'tree_lad',
+})
+
+
 def get_surface_landmark_visibility(voxcity, building_gdf=None, **kwargs):
     """
     GPU-accelerated Surface Landmark Visibility calculation for VoxCity.
@@ -858,6 +915,7 @@ def get_surface_landmark_visibility(voxcity, building_gdf=None, **kwargs):
     Returns:
         Tuple of (building_mesh with visibility, modified_voxel_data)
     """
+    warn_unknown_kwargs("get_surface_landmark_visibility", kwargs, _GET_SURFACE_LANDMARK_VISIBILITY_KWARGS)
     if building_gdf is None:
         building_gdf = voxcity.extras.get('building_gdf', None)
         if building_gdf is None:
