@@ -1,7 +1,8 @@
 """V33: the faster min_heights (de)serializers must match the legacy loops.
 
 The legacy implementations are embedded verbatim (from commit c498fe6) and
-compared on randomized and edge-case inputs (ADR 0032).
+compared on randomized and edge-case inputs (ADR 0032). The deserializer
+also fixes the legacy ragged-tail read across cells (ADR 0033).
 """
 import numpy as np
 import pytest
@@ -57,6 +58,23 @@ def _legacy_deserialize(offsets, values, n_cols, shape):
             arr[idx] = items
         flat_idx += 1
     return arr
+
+
+def _clip_legacy_to_cells(arr, offsets, n_cols):
+    """Legacy output with the ADR 0033 fix applied: in multi-column mode a
+    ragged last tuple is cut at the cell end instead of reading the next cell.
+    Non-ragged cells are untouched, so they must still match exactly."""
+    if n_cols <= 1:
+        return arr
+    out = arr.copy()
+    for i in range(out.size):
+        cell = out.flat[i]
+        count = int(offsets[i + 1] - offsets[i])
+        if count and count % n_cols:
+            cell = list(cell)
+            cell[-1] = cell[-1][: count % n_cols]
+            out.flat[i] = cell
+    return out
 
 
 def _random_cells(shape, seed, mixed):
@@ -119,15 +137,41 @@ def test_deserialize_matches_legacy(shape, seed, mixed):
     cells = _random_cells(shape, seed, mixed)
     ser = _legacy_serialize(cells)
     _assert_cells_equal(_deserialize_min_heights(*ser, shape),
-                        _legacy_deserialize(*ser, shape))
+                        _clip_legacy_to_cells(_legacy_deserialize(*ser, shape), ser[0], ser[2]))
 
 
 def test_deserialize_ragged_tail_and_single_column():
     offsets = np.array([0, 3, 3, 5], dtype=np.int64)
     values = np.arange(5, dtype=np.float64)
     for n_cols in (0, 1, 2):
-        _assert_cells_equal(_deserialize_min_heights(offsets, values, n_cols, (3,)),
-                            _legacy_deserialize(offsets, values, n_cols, (3,)))
+        _assert_cells_equal(
+            _deserialize_min_heights(offsets, values, n_cols, (3,)),
+            _clip_legacy_to_cells(_legacy_deserialize(offsets, values, n_cols, (3,)), offsets, n_cols))
+
+
+def test_ragged_tail_no_longer_reads_next_cell():
+    """V34 regression (ADR 0033): the legacy loop leaked cell B into cell A."""
+    cells = np.empty(2, dtype=object)
+    cells[0] = [5.0, [1.0, 2.0]]   # 3 values, n_cols 2 -> ragged tail
+    cells[1] = [[7.0, 8.0]]
+    ser = _serialize_min_heights(cells)
+    assert ser[2] == 2
+    legacy = _legacy_deserialize(*ser, cells.shape)
+    assert legacy[0][-1] == (2.0, 7.0)          # old: corrupted with B's 7.0
+    fixed = _deserialize_min_heights(*ser, cells.shape)
+    assert [tuple(map(float, t)) for t in fixed[0]] == [(5.0, 1.0), (2.0,)]
+    assert [tuple(map(float, t)) for t in fixed[1]] == [(7.0, 8.0)]
+    # Every value comes from its own cell: per-cell totals equal the offsets.
+    for i, cell in enumerate(fixed):
+        assert sum(len(t) for t in cell) == ser[0][i + 1] - ser[0][i]
+
+
+def test_last_cell_ragged_tail_reads_nothing_past_values():
+    cells = np.empty(1, dtype=object)
+    cells[0] = [[1.0, 2.0, 3.0], 4.0]
+    ser = _serialize_min_heights(cells)
+    out = _deserialize_min_heights(*ser, cells.shape)
+    assert [tuple(map(float, t)) for t in out[0]] == [(1.0, 2.0, 3.0), (4.0,)]
 
 
 def test_deserialized_empty_cells_are_independent_lists():

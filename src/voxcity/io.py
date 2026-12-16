@@ -370,7 +370,8 @@ def _deserialize_min_heights(offsets, values, n_cols, shape):
     """Reconstruct object-dtype min_heights array from HDF5 flat form.
 
     Same output as the per-cell np.ndindex loop: empty cells get their own
-    new list, values stay numpy float64 scalars (ADR 0032).
+    new list, values stay numpy float64 scalars (ADR 0032). Tuples never
+    span two cells (ADR 0033).
     """
     import numpy as np
     n = int(np.prod(shape)) if len(shape) else 1
@@ -388,9 +389,9 @@ def _deserialize_min_heights(offsets, values, n_cols, shape):
     else:
         for i in np.flatnonzero(counts).tolist():
             st, en = starts[i], ends[i]
-            # Slices are NOT clipped at the cell end, exactly like the legacy
-            # loop (a ragged last tuple reads into the next cell; ADR 0032).
-            flat[i] = [tuple(vals[k:k + n_cols]) for k in range(st, en, n_cols)]
+            # Clip each slice at the cell end: a ragged last tuple must not
+            # read the next cell's values (legacy bug, fixed in ADR 0033).
+            flat[i] = [tuple(vals[k:min(k + n_cols, en)]) for k in range(st, en, n_cols)]
     return flat.reshape(shape)
 
 
