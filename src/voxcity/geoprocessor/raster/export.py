@@ -3,6 +3,23 @@ import geopandas as gpd
 from shapely.geometry import box
 from pyproj import CRS
 from ..utils import setup_transformer
+import shapely
+
+
+def _boxes(minx, miny, maxx, maxy):
+    """Vectorized [shapely.geometry.box(...) for ...] with identical rings.
+
+    box() builds Polygon([(maxx, miny), (maxx, maxy), (minx, maxy), (minx, miny)])
+    (ccw=True); the same corner order is used here in a single GEOS call.
+    """
+    minx, miny, maxx, maxy = (np.asarray(a, dtype=float) for a in (minx, miny, maxx, maxy))
+    coords = np.stack([
+        np.column_stack([maxx, miny]),
+        np.column_stack([maxx, maxy]),
+        np.column_stack([minx, maxy]),
+        np.column_stack([minx, miny]),
+    ], axis=1)
+    return shapely.polygons(coords)
 
 
 def grid_to_geodataframe(grid_ori, rectangle_vertices, meshsize):
@@ -48,7 +65,7 @@ def grid_to_geodataframe(grid_ori, rectangle_vertices, meshsize):
     min_lons, min_lats = transformer_to_wgs84.transform(min_xs_flat, min_ys_flat)
     max_lons, max_lats = transformer_to_wgs84.transform(max_xs_flat, max_ys_flat)
 
-    polygons = [box(lo1, la1, lo2, la2) for lo1, la1, lo2, la2 in zip(min_lons, min_lats, max_lons, max_lats)]
+    polygons = _boxes(min_lons, min_lats, max_lons, max_lats)
     values = grid.ravel().tolist()
 
     gdf = gpd.GeoDataFrame({'geometry': polygons, 'value': values}, crs=CRS.from_epsg(4326))
@@ -94,7 +111,7 @@ def grid_to_point_geodataframe(grid_ori, rectangle_vertices, meshsize):
     # Batch transform to WGS84
     lons, lats = transformer_to_wgs84.transform(cx_flat, cy_flat)
 
-    points = [Point(lo, la) for lo, la in zip(lons, lats)]
+    points = shapely.points(np.asarray(lons, dtype=float), np.asarray(lats, dtype=float))
     values = grid.ravel().tolist()
 
     gdf = gpd.GeoDataFrame({'geometry': points, 'value': values}, crs=CRS.from_epsg(4326))

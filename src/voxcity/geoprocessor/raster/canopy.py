@@ -3,6 +3,7 @@ from typing import List, Tuple
 
 import numpy as np
 import geopandas as gpd
+import shapely
 from shapely.geometry import Polygon, Point
 from pyproj import CRS, Transformer
 
@@ -12,6 +13,11 @@ from ...utils.logging import get_logger
 from ...utils.orientation import from_rasterio_layout
 
 _logger = get_logger(__name__)
+
+
+def _cell_center_points(lons, lats):
+    """Vectorized [Point(lon, lat) for ...]: same coordinates, one GEOS call."""
+    return shapely.points(np.asarray(lons, dtype=float), np.asarray(lats, dtype=float))
 
 
 def _validate_meshsize(meshsize: float) -> None:
@@ -75,7 +81,7 @@ def create_vegetation_height_grid_from_gdf_polygon(veg_gdf, mesh_size, polygon):
     center_lats = cc["lats"].ravel()
 
     grid_points = gpd.GeoDataFrame(
-        geometry=[Point(lon, lat) for lon, lat in zip(center_lons, center_lats)],
+        geometry=_cell_center_points(center_lons, center_lats),
         crs="EPSG:4326"
     )
 
@@ -91,9 +97,11 @@ def create_vegetation_height_grid_from_gdf_polygon(veg_gdf, mesh_size, polygon):
     )
 
     veg_grid = np.zeros(nx * ny, dtype=float)
-    for i, row_data in joined_agg.iterrows():
-        if not np.isnan(row_data['height']):
-            veg_grid[i] = row_data['height']
+    # Vectorized form of: for each grouped cell, if height is not NaN, store
+    # it. groupby() makes the index unique, so the assignment is unambiguous.
+    agg_heights = joined_agg['height'].to_numpy(dtype=float)
+    has_height = ~np.isnan(agg_heights)
+    veg_grid[joined_agg.index.to_numpy()[has_height]] = agg_heights[has_height]
 
     veg_grid = veg_grid.reshape(nx, ny)
     return veg_grid
@@ -132,7 +140,7 @@ def create_dem_grid_from_gdf_polygon(terrain_gdf, mesh_size, polygon):
     center_lats = cc["lats"].ravel()
 
     grid_points = gpd.GeoDataFrame(
-        geometry=[Point(lon, lat) for lon, lat in zip(center_lons, center_lats)],
+        geometry=_cell_center_points(center_lons, center_lats),
         crs="EPSG:4326"
     )
 
@@ -164,8 +172,11 @@ def create_dem_grid_from_gdf_polygon(terrain_gdf, mesh_size, polygon):
         )
 
     dem_grid = np.full(nx * ny, np.nan, dtype=float)
-    for i, elevation_val in zip(grid_points_elev.index, grid_points_elev['elevation']):
-        dem_grid[i] = elevation_val
+    # sjoin_nearest emits one row per equidistant match; the former per-row
+    # loop let the last one win. Keep exactly that rule, then assign at once.
+    elev = grid_points_elev['elevation']
+    elev = elev[~elev.index.duplicated(keep='last')]
+    dem_grid[elev.index.to_numpy()] = elev.to_numpy()
 
     dem_grid = dem_grid.reshape(nx, ny)
     return dem_grid
