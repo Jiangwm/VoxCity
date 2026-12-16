@@ -310,30 +310,46 @@ class Voxelizer:
         return land_cover_voxel_grid, building_voxel_grid, tree_voxel_grid, dem_voxel_grid, layered_voxel_grid
 
 
+def _replace_nan_cell(cell, replace_value):
+    if cell is None or (isinstance(cell, list) and len(cell) == 0):
+        return []
+    if isinstance(cell, list):
+        new_cell = []
+        for segment in cell:
+            if isinstance(segment, np.ndarray):
+                new_cell.append(np.where(np.isnan(segment), replace_value, segment).tolist())
+            elif isinstance(segment, list):
+                # v != v is the NaN test for floats (np.float64 included) without
+                # a numpy scalar call per value.
+                new_cell.append([replace_value if (isinstance(v, float) and v != v) else v
+                                 for v in segment])
+            else:
+                new_cell.append(segment)
+        return new_cell
+    return cell
+
+
 def replace_nan_in_nested(arr, replace_value=10.0):
+    """Copy a 2-D object grid of height segments, replacing NaN values.
+
+    Cells that are None or empty become fresh empty lists; list cells get NaN
+    entries of their list / ndarray segments replaced by replace_value; any
+    other cell is passed through. Visits the flattened grid once instead of
+    2-D object indexing per cell (ADR 0017).
+    """
     if not isinstance(arr, np.ndarray):
         return arr
 
     result = np.empty_like(arr, dtype=object)
-    for i in range(arr.shape[0]):
-        for j in range(arr.shape[1]):
-            cell = arr[i, j]
-            if cell is None or (isinstance(cell, list) and len(cell) == 0):
-                result[i, j] = []
-            elif isinstance(cell, list):
-                new_cell = []
-                for segment in cell:
-                    if isinstance(segment, (list, np.ndarray)):
-                        if isinstance(segment, np.ndarray):
-                            new_segment = np.where(np.isnan(segment), replace_value, segment).tolist()
-                        else:
-                            new_segment = [replace_value if (isinstance(v, float) and np.isnan(v)) else v for v in segment]
-                        new_cell.append(new_segment)
-                    else:
-                        new_cell.append(segment)
-                result[i, j] = new_cell
-            else:
-                result[i, j] = cell
+    if arr.ndim != 2:
+        for i in range(arr.shape[0]):
+            for j in range(arr.shape[1]):
+                result[i, j] = _replace_nan_cell(arr[i, j], replace_value)
+        return result
+    flat = np.empty(arr.size, dtype=object)
+    for k, cell in enumerate(arr.ravel().tolist() if arr.dtype == object else arr.ravel()):
+        flat[k] = _replace_nan_cell(cell, replace_value)
+    result[...] = flat.reshape(arr.shape)
     return result
 
 
