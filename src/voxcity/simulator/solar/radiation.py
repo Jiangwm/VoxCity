@@ -61,6 +61,9 @@ def get_direct_solar_irradiance_map(
 
     sin_elev = sun_direction[2]
     direct_map = transmittance_map * direct_normal_irradiance * sin_elev
+    if sin_elev <= 0.0:
+        # Sun at or below the horizon: no direct beam, never negative W/m² (ADR 0028).
+        direct_map = np.where(np.isnan(direct_map), np.nan, 0.0)
 
     if show_plot:
         cmap = plt.get_cmap(colormap).copy()
@@ -600,6 +603,12 @@ def get_building_solar_irradiance(
         grid_bounds_voxel = np.array([[0, 0, 0], [grid_shape[0], grid_shape[1], grid_shape[2]]], dtype=np.float64)
         grid_bounds_real = grid_bounds_voxel * meshsize
         boundary_epsilon = meshsize * 0.05
+
+    # Sun at or below the horizon: no direct beam on any face, whatever its
+    # orientation (walls and soffits would otherwise see cos_incidence > 0).
+    # ADR 0028.
+    if float(sun_direction[2]) <= 0.0:
+        direct_normal_irradiance = 0.0
 
     if fast_path:
         precomputed_masks = kwargs.get("precomputed_masks", None)

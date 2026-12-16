@@ -255,6 +255,9 @@ def get_direct_solar_irradiance_map(
         # Convert to horizontal irradiance
         sin_elev = np.sin(elevation_radians)
         direct_map = transmittance_map * direct_normal_irradiance * sin_elev
+        if sin_elev <= 0.0:
+            # Sun at or below the horizon: no direct beam (ADR 0028).
+            direct_map = np.where(np.isnan(direct_map), np.nan, 0.0)
         
     
     if show_plot:
