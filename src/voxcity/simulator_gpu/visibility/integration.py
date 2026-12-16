@@ -149,6 +149,17 @@ def _get_or_create_domain(
     return domain
 
 
+def _drop_visibility_field_caches():
+    """Forget cached Domain/workspaces (runs after any ti.reset(), see init_taichi)."""
+    global _domain_cache
+    _domain_cache = None
+    _view_workspace_cache.clear()
+    _surface_view_workspace_cache.clear()
+
+
+_init_taichi_module.register_reset_callback(_drop_visibility_field_caches)
+
+
 def clear_visibility_cache():
     """Clear the cached Domain and workspace fields."""
     global _domain_cache, _view_workspace_cache, _surface_view_workspace_cache

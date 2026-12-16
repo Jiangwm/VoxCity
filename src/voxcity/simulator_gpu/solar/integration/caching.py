@@ -186,6 +186,21 @@ _cached_topo_kernel = None
 _cached_trace_rays_kernel = None
 
 
+def _drop_solar_field_caches():
+    """Forget cached objects holding Taichi fields (runs after any ti.reset())."""
+    global _radiation_model_cache, _building_radiation_model_cache
+    global _gpu_ray_tracer_cache, _volumetric_flux_cache
+    _radiation_model_cache = None
+    _building_radiation_model_cache = None
+    _gpu_ray_tracer_cache = None
+    _volumetric_flux_cache = None
+
+
+from ...init_taichi import register_reset_callback as _register_reset_callback  # noqa: E402
+
+_register_reset_callback(_drop_solar_field_caches)
+
+
 # =============================================================================
 # Cache Management Functions
 # =============================================================================

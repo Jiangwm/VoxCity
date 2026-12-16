@@ -132,15 +132,39 @@ def is_initialized() -> bool:
     return _TAICHI_INITIALIZED
 
 
+# Callbacks run by reset(). Modules that keep Taichi fields in module-level
+# caches register one so that a ti.reset() issued by *another* module does
+# not leave them holding fields that belong to a destroyed runtime (using such
+# a field segfaults inside the kernel launch).
+_RESET_CALLBACKS: list = []
+
+
+def register_reset_callback(callback):
+    """Register ``callback`` to run whenever :func:`reset` is called.
+
+    Every call site that runs ``ti.reset()`` also calls :func:`reset`, so a
+    registered callback is the place to drop module-level caches that hold
+    Taichi fields. Registering the same callable twice is a no-op.
+    Returns ``callback`` so it can be used as a decorator.
+    """
+    if callback not in _RESET_CALLBACKS:
+        _RESET_CALLBACKS.append(callback)
+    return callback
+
+
 def reset():
     """
     Reset initialization state.
     
-    Note: This does NOT reset Taichi itself (which cannot be reset once initialized).
-    This only resets the tracking flag for testing purposes.
+    Note: This does NOT reset Taichi itself. Callers that run ``ti.reset()``
+    must call this afterwards: it clears the tracking flag and runs every
+    callback registered with :func:`register_reset_callback`, so caches that
+    hold fields from the destroyed runtime are dropped.
     """
     global _TAICHI_INITIALIZED
     _TAICHI_INITIALIZED = False
+    for callback in list(_RESET_CALLBACKS):
+        callback()
 
 
 # Convenience: expose ti for direct access
@@ -151,6 +175,7 @@ __all__ = [
     'ensure_initialized', 
     'is_initialized',
     'reset',
+    'register_reset_callback',
     'taichi',
     'ti',
 ]
