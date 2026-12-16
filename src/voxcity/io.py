@@ -306,32 +306,58 @@ def _serialize_min_heights(min_heights):
         ``values[offsets[i]:offsets[i+1]]``.
       * values   – flat float array of all numeric values (tuples flattened).
       * n_cols   – number of columns per tuple (0 if empty, typically 2).
+
+    Iterates the raveled array (same C order as np.ndindex) with a fast path
+    for the usual list-of-lists cells; output is identical (ADR 0032).
     """
     import numpy as np
     flat_values = []
     offsets = [0]
     n_cols = 0
+    append_off = offsets.append
+    append_val = flat_values.append
+    extend_val = flat_values.extend
+    total = 0
 
-    for idx in np.ndindex(min_heights.shape):
-        cell = min_heights[idx]
-        if cell is None or (hasattr(cell, '__len__') and len(cell) == 0):
-            offsets.append(offsets[-1])
+    for cell in np.asarray(min_heights, dtype=object).ravel():
+        if type(cell) is list:
+            if not cell:
+                append_off(total)
+                continue
+            for item in cell:
+                t = type(item)
+                if t is list or t is tuple:
+                    extend_val(map(float, item))
+                    if len(item) > n_cols:
+                        n_cols = len(item)
+                elif hasattr(item, '__len__'):
+                    extend_val(float(v) for v in item)
+                    n_cols = max(n_cols, len(item))
+                else:
+                    append_val(float(item))
+                    n_cols = max(n_cols, 1)
+            total = len(flat_values)
+            append_off(total)
             continue
-        # scalar → treat as single value
+        # Generic path (None, scalars, tuples, arrays): the original logic.
+        if cell is None or (hasattr(cell, '__len__') and len(cell) == 0):
+            append_off(total)
+            continue
         if not hasattr(cell, '__len__') and not hasattr(cell, '__iter__'):
-            flat_values.append(float(cell))
-            offsets.append(offsets[-1] + 1)
+            append_val(float(cell))
+            total += 1
+            append_off(total)
             n_cols = max(n_cols, 1)
             continue
         for item in cell:
             if hasattr(item, '__len__'):
-                flat_values.extend(float(v) for v in item)
+                extend_val(float(v) for v in item)
                 n_cols = max(n_cols, len(item))
             else:
-                flat_values.append(float(item))
+                append_val(float(item))
                 n_cols = max(n_cols, 1)
-        n_added = len(flat_values) - offsets[-1]
-        offsets.append(offsets[-1] + n_added)
+        total = len(flat_values)
+        append_off(total)
 
     return (
         np.array(offsets, dtype=np.int64),
@@ -341,25 +367,31 @@ def _serialize_min_heights(min_heights):
 
 
 def _deserialize_min_heights(offsets, values, n_cols, shape):
-    """Reconstruct object-dtype min_heights array from HDF5 flat form."""
+    """Reconstruct object-dtype min_heights array from HDF5 flat form.
+
+    Same output as the per-cell np.ndindex loop: empty cells get their own
+    new list, values stay numpy float64 scalars (ADR 0032).
+    """
     import numpy as np
-    arr = np.empty(shape, dtype=object)
-    flat_idx = 0
-    for idx in np.ndindex(shape):
-        start = int(offsets[flat_idx])
-        end = int(offsets[flat_idx + 1])
-        count = end - start
-        if count == 0:
-            arr[idx] = []
-        elif n_cols <= 1:
-            arr[idx] = list(values[start:end])
-        else:
-            items = []
-            for k in range(start, end, n_cols):
-                items.append(tuple(values[k:k + n_cols]))
-            arr[idx] = items
-        flat_idx += 1
-    return arr
+    n = int(np.prod(shape)) if len(shape) else 1
+    flat = np.empty(n, dtype=object)
+    offs = np.asarray(offsets[: n + 1], dtype=np.int64)
+    counts = np.diff(offs)
+    vals = list(values)  # numpy float64 scalars, as values[k] would give
+    for i in np.flatnonzero(counts == 0).tolist():
+        flat[i] = []
+    starts = offs[:-1].tolist()
+    ends = offs[1:].tolist()
+    if n_cols <= 1:
+        for i in np.flatnonzero(counts).tolist():
+            flat[i] = vals[starts[i]:ends[i]]
+    else:
+        for i in np.flatnonzero(counts).tolist():
+            st, en = starts[i], ends[i]
+            # Slices are NOT clipped at the cell end, exactly like the legacy
+            # loop (a ragged last tuple reads into the next cell; ADR 0032).
+            flat[i] = [tuple(vals[k:k + n_cols]) for k in range(st, en, n_cols)]
+    return flat.reshape(shape)
 
 
 def save_results_h5(
