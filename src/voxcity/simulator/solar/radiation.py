@@ -304,9 +304,14 @@ def compute_solar_irradiance_for_all_faces(
 
 @njit(cache=True, fastmath=True, nogil=True)
 def _trace_direct_masked(vox_is_tree, vox_is_opaque, origin, direction, att, att_cutoff=0.01):
+    return _trace_direct_masked_xyz(vox_is_tree, vox_is_opaque, origin[0], origin[1], origin[2],
+                                    direction[0], direction[1], direction[2], att, att_cutoff)
+
+
+@njit(cache=True, fastmath=True, nogil=True)
+def _trace_direct_masked_xyz(vox_is_tree, vox_is_opaque, x0, y0, z0, dx, dy, dz, att, att_cutoff=0.01):
+    """Scalar-argument _trace_direct_masked: no per-ray array allocations."""
     nx, ny, nz = vox_is_opaque.shape
-    x0 = origin[0]; y0 = origin[1]; z0 = origin[2]
-    dx = direction[0]; dy = direction[1]; dz = direction[2]
 
     # Normalize
     L = (dx*dx + dy*dy + dz*dz) ** 0.5
@@ -417,11 +422,11 @@ def compute_solar_irradiance_for_all_faces_masked(
             ox = center[0]/meshsize + normal[0]*offset_vox
             oy = center[1]/meshsize + normal[1]*offset_vox
             oz = center[2]/meshsize + normal[2]*offset_vox
-            blocked, T = _trace_direct_masked(
+            blocked, T = _trace_direct_masked_xyz(
                 vox_is_tree,
                 vox_is_opaque,
-                np.array((ox, oy, oz), dtype=np.float64),
-                sun_direction,
+                ox, oy, oz,
+                sun_direction[0], sun_direction[1], sun_direction[2],
                 att
             )
             if not blocked:
@@ -494,7 +499,6 @@ def compute_cumulative_solar_irradiance_faces_masked_timeseries(
         ox = center[0]/meshsize + normal[0]*offset_vox
         oy = center[1]/meshsize + normal[1]*offset_vox
         oz = center[2]/meshsize + normal[2]*offset_vox
-        origin = np.array((ox, oy, oz), dtype=np.float64)
 
         for t in range(t_start, t_end):
             dni = DNI_arr[t]
@@ -515,11 +519,11 @@ def compute_cumulative_solar_irradiance_faces_masked_timeseries(
             cos_inc = normal[0]*sd0 + normal[1]*sd1 + normal[2]*sd2
             direct_val = 0.0
             if (dni > 0.0) and (cos_inc > 0.0):
-                blocked, T = _trace_direct_masked(
+                blocked, T = _trace_direct_masked_xyz(
                     vox_is_tree,
                     vox_is_opaque,
-                    origin,
-                    np.array((sd0, sd1, sd2), dtype=np.float64),
+                    ox, oy, oz,
+                    sd0, sd1, sd2,
                     att
                 )
                 if not blocked:

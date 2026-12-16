@@ -474,9 +474,14 @@ def _precompute_observer_base_z(voxel_data):
 
 @njit(cache=True, fastmath=True, nogil=True)
 def _trace_ray(vox_is_tree, vox_is_opaque, origin, target, att, att_cutoff):
+    return _trace_ray_xyz(vox_is_tree, vox_is_opaque, origin[0], origin[1], origin[2],
+                          target[0], target[1], target[2], att, att_cutoff)
+
+
+@njit(cache=True, fastmath=True, nogil=True)
+def _trace_ray_xyz(vox_is_tree, vox_is_opaque, x0, y0, z0, x1, y1, z1, att, att_cutoff):
+    """Scalar-argument _trace_ray: per-ray callers skip two array allocations."""
     nx, ny, nz = vox_is_opaque.shape
-    x0, y0, z0 = origin[0], origin[1], origin[2]
-    x1, y1, z1 = target[0], target[1], target[2]
     dx = x1 - x0
     dy = y1 - y0
     dz = z1 - z0

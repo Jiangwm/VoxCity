@@ -191,9 +191,20 @@ def _prepare_masks_for_view(voxel_data, target_values, inclusion_mode):
 
 @njit(cache=True, fastmath=True, nogil=True)
 def _ray_visibility_contrib(origin, direction, vox_is_tree, vox_is_target, vox_is_allowed, vox_is_opaque, att, att_cutoff, inclusion_mode, trees_are_targets):
+    return _ray_visibility_contrib_xyz(
+        origin[0], origin[1], origin[2], direction[0], direction[1], direction[2],
+        vox_is_tree, vox_is_target, vox_is_allowed, vox_is_opaque, att, att_cutoff,
+        inclusion_mode, trees_are_targets)
+
+
+@njit(cache=True, fastmath=True, nogil=True)
+def _ray_visibility_contrib_xyz(x0, y0, z0, dx, dy, dz, vox_is_tree, vox_is_target, vox_is_allowed, vox_is_opaque, att, att_cutoff, inclusion_mode, trees_are_targets):
+    """Scalar-argument form of _ray_visibility_contrib.
+
+    The per-face kernel calls this per ray so it no longer allocates a
+    3-element direction array for every one of its N_faces x N_rays rays.
+    """
     nx, ny, nz = vox_is_opaque.shape
-    x0 = origin[0]; y0 = origin[1]; z0 = origin[2]
-    dx = direction[0]; dy = direction[1]; dz = direction[2]
     L = (dx*dx + dy*dy + dz*dz) ** 0.5
     if L == 0.0:
         return 0.0
@@ -275,7 +286,6 @@ def _compute_view_factor_faces_chunk(face_centers, face_normals, hemisphere_dirs
         ox = center[0] / meshsize + n[0] * 0.51
         oy = center[1] / meshsize + n[1] * 0.51
         oz = center[2] / meshsize + n[2] * 0.51
-        origin = np.array((ox, oy, oz))
         vis_sum = 0.0
         valid = 0
         for i in range(hemisphere_dirs.shape[0]):
@@ -285,7 +295,7 @@ def _compute_view_factor_faces_chunk(face_centers, face_normals, hemisphere_dirs
             dz = u[2]*lx + v[2]*ly + n[2]*lz
             if (dx*n[0] + dy*n[1] + dz*n[2]) <= 0.0:
                 continue
-            contrib = _ray_visibility_contrib(origin, np.array((dx, dy, dz)), vox_is_tree, vox_is_target, vox_is_allowed, vox_is_opaque, att, att_cutoff, inclusion_mode, trees_are_targets)
+            contrib = _ray_visibility_contrib_xyz(ox, oy, oz, dx, dy, dz, vox_is_tree, vox_is_target, vox_is_allowed, vox_is_opaque, att, att_cutoff, inclusion_mode, trees_are_targets)
             vis_sum += contrib
             valid += 1
         out[f] = 0.0 if valid == 0 else (vis_sum / valid)
@@ -339,7 +349,6 @@ def _compute_sky_diffuse_factor_faces(face_centers, face_normals, sky_dirs, sky_
         ox = center[0] / meshsize + nx * 0.51
         oy = center[1] / meshsize + ny * 0.51
         oz = center[2] / meshsize + nz * 0.51
-        origin = np.array((ox, oy, oz), dtype=np.float64)
 
         numerator = 0.0
         denominator = 0.0
@@ -357,9 +366,8 @@ def _compute_sky_diffuse_factor_faces(face_centers, face_normals, sky_dirs, sky_
             if surface_cos <= 0.0:
                 continue
 
-            visible = _ray_visibility_contrib(
-                origin,
-                np.array((dx, dy, dz), dtype=np.float64),
+            visible = _ray_visibility_contrib_xyz(
+                ox, oy, oz, dx, dy, dz,
                 vox_is_tree,
                 vox_is_target,
                 vox_is_allowed,

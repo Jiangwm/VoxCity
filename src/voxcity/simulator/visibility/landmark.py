@@ -223,7 +223,7 @@ def get_landmark_visibility_map(voxcity, building_gdf=None, **kwargs):
 
 # Surface landmark visibility (fast, chunked)
 import math
-from ..common.raytracing import _trace_ray
+from ..common.raytracing import _trace_ray, _trace_ray_xyz  # noqa: F401  (_trace_ray kept for importers)
 
 
 def _prepare_voxel_classes(voxel_data, landmark_value=-30):
@@ -298,7 +298,7 @@ def _compute_face_visibility(face_center, face_normal, landmark_positions_vox, v
         rdx = rx * invr; rdy = ry * invr; rdz = rz * invr
         if (rdx*nx + rdy*ny + rdz*nz) <= 0.0:
             continue
-        if _trace_ray(vox_is_tree, vox_is_opaque, np.array((ox, oy, oz)), np.array((tx, ty, tz)), att, att_cutoff):
+        if _trace_ray_xyz(vox_is_tree, vox_is_opaque, ox, oy, oz, tx, ty, tz, att, att_cutoff):
             return 1.0
     return 0.0
 
