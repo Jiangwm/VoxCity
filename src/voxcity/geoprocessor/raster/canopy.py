@@ -182,6 +182,85 @@ def create_dem_grid_from_gdf_polygon(terrain_gdf, mesh_size, polygon):
     return dem_grid
 
 
+_CROWN_CHUNK_CELLS = 2_000_000  # cap on cells materialised per batch
+
+
+def _rasterize_point_crowns(
+    canopy_top: np.ndarray,
+    canopy_bottom: np.ndarray,
+    alpha_m: np.ndarray,
+    beta_m: np.ndarray,
+    top_heights: np.ndarray,
+    bot_heights: np.ndarray,
+    diameters: np.ndarray,
+    adjusted_meshsize,
+    i_centers_m: np.ndarray,
+    j_centers_m: np.ndarray,
+) -> None:
+    """Max-composite ellipsoid tree crowns into the canopy grids, in place.
+
+    Batched form of the per-tree window loop (ADR 0012). Trees are grouped by
+    window size so every tree in a batch shares one (2*du+1, 2*dv+1) window,
+    the per-cell crown heights use the same float operations as the loop, and
+    np.maximum.at reproduces the loop's np.maximum updates exactly (max is
+    order independent). As in the loop, a tree whose window holds no cell
+    inside its crown writes nothing; otherwise every in-grid window cell gets
+    max(old, crown or 0.0).
+    """
+    nx, ny = canopy_top.shape
+    du_m, dv_m = adjusted_meshsize[0], adjusted_meshsize[1]
+    radii = diameters / 2.0
+    half = np.maximum((top_heights - bot_heights) / 2.0, 0.0)
+    z0 = (top_heights + bot_heights) / 2.0
+    du_cells = (radii / du_m + 2).astype(np.int64)
+    dv_cells = (radii / dv_m + 2).astype(np.int64)
+    i_center = (alpha_m / du_m).astype(np.int64)
+    j_center = (beta_m / dv_m).astype(np.int64)
+    flat_top = canopy_top.ravel()  # a view for the C-contiguous grids built here
+    flat_bot = canopy_bottom.ravel()
+
+    keys = du_cells * (int(dv_cells.max()) + 1) + dv_cells
+    for key in np.unique(keys):
+        group = np.flatnonzero(keys == key)
+        du = int(du_cells[group[0]])
+        dv = int(dv_cells[group[0]])
+        di_off = np.arange(-du, du + 1)
+        dj_off = np.arange(-dv, dv + 1)
+        per_tree = di_off.size * dj_off.size
+        step = max(1, _CROWN_CHUNK_CELLS // per_tree)
+        for s in range(0, group.size, step):
+            t = group[s:s + step]
+            ii = i_center[t][:, None] + di_off[None, :]          # (n, wi)
+            jj = j_center[t][:, None] + dj_off[None, :]          # (n, wj)
+            ok_i = (ii >= 0) & (ii < nx)
+            ok_j = (jj >= 0) & (jj < ny)
+            ic = i_centers_m[np.clip(ii, 0, nx - 1)]
+            jc = j_centers_m[np.clip(jj, 0, ny - 1)]
+            di = (ic - alpha_m[t][:, None])[:, :, None]
+            dj = (jc - beta_m[t][:, None])[:, None, :]
+            r = np.sqrt(di * di + dj * dj)                       # (n, wi, wj)
+            rad = radii[t][:, None, None]
+            valid = ok_i[:, :, None] & ok_j[:, None, :]
+            within = (r <= rad) & valid
+            hit = within.reshape(len(t), -1).any(axis=1)
+            if not hit.any():
+                continue
+            ratio = np.clip(r / np.maximum(rad, 1e-9), 0.0, 1.0)
+            factor = np.sqrt(1.0 - ratio * ratio)
+            a = half[t][:, None, None]
+            zc = z0[t][:, None, None]
+            top_vals = np.where(within, zc + a * factor, 0.0)
+            bot_vals = np.where(within, zc - a * factor, 0.0)
+            write = valid & hit[:, None, None]
+            flat_idx = (ii[:, :, None] * ny + jj[:, None, :])[write]
+            np.maximum.at(flat_top, flat_idx, top_vals[write])
+            np.maximum.at(flat_bot, flat_idx, bot_vals[write])
+    if not np.shares_memory(flat_top, canopy_top):
+        canopy_top[...] = flat_top.reshape(nx, ny)
+    if not np.shares_memory(flat_bot, canopy_bottom):
+        canopy_bottom[...] = flat_bot.reshape(nx, ny)
+
+
 def create_canopy_grids_from_tree_gdf(tree_gdf, meshsize, rectangle_vertices):
     """
     Create canopy top and bottom height grids from a tree GeoDataFrame.
@@ -362,54 +441,11 @@ def create_canopy_grids_from_tree_gdf(tree_gdf, meshsize, rectangle_vertices):
             alpha_m_all = alpha_beta[:, 0]
             beta_m_all = alpha_beta[:, 1]
             
-            # Process each tree (loop still needed due to variable bounding box sizes)
-            for idx in range(len(valid_gdf)):
-                top_h = top_heights[idx]
-                bot_h = bot_heights[idx]
-                dia = diameters[idx]
-                alpha_m = alpha_m_all[idx]
-                beta_m = beta_m_all[idx]
-                
-                R = dia / 2.0
-                a = max((top_h - bot_h) / 2.0, 0.0)
-                z0 = (top_h + bot_h) / 2.0
-                
-                du_cells = int(R / adjusted_meshsize[0] + 2)
-                dv_cells = int(R / adjusted_meshsize[1] + 2)
-                # alpha_m / beta_m are continuous metres along u / v axes;
-                # floor-divide by cell size to get integer (i, j) uv cell indices.
-                i_center_idx = int(alpha_m / adjusted_meshsize[0])  # uv cell i (axis 0 = north/u)
-                j_center_idx = int(beta_m  / adjusted_meshsize[1])  # uv cell j (axis 1 = east/v)
-                i_min = max(0, i_center_idx - du_cells)
-                i_max = min(nx - 1, i_center_idx + du_cells)
-                j_min = max(0, j_center_idx - dv_cells)
-                j_max = min(ny - 1, j_center_idx + dv_cells)
-                
-                if i_min > i_max or j_min > j_max:
-                    continue
-                    
-                ic = i_centers_m[i_min:i_max + 1][:, None]
-                jc = j_centers_m[j_min:j_max + 1][None, :]
-                di = ic - alpha_m
-                dj = jc - beta_m
-                r = np.sqrt(di * di + dj * dj)
-                within = r <= R
-                
-                if not np.any(within):
-                    continue
-                    
-                ratio = np.clip(r / max(R, 1e-9), 0.0, 1.0)
-                factor = np.sqrt(1.0 - ratio * ratio)
-                local_top = z0 + a * factor
-                local_bot = z0 - a * factor
-                local_top_masked = np.where(within, local_top, 0.0)
-                local_bot_masked = np.where(within, local_bot, 0.0)
-                canopy_top[i_min:i_max + 1, j_min:j_max + 1] = np.maximum(
-                    canopy_top[i_min:i_max + 1, j_min:j_max + 1], local_top_masked
-                )
-                canopy_bottom[i_min:i_max + 1, j_min:j_max + 1] = np.maximum(
-                    canopy_bottom[i_min:i_max + 1, j_min:j_max + 1], local_bot_masked
-                )
+            _rasterize_point_crowns(
+                canopy_top, canopy_bottom, alpha_m_all, beta_m_all,
+                top_heights, bot_heights, diameters, adjusted_meshsize,
+                i_centers_m, j_centers_m,
+            )
 
     canopy_bottom = np.minimum(canopy_bottom, canopy_top)
     return canopy_top, canopy_bottom
