@@ -238,6 +238,18 @@ def wl_cumulative_solar():
     return lambda: get_cumulative_global_solar_irradiance(city, df, 139.7, 35.68, 9, **kw)
 
 
+def wl_surface_vf():
+    """Building-surface view factor on the 100x100 city (~195k faces, 240 rays/face)."""
+    from voxcity.simulator.visibility.view import get_surface_view_factor
+
+    city = _synthetic_city()
+
+    def run():
+        mesh = get_surface_view_factor(city, N_azimuth=30, N_elevation=8)
+        return mesh.metadata["view_factor_values"]
+    return run
+
+
 def wl_export_obj():
     from voxcity.exporter.obj import export_obj
 
@@ -357,6 +369,7 @@ WORKLOADS = {
     "svf_map": wl_svf_map,
     "global_solar": wl_global_solar,
     "export_obj": wl_export_obj,
+    "surface_vf": wl_surface_vf,
     "cumulative_solar": wl_cumulative_solar,
     "building_grid_raster": wl_building_grid_raster,
     "veg_grid": wl_veg_grid,
