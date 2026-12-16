@@ -151,7 +151,7 @@ def create_face_vertices(coords, positive_direction, axis):
         else:
             return [coords[0], coords[1], coords[2], coords[3]]
 
-def _greedy_rectangles(mask: List[List[Any]]) -> Iterator[Tuple[int, int, int, int, Any]]:
+def _greedy_rectangles(mask: np.ndarray) -> Iterator[Tuple[int, int, int, int, Any]]:
     """Greedy-mesh a 2D mask into same-value rectangles.
 
     Yields (u, v, width, height, voxel_value) in exactly the order and shape

@@ -2,7 +2,7 @@
 Utilities for processing overlaps between building footprints.
 """
 
-from typing import TYPE_CHECKING, Any, List
+from typing import TYPE_CHECKING, Any, Dict, List
 
 from rtree import index
 from pandas.api.types import is_extension_array_dtype
@@ -62,7 +62,7 @@ def process_building_footprints_by_overlap(
     areas = _row_scalars(gdf_projected['area'])
     ids = _row_scalars(gdf_projected['id'])
 
-    id_mapping = {}
+    id_mapping: Dict[Any, Any] = {}
 
     for i in range(1, len(gdf_projected)):
         current_poly = geoms[i]
