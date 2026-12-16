@@ -1,6 +1,6 @@
 import os
 import warnings
-from typing import List, Tuple, Optional
+from typing import Any, List, Tuple, Optional
 
 import numpy as np
 import pandas as pd
@@ -25,7 +25,7 @@ from ..heights import (
 from ..overlap import (
     process_building_footprints_by_overlap,
 )
-from .core import calculate_grid_size, compute_grid_geometry, bbox_from_vertices
+from .core import calculate_grid_size, compute_grid_geometry, bbox_from_vertices, require_grid_geometry
 # Re-exported for backward compatibility: callers historically imported these
 # from this module. _CELL_INTERSECTION_THRESHOLD is re-exported only (unused
 # here), hence the noqa.
@@ -75,7 +75,7 @@ def create_building_height_grid_from_gdf_polygon(
     gdf: gpd.GeoDataFrame,
     meshsize: float,
     rectangle_vertices: List[Tuple[float, float]],
-    overlapping_footprint: any = "auto",
+    overlapping_footprint: Any = "auto",
     gdf_comp: Optional[gpd.GeoDataFrame] = None,
     geotiff_path_comp: Optional[str] = None,
     complement_building_footprints: Optional[bool] = None,
@@ -91,7 +91,7 @@ def create_building_height_grid_from_gdf_polygon(
     gdf = _to_wgs84_if_projected(gdf)
     if gdf_comp is not None:
         gdf_comp = _to_wgs84_if_projected(gdf_comp)
-    geom = compute_grid_geometry(rectangle_vertices, meshsize)
+    geom = require_grid_geometry(rectangle_vertices, meshsize)
     origin = geom["origin"]
     side_1, side_2 = geom["side_1"], geom["side_2"]
     u_vec, v_vec = geom["u_vec"], geom["v_vec"]

@@ -1,5 +1,5 @@
 import warnings
-from typing import List, Sequence, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -9,7 +9,7 @@ from shapely.geometry import Polygon, Point
 from pyproj import CRS, Transformer
 
 from ..utils import initialize_geod, calculate_distance, normalize_to_one_meter
-from .core import calculate_grid_size, compute_grid_geometry, compute_cell_center_coords, normalize_gdf_crs
+from .core import calculate_grid_size, compute_grid_geometry, compute_cell_center_coords, normalize_gdf_crs, require_grid_geometry
 from ...utils.logging import get_logger
 from ...utils.orientation import from_rasterio_layout
 
@@ -299,7 +299,7 @@ def create_canopy_grids_from_tree_gdf(
 
     tree_gdf = normalize_gdf_crs(_ensure_active_geometry(tree_gdf))
 
-    geom = compute_grid_geometry(rectangle_vertices, meshsize)
+    geom = require_grid_geometry(rectangle_vertices, meshsize)
     origin = geom["origin"]
     side_1, side_2 = geom["side_1"], geom["side_2"]
     u_vec, v_vec = geom["u_vec"], geom["v_vec"]
@@ -349,7 +349,7 @@ def create_canopy_grids_from_tree_gdf(
         
         # OPTIMIZATION: Group polygons by height to batch rasterize
         # This reduces the number of rasterization calls significantly
-        height_groups = {}
+        height_groups: Dict[Any, Any] = {}
         for _, row in polygon_gdf.iterrows():
             geom = row['geometry']
             if geom is None or geom.is_empty:

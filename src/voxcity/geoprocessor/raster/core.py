@@ -93,6 +93,14 @@ def process_grid(grid_bi: np.ndarray, dem_grid: np.ndarray) -> np.ndarray:
         return result - np.min(result)
 
 
+def require_cell_center_coords(rectangle_vertices, meshsize: float) -> dict:
+    """compute_cell_center_coords, but raise InvalidRectangleError instead of returning None."""
+    require_grid_geometry(rectangle_vertices, meshsize)
+    cc = compute_cell_center_coords(rectangle_vertices, meshsize)
+    assert cc is not None
+    return cc
+
+
 def calculate_grid_size(
     side_1: np.ndarray,
     side_2: np.ndarray,
@@ -190,7 +198,26 @@ def compute_grid_geometry(rectangle_vertices, meshsize: float) -> GridGeom | Non
     }
 
 
-def compute_cell_center_coords(rectangle_vertices, meshsize: float) -> dict:
+class InvalidRectangleError(ValueError, TypeError):
+    """rectangle_vertices cannot define a grid (fewer than 4 vertices or None).
+
+    Subclasses TypeError too: callers used to get a TypeError from indexing
+    the None geometry, so existing except clauses keep working (ADR 0030).
+    """
+
+
+def require_grid_geometry(rectangle_vertices, meshsize: float) -> GridGeom:
+    """compute_grid_geometry, but raise a clear error instead of returning None."""
+    geom = compute_grid_geometry(rectangle_vertices, meshsize)
+    if geom is None:
+        n = 0 if rectangle_vertices is None else len(rectangle_vertices)
+        raise InvalidRectangleError(
+            f"rectangle_vertices must contain at least 4 (lon, lat) vertices; got {n}"
+        )
+    return geom
+
+
+def compute_cell_center_coords(rectangle_vertices, meshsize: float) -> dict | None:
     """
     Compute (lon, lat) coordinates for each grid cell center.
 

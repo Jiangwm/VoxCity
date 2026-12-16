@@ -46,7 +46,7 @@ def tree_height_grid_from_land_cover(land_cover_grid_ori: np.ndarray) -> np.ndar
 def create_land_cover_grid_from_geotiff_polygon(
     tiff_path: str,
     mesh_size: float,
-    land_cover_classes: Dict[str, Any],
+    land_cover_classes: Dict[Any, Any],
     polygon: List[Tuple[float, float]]
 ) -> np.ndarray:
     """
@@ -56,9 +56,9 @@ def create_land_cover_grid_from_geotiff_polygon(
     correctly.
     """
     _validate_meshsize(mesh_size)
-    from .core import compute_cell_center_coords
+    from .core import require_cell_center_coords
 
-    cc = compute_cell_center_coords(polygon, mesh_size)
+    cc = require_cell_center_coords(polygon, mesh_size)
     nx, ny = cc["grid_size"]
     center_lons = cc["lons"].ravel()
     center_lats = cc["lats"].ravel()
@@ -141,10 +141,10 @@ def create_land_cover_grid_from_gdf_polygon(
         calculate_distance,
         normalize_to_one_meter,
     )
-    from .core import calculate_grid_size, compute_grid_geometry, compute_cell_center_coords
+    from .core import calculate_grid_size, compute_grid_geometry, require_cell_center_coords, require_grid_geometry
 
     # Calculate grid dimensions (correct for rotated rectangles)
-    geom = compute_grid_geometry(rectangle_vertices, meshsize)
+    geom = require_grid_geometry(rectangle_vertices, meshsize)
     origin = geom["origin"]
     side_1, side_2 = geom["side_1"], geom["side_2"]
     u_vec, v_vec = geom["u_vec"], geom["v_vec"]
@@ -304,7 +304,7 @@ def create_land_cover_grid_from_gdf_polygon(
             _logger.warning(f"  Warning: Ocean detection failed: {e}")
 
     # Sample the bounding-box grid at rotated cell centre coordinates
-    cc = compute_cell_center_coords(rectangle_vertices, meshsize)
+    cc = require_cell_center_coords(rectangle_vertices, meshsize)
     center_lons = cc["lons"].ravel()
     center_lats = cc["lats"].ravel()
 
