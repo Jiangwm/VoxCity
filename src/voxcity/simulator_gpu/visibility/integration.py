@@ -518,7 +518,7 @@ def get_view_index(voxcity, mode=None, hit_values=None, inclusion_mode=True, fas
 # Keywords get_sky_view_factor_map() reads (kept in sync by
 # tests/test_unknown_kwargs_visibility.py, ADR 0035).
 _GET_SKY_VIEW_FACTOR_MAP_KWARGS = frozenset({
-    'N_azimuth', 'N_elevation', 'colormap', 'computation_mask',
+    'N_azimuth', 'N_elevation', 'N_rays', 'colormap', 'computation_mask',
     'elevation_max_degrees', 'elevation_min_degrees', 'hit_values', 'include_building_roofs',
     'inclusion_mode', 'mode', 'n_azimuth', 'n_elevation',
     'n_rays', 'ray_sampling', 'tree_k', 'tree_lad',
@@ -540,6 +540,10 @@ def get_sky_view_factor_map(voxcity, show_plot=False, **kwargs):
             - view_point_height (float): Observer height above ground (default: 1.5)
             - N_azimuth (int): Number of azimuthal divisions (default: 120)
             - N_elevation (int): Number of elevation divisions (default: 20)
+            - ray_sampling (str): 'grid' or 'fibonacci' (default: 'grid')
+            - N_rays (int): Total rays for fibonacci sampling
+            - elevation_min_degrees, elevation_max_degrees (float): Elevation
+              range of the sky hemisphere (default: 0, 90)
             - tree_k (float): Tree extinction coefficient (default: 0.6)
             - tree_lad (float): Leaf area density (default: 1.0)
             - colormap (str): Matplotlib colormap name (default: 'BuPu_r')
@@ -550,6 +554,12 @@ def get_sky_view_factor_map(voxcity, show_plot=False, **kwargs):
     warn_unknown_kwargs("get_sky_view_factor_map", kwargs, _GET_SKY_VIEW_FACTOR_MAP_KWARGS)
     n_azimuth = kwargs.pop('N_azimuth', kwargs.pop('n_azimuth', 120))
     n_elevation = kwargs.pop('N_elevation', kwargs.pop('n_elevation', 20))
+    # Same keys and defaults as the CPU get_sky_view_factor_map (ADR 0036):
+    # N_rays used to be ignored, and elevation_* raised "multiple values".
+    n_rays = kwargs.pop('N_rays', kwargs.pop('n_rays', None))
+    ray_sampling = kwargs.pop('ray_sampling', 'grid')
+    elevation_min_degrees = kwargs.pop('elevation_min_degrees', 0.0)
+    elevation_max_degrees = kwargs.pop('elevation_max_degrees', 90.0)
     view_point_height = kwargs.pop('view_point_height', 1.5)
     tree_k = kwargs.pop('tree_k', 0.6)
     tree_lad = kwargs.pop('tree_lad', 1.0)
@@ -563,8 +573,10 @@ def get_sky_view_factor_map(voxcity, show_plot=False, **kwargs):
         view_point_height=view_point_height,
         n_azimuth=n_azimuth,
         n_elevation=n_elevation,
-        elevation_min_degrees=0.0,
-        elevation_max_degrees=90.0,
+        ray_sampling=ray_sampling,
+        n_rays=n_rays,
+        elevation_min_degrees=elevation_min_degrees,
+        elevation_max_degrees=elevation_max_degrees,
         tree_k=tree_k,
         tree_lad=tree_lad,
         show_plot=show_plot,
