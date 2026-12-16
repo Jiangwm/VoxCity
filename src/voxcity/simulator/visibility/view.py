@@ -28,6 +28,7 @@ _GET_VIEW_INDEX_KWARGS = frozenset({
     'include_building_roofs', 'num_colors', 'num_threads', 'obj_export',
     'output_directory', 'output_file_name', 'ray_sampling', 'tree_k',
     'tree_lad', 'view_point_height', 'vmax', 'vmin',
+    'show_plot',
 })
 
 
@@ -96,13 +97,16 @@ def get_view_index(voxcity, mode=None, hit_values=None, inclusion_mode=True, fas
     else:
         vi_map = compute_vi_map_generic(voxel_data, ray_directions, view_height_voxel, hit_values, meshsize, tree_k, tree_lad, inclusion_mode, include_building_roofs=include_building_roofs)
 
-    cmap = plt.get_cmap(colormap).copy()
-    cmap.set_bad(color='lightgray')
-    plt.figure(figsize=(10, 8))
-    plt.imshow(vi_map, origin='lower', cmap=cmap, vmin=vmin, vmax=vmax)
-    plt.colorbar(label='View Index')
-    plt.axis('off')
-    plt.show()
+    # show_plot (default True, the old always-plot behaviour) matches the GPU
+    # get_view_index (ADR 0040).
+    if kwargs.get("show_plot", True):
+        cmap = plt.get_cmap(colormap).copy()
+        cmap.set_bad(color='lightgray')
+        plt.figure(figsize=(10, 8))
+        plt.imshow(vi_map, origin='lower', cmap=cmap, vmin=vmin, vmax=vmax)
+        plt.colorbar(label='View Index')
+        plt.axis('off')
+        plt.show()
 
     obj_export = kwargs.get("obj_export", False)
     if obj_export:
