@@ -58,6 +58,8 @@
   "vmin and vmax cannot be the same value" on uniform maps or all-zero
   night-time irradiance maps; those cells get the lowest colour. `grid_to_obj`
   keeps raising by default and gains `allow_degenerate_range` (ADR 0039).
+- CPU `get_view_index` honours `show_plot` (default `True`, as before) like the GPU
+  version, instead of always plotting (ADR 0040).
 
 ### Performance
 
