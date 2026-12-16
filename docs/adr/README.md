@@ -13,3 +13,4 @@
 | [0006](0006-obj-export-greedy-fastpath.md) | OBJ 导出：贪心合并改用 Python 列表并外提循环不变量 | 已采纳 | V5 |
 | [0007](0007-rejected-svf-ceiling-early-exit.md) | （否决）天空视域光线在最高实体层之上提前终止 | 已否决 | V5 |
 | [0008](0008-vectorize-cell-points-and-boxes.md) | 植被/地形栅格化与网格导出：批量构造点和矩形 | 已采纳 | V6 |
+| [0009](0009-rasterio-path-geojson-once.md) | 建筑栅格化（rasterio 路径）：每栋建筑只转换一次 GeoJSON | 已采纳 | V7 |
