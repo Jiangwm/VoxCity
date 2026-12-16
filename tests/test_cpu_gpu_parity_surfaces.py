@@ -1,0 +1,85 @@
+"""CPU and GPU surface simulators must agree on the scene-vs-uv coordinate frame.
+
+V22 found the CPU surface landmark path tracing rays from scene coordinates
+(x=v, y=u) as if they were uv indices. These parity tests run both variants
+on an asymmetric scene so any future frame mismatch on either side shows up.
+"""
+import matplotlib
+
+matplotlib.use("Agg")
+
+import geopandas as gpd  # noqa: E402
+import numpy as np  # noqa: E402
+import pytest  # noqa: E402
+from shapely.geometry import box  # noqa: E402
+
+from tests.conftest import make_city  # noqa: E402
+from tests.test_untested_entry_points import _scene  # noqa: E402
+
+pytestmark = pytest.mark.gpu
+
+
+def _city(pad=0):
+    v, ids = _scene()
+    if pad:
+        v = np.pad(v, ((pad, pad), (pad, pad), (0, 0)))
+        v[:, :, 0] = 1
+        ids = np.pad(ids, pad)
+    city = make_city(shape=v.shape, meshsize=2.0)
+    city.voxels.classes = v
+    city.buildings.ids = ids
+    return city
+
+
+GDF = gpd.GeoDataFrame({"id": [7, 3]}, geometry=[box(0, 0, 1, 1), box(2, 2, 3, 3)])
+
+
+def test_surface_landmark_visibility_cpu_matches_gpu_exactly():
+    from voxcity.simulator.visibility import landmark as cpu
+    from voxcity.simulator_gpu.visibility import integration as gpu
+
+    city = _city()
+    m_cpu, _ = cpu.get_surface_landmark_visibility(city, GDF, landmark_building_ids=[7])
+    res = gpu.get_surface_landmark_visibility(city, GDF, landmark_building_ids=[7])
+    m_gpu = res[0] if isinstance(res, tuple) else res
+    np.testing.assert_allclose(m_cpu.triangles_center, m_gpu.triangles_center)
+    a = m_cpu.metadata["landmark_visibility"]
+    b = np.asarray(m_gpu.metadata["landmark_visibility"], dtype=float)
+    np.testing.assert_array_equal(np.isnan(a), np.isnan(b))
+    np.testing.assert_array_equal(a[~np.isnan(a)], b[~np.isnan(b)])
+    assert np.nansum(a) > 0
+
+
+def test_surface_view_factor_cpu_tracks_gpu_and_not_swapped_frame(monkeypatch):
+    from voxcity.simulator.visibility import view as cpu
+    from voxcity.simulator_gpu.visibility import integration as gpu
+
+    city = _city(pad=6)
+    kw = dict(target_values=(0,), inclusion_mode=False, N_azimuth=36, N_elevation=9)
+    a = np.asarray(cpu.get_surface_view_factor(city, **kw).metadata["view_factor_values"], float)
+    b = np.asarray(gpu.get_surface_view_factor(city, **kw).metadata["view_factor_values"], float)
+    assert a.shape == b.shape
+    np.testing.assert_array_equal(np.isnan(a), np.isnan(b))
+    d = np.nanmedian(np.abs(a - b))
+    # Same frame with a deliberate u/v swap: should be clearly worse.
+    monkeypatch.setattr(cpu, "scene_points_to_uv_domain", lambda p: np.asarray(p).copy())
+    monkeypatch.setattr(cpu, "scene_vectors_to_uv_domain", lambda p: np.asarray(p).copy())
+    s = np.asarray(cpu.get_surface_view_factor(city, **kw).metadata["view_factor_values"], float)
+    d_swapped = np.nanmedian(np.abs(s - b))
+    assert d < 0.03
+    assert d_swapped > 2 * d
+
+
+@pytest.mark.parametrize("roofs", [False, True])
+def test_ground_landmark_visibility_cpu_matches_gpu(roofs):
+    """No observer may stand inside the landmark itself (ADR 0024)."""
+    from voxcity.simulator.visibility import landmark as cpu
+    from voxcity.simulator_gpu.visibility import integration as gpu
+
+    city = _city()
+    a = cpu.get_landmark_visibility_map(city, GDF, landmark_building_ids=[7], include_building_roofs=roofs)[0]
+    res = gpu.get_landmark_visibility_map(city, GDF, landmark_building_ids=[7], include_building_roofs=roofs)
+    b = np.asarray(res[0] if isinstance(res, tuple) else res, dtype=float)
+    np.testing.assert_array_equal(np.isnan(a), np.isnan(b))
+    np.testing.assert_array_equal(a[~np.isnan(a)], b[~np.isnan(b)])
+    assert np.isnan(b[10:12, 2:4]).all() if not roofs else True
