@@ -42,6 +42,9 @@
 - Loading min-height lists from HDF5 no longer copies values from the next
   grid cell into a cell whose last tuple is shorter than the widest one
   (data corruption with mixed scalar/tuple cells) (ADR 0033).
+- GPU `get_sky_view_factor_map` accepts `elevation_min_degrees` /
+  `elevation_max_degrees` (previously a "multiple values" TypeError) and the CPU
+  spelling `N_rays` (previously ignored), like the CPU version (ADR 0036).
 
 ### Performance
 

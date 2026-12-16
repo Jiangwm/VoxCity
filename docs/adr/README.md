@@ -40,3 +40,4 @@
 | [0033](0033-min-heights-ragged-tail-fix.md) | min_heights 反序列化：尾元组不得读入下一格 | 已采纳 | V34 |
 | [0034](0034-warn-unknown-generator-kwargs.md) | get_voxcity / get_voxcity_CityGML 对未知关键字参数发出警告 | 已采纳 | V35 |
 | [0035](0035-warn-unknown-visibility-kwargs.md) | 可视性模拟入口（CPU/GPU）对未知关键字参数发出警告 | 已采纳 | V36 |
+| [0036](0036-gpu-svf-kwargs-parity.md) | GPU get_sky_view_factor_map 支持 CPU 版的 N_rays 与仰角范围参数 | 已采纳 | V37 |
