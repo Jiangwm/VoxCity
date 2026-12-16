@@ -20,3 +20,4 @@
 | [0013](0013-svf-solar-kernels-left-unchanged.md) | （否决）天空视域因子 / 日照内核的专用化改写 | 已否决 | V12 |
 | [0014](0014-hourly-cumulative-solar-fastpath.md) | 逐时累计日照：按位置取数组，零 DNI 小时复用零值直射图 | 已采纳 | V14 |
 | [0015](0015-scalar-ray-kernel-arguments.md) | 逐面片射线内核传标量，不再每条射线分配数组 | 已采纳 | V15 |
+| [0016](0016-rejected-svf-empty-space-skipping.md) | （否决）SVF 射线追踪的层次化空域跳跃 | 已否决 | V16 |
