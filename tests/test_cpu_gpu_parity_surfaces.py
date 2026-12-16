@@ -83,3 +83,28 @@ def test_ground_landmark_visibility_cpu_matches_gpu(roofs):
     np.testing.assert_array_equal(np.isnan(a), np.isnan(b))
     np.testing.assert_array_equal(a[~np.isnan(a)], b[~np.isnan(b)])
     assert np.isnan(b[10:12, 2:4]).all() if not roofs else True
+
+
+@pytest.mark.parametrize("azimuth", [45.0, 135.0])
+def test_ground_direct_solar_shadows_cpu_match_gpu(azimuth):
+    """Shadow footprints agree cell for cell (same u=north, v=east frame).
+
+    Known, documented divergences (ADR 0026): the GPU map also evaluates
+    rooftops when include_building_roofs=False, and its ray marcher can differ
+    from the CPU DDA in a few tie cells at some azimuths. Compare cells that
+    both report.
+    """
+    from voxcity.simulator.solar import radiation as cpu
+    from voxcity.simulator_gpu.solar.integration import ground as gpu
+
+    city = _city(pad=6)
+    city.extras = dict(city.extras or {})
+    city.extras["rotation_angle"] = 0
+    a = np.asarray(cpu.get_direct_solar_irradiance_map(city, azimuth, 30, 800.0), float)
+    b = np.asarray(gpu.get_direct_solar_irradiance_map(city, azimuth, 30, 800.0), float)
+    both = ~np.isnan(a) & ~np.isnan(b)
+    assert both.sum() > 300
+    assert ((a < 1) == (b < 1))[both].all()
+    assert (a < 1)[both].sum() > 20
+    # Every cell the CPU evaluates, the GPU evaluates too.
+    assert not (~np.isnan(a) & np.isnan(b)).any()
