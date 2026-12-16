@@ -17,3 +17,4 @@
 | [0010](0010-fix-vi-fast-path-jit-typing.md) | 修复视域指数快速路径在 numba JIT 下的类型错误 | 已采纳 | V8 |
 | [0011](0011-rejected-batched-pair-intersections.md) | （否决）精确栅格化：批量计算“单元 × 建筑”相交面积 | 已否决 | V9 |
 | [0012](0012-batched-point-crown-rasterization.md) | 树点冠层栅格化：按窗口尺寸分批计算 | 已采纳 | V11 |
+| [0013](0013-svf-solar-kernels-left-unchanged.md) | （否决）天空视域因子 / 日照内核的专用化改写 | 已否决 | V12 |
