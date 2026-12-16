@@ -26,10 +26,17 @@ import tempfile
 import time
 from pathlib import Path
 
-os.environ.setdefault("NUMBA_DISABLE_JIT", "0")
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
+
+# tests/conftest.py forces NUMBA_DISABLE_JIT=1 on import (for coverage).
+# Import it first, then restore the caller's setting (default: JIT on) before
+# numba is imported, exactly like bench/conftest.py does.
+_pre_jit = os.environ.get("NUMBA_DISABLE_JIT")
+import conftest as _tests_conftest  # noqa: E402,F401
+
+os.environ["NUMBA_DISABLE_JIT"] = _pre_jit if _pre_jit is not None else "0"
 
 import numpy as np  # noqa: E402
 
@@ -149,8 +156,9 @@ def wl_osm_parse():
 
 
 def wl_h5_roundtrip():
-    from conftest import make_city
     from voxcity.io import save_h5, load_h5
+
+    make_city = _tests_conftest.make_city
 
     city = make_city(shape=(32, 32, 24), meshsize=2.0)
     tmp = Path(tempfile.mkdtemp(prefix="vox_bench_"))
@@ -163,6 +171,48 @@ def wl_h5_roundtrip():
     return run
 
 
+def _synthetic_city(size=100, seed=0):
+    """Voxel city from the voxelizer benchmark builders (seeded, no network)."""
+    from bench.test_bench_voxelizer import _make_grids, VOXEL_SIZE
+    from voxcity.generator.voxelizer import Voxelizer
+
+    make_city = _tests_conftest.make_city
+    grids = _make_grids(size=size, seed=seed)
+    vox = Voxelizer(voxel_size=VOXEL_SIZE, land_cover_source="OpenStreetMap")
+    classes = vox.generate_combined(*grids, print_class_info=False)
+    city = make_city(shape=classes.shape, meshsize=VOXEL_SIZE)
+    city.voxels.classes = classes
+    city.dem.elevation = grids[4]
+    return city
+
+
+def wl_svf_map():
+    from voxcity.simulator.visibility.view import get_sky_view_factor_map
+
+    city = _synthetic_city()
+    return lambda: get_sky_view_factor_map(city, show_plot=False)
+
+
+def wl_global_solar():
+    from voxcity.simulator.solar import get_global_solar_irradiance_map
+
+    city = _synthetic_city()
+    return lambda: get_global_solar_irradiance_map(
+        city, 160.0, 45.0, 800.0, 120.0, show_plot=False)
+
+
+def wl_export_obj():
+    from voxcity.exporter.obj import export_obj
+
+    city = _synthetic_city()
+    out = Path(tempfile.mkdtemp(prefix="vox_bench_obj_"))
+
+    def run():
+        export_obj(city.voxels.classes, str(out), "city", voxel_size=2.0)
+        return [(out / "city.obj").read_bytes(), (out / "city.mtl").read_bytes()]
+    return run
+
+
 WORKLOADS = {
     "building_grid": wl_building_grid,
     "network_interp": wl_network_interp,
@@ -170,6 +220,9 @@ WORKLOADS = {
     "vi_map": wl_vi_map,
     "osm_parse": wl_osm_parse,
     "h5_roundtrip": wl_h5_roundtrip,
+    "svf_map": wl_svf_map,
+    "global_solar": wl_global_solar,
+    "export_obj": wl_export_obj,
 }
 
 
