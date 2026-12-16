@@ -10,3 +10,5 @@
 | [0003](0003-vectorize-network-interpolation.md) | 路网插值改为向量化并缓存坐标转换器 | 已采纳 | V2 |
 | [0004](0004-vectorize-precise-cell-polygons.md) | 精确建筑栅格化：网格单元多边形批量构造 | 已采纳 | V3 |
 | [0005](0005-overlap-column-extraction.md) | 轮廓重叠合并：用预取列代替逐行 iloc | 已采纳 | V4 |
+| [0006](0006-obj-export-greedy-fastpath.md) | OBJ 导出：贪心合并改用 Python 列表并外提循环不变量 | 已采纳 | V5 |
+| [0007](0007-rejected-svf-ceiling-early-exit.md) | （否决）天空视域光线在最高实体层之上提前终止 | 已否决 | V5 |
