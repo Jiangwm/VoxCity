@@ -117,6 +117,7 @@ markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",
     "integration: marks tests as integration tests",
     "gee: marks tests that require Google Earth Engine authentication",
+    "gpu: marks tests that exercise the Taichi GPU simulator (run on CPU arch in CI)",
 ]
 addopts = "-v --tb=short"
 testpaths = ["tests"]
