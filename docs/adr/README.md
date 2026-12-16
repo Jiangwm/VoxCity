@@ -27,3 +27,4 @@
 | [0020](0020-never-silent-fallbacks.md) | 回退路径不再静默：失败一律记 warning | 已采纳 | V20 |
 | [0021](0021-building-grid-reprojects-projected-footprints.md) | 建筑高度栅格化：投影坐标系轮廓先转 EPSG:4326 | 已采纳 | V21 |
 | [0022](0022-surface-landmark-uv-domain.md) | 地表地标可见性：网格坐标先转回 uv 域 | 已采纳 | V22 |
+| [0023](0023-empty-grid-to-gdf.md) | 栅格转 GeoDataFrame：空网格返回空表 | 已采纳 | V23 |
