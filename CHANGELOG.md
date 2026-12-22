@@ -130,6 +130,9 @@
 - `voxcity generate` no longer opens grid plots (`gridvis`/`mapvis` stay
   off). `-q` now also silences generator progress prints and the CLI
   success lines (ADR 0059).
+- `get_voxcity` and `get_voxcity_CityGML` honour `quiet` and
+  `print_class_info` through voxelization. Previously the pipeline dropped
+  both flags, and CityGML ignored `quiet` for its own logs (ADR 0060).
 
 ### Performance
 
