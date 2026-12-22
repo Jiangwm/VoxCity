@@ -135,3 +135,4 @@
 | [0128](0128-land-cover-polygons-missing-fields.md) | 土地覆盖 GeoJSON 缺少几何或 class 时给出明确错误 | 已采纳 | V128 |
 | [0129](0129-filter-buildings-missing-geometry.md) | 建筑 GeoJSON 过滤缺少几何时给出明确错误 | 已采纳 | V129 |
 | [0130](0130-geojson-to-gdf-none-input.md) | GeoJSON 转表缺少要素列表时给出明确错误 | 已采纳 | V130 |
+| [0131](0131-drawn-polygon-missing-vertices.md) | 绘制多边形选建筑缺少 vertices 时给出明确错误 | 已采纳 | V131 |

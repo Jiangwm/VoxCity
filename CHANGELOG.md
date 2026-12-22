@@ -361,6 +361,9 @@
 - `geojson_to_gdf` now raises `ValueError` when the input is `None` or a
   feature is not a mapping. Previously those calls failed with
   `TypeError` or `AttributeError` (ADR 0130).
+- `get_buildings_in_drawn_polygon` now raises `ValueError` when a drawn
+  polygon has no `vertices`. Previously those calls failed with
+  `KeyError` or `TypeError` (ADR 0131).
 
 ### Performance
 
