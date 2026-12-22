@@ -11,6 +11,23 @@ import pandas as pd
 from shapely.geometry import Polygon, shape
 
 
+def _require_building_geometry(gdf):
+    """Return *gdf* with an active geometry column, or raise ValueError.
+
+    Building GeoJSON conversion used to fail later with a GeoPandas
+    AttributeError when the table had no geometry column (ADR 0118).
+    """
+    if gdf is None:
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+    try:
+        _ = gdf.geometry
+        return gdf
+    except AttributeError:
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns and hasattr(gdf, "set_geometry"):
+            return gdf.set_geometry("geometry")
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+
+
 def filter_and_convert_gdf_to_geojson(gdf, rectangle_vertices):
     """
     Filter a GeoDataFrame by a bounding rectangle and convert to GeoJSON format.
@@ -40,6 +57,7 @@ def filter_and_convert_gdf_to_geojson(gdf, rectangle_vertices):
         - Cleans up intermediate data structures
         - Splits MultiPolygons into separate features
     """
+    gdf = _require_building_geometry(gdf)
     if gdf.crs != 'EPSG:4326':
         gdf = gdf.to_crs(epsg=4326)
 
