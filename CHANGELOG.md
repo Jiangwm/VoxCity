@@ -127,6 +127,9 @@
 - `get_class_priority` raises `ValueError` for sources without a priority
   table. Previously it returned `None`, and GDF land-cover rasterization
   crashed with `AttributeError` (ADR 0058).
+- `voxcity generate` no longer opens grid plots (`gridvis`/`mapvis` stay
+  off). `-q` now also silences generator progress prints and the CLI
+  success lines (ADR 0059).
 
 ### Performance
 

@@ -63,3 +63,4 @@
 | [0056](0056-unknown-land-cover-source-raises.md) | 未知地表覆盖来源不再让 CityLES 把整图写成代码 4 | 已采纳 | V56 |
 | [0057](0057-citygml-source-extras.md) | CityGML extras 补上与 pipeline 相同的来源字段 | 已采纳 | V57 |
 | [0058](0058-class-priority-unknown-source-raises.md) | get_class_priority 对未支持来源不再返回 None | 已采纳 | V58 |
+| [0059](0059-cli-generate-no-plots-quiet.md) | CLI generate 不再画网格图，`-q` 真正安静 | 已采纳 | V59 |
