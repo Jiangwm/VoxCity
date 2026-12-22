@@ -151,7 +151,13 @@ def get_mbfp_gdf(output_dir, rectangle_vertices, quiet=False):
             print("No matching row found.")
 
     # Load GeoJSON data from downloaded files and fix coordinate ordering
-    gdf = load_gdf_from_multiple_gz(filenames)    
+    gdf = load_gdf_from_multiple_gz(filenames)
+
+    # An empty download used to omit 'height', and building rasterization
+    # then crashed with KeyError (ADR 0074). Loaded features already get
+    # height 0 when the source file has none.
+    if 'height' not in gdf.columns:
+        gdf['height'] = 0
 
     # Replace id column with index numbers
     gdf['id'] = gdf.index
