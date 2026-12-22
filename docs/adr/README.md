@@ -69,3 +69,4 @@
 | [0062](0062-unknown-canopy-dem-source-raises.md) | 未知树冠与 DEM 来源改为抛出 ValueError | 已采纳 | V62 |
 | [0063](0063-generator-quiet-save-print.md) | 生成入口的 quiet 同时关掉默认保存提示 | 已采纳 | V63 |
 | [0064](0064-reverse-geocoder-verbose-false.md) | 国家查询关闭 reverse_geocoder 的加载打印 | 已采纳 | V64 |
+| [0065](0065-osm-canopy-grid-and-citygml.md) | OpenStreetMap 树冠在网格函数和 CityGML 路径真正下载树木 | 已采纳 | V65 |

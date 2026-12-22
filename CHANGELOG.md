@@ -148,6 +148,10 @@
 - Country lookup now calls `reverse_geocoder.search` with `verbose=False`.
   Previously the first lookup printed `Loading formatted geocoded file...`,
   including during `get_voxcity(..., quiet=True)` (ADR 0064).
+- `get_canopy_height_grid` and `get_voxcity_CityGML` now download
+  OpenStreetMap trees when `canopy_height_source="OpenStreetMap"`.
+  Previously that name fell through to Earth Engine and, offline, became
+  an all-zero canopy (ADR 0065).
 
 ### Performance
 
