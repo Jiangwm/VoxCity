@@ -27,6 +27,18 @@ def _require_geometry(gdf):
         raise ValueError("GeoDataFrame must have a geometry column.")
 
 
+def _require_value_column(gdf, value_name):
+    """Raise ValueError when *gdf* has no *value_name* column.
+
+    Network value extraction already raises ValueError when the value
+    column is missing. These visualizers used to fail later with KeyError
+    (ADR 0125).
+    """
+    if value_name not in gdf.columns:
+        raise ValueError(f"GeoDataFrame must have a '{value_name}' column.")
+    return gdf
+
+
 def visualize_landcover_grid_on_basemap(landcover_grid, rectangle_vertices, meshsize, source='Standard', alpha=0.6, figsize=(12, 8), basemap=DEFAULT_STATIC_BASEMAP, show_edge=False, edge_color='black', edge_width=0.5):
     land_cover_classes = get_land_cover_classes(source)
     gdf = grid_to_geodataframe(landcover_grid, rectangle_vertices, meshsize)
@@ -61,6 +73,7 @@ def visualize_numerical_gdf_on_basemap(gdf, value_name="value", cmap='viridis', 
                                        alpha=0.6, figsize=(12, 8), basemap=DEFAULT_STATIC_BASEMAP,
                                        show_edge=False, edge_color='black', edge_width=0.5, input_crs=None):
     gdf = _require_geometry(gdf)
+    gdf = _require_value_column(gdf, value_name)
     if gdf.crs is None:
         if input_crs is not None:
             gdf = gdf.set_crs(input_crs, allow_override=True)
@@ -98,6 +111,7 @@ def visualize_point_gdf_on_basemap(point_gdf, value_name='value', **kwargs):
     }
     settings = {**defaults, **kwargs}
     point_gdf = _require_geometry(point_gdf)
+    point_gdf = _require_value_column(point_gdf, value_name)
     fig, ax = plt.subplots(figsize=settings['figsize'])
     point_gdf_web = point_gdf.to_crs(epsg=3857)
     point_gdf_web.plot(column=value_name, ax=ax, cmap=settings['colormap'], markersize=settings['markersize'], alpha=settings['alpha'], vmin=settings['vmin'], vmax=settings['vmax'], legend=True, legend_kwds={'label': value_name})
