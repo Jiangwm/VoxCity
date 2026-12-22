@@ -103,7 +103,8 @@ def create_land_cover_grid_from_gdf_polygon(
     rectangle_vertices: List[Tuple[float, float]],
     default_class: str = 'Developed space',
     detect_ocean: bool = True,
-    land_polygon = "NOT_PROVIDED"
+    land_polygon = "NOT_PROVIDED",
+    quiet: bool = False,
 ) -> np.ndarray:
     """
     Create a grid of land cover classes from GeoDataFrame polygon data.
@@ -124,6 +125,7 @@ def create_land_cover_grid_from_gdf_polygon(
         land_polygon: Optional pre-computed land polygon from OSM coastlines.
                      If provided (including None), this is used directly.
                      If "NOT_PROVIDED", coastlines will be queried when detect_ocean=True.
+        quiet: If True, skip the ocean-detection progress logs. Defaults to False.
     
     Returns:
         2D numpy array of land cover class names
@@ -285,7 +287,8 @@ def create_land_cover_grid_from_gdf_polygon(
                     if ocean_count > 0:
                         bb_grid[ocean_cells] = ocean_code
                         pct = 100 * ocean_count / bb_grid.size
-                        _logger.info(f"  Ocean detection: {ocean_count:,} cells ({pct:.1f}%) classified as '{ocean_class}'")
+                        if not quiet:
+                            _logger.info(f"  Ocean detection: {ocean_count:,} cells ({pct:.1f}%) classified as '{ocean_class}'")
                         
                 except Exception as e:
                     _logger.warning(f"  Warning: Ocean rasterization failed: {e}")
@@ -298,7 +301,8 @@ def create_land_cover_grid_from_gdf_polygon(
                     if ocean_count > 0:
                         bb_grid[ocean_cells] = ocean_code
                         pct = 100 * ocean_count / bb_grid.size
-                        _logger.info(f"  Ocean detection: {ocean_count:,} cells ({pct:.1f}%) classified as '{ocean_class}' (open ocean)")
+                        if not quiet:
+                            _logger.info(f"  Ocean detection: {ocean_count:,} cells ({pct:.1f}%) classified as '{ocean_class}' (open ocean)")
                         
         except Exception as e:
             _logger.warning(f"  Warning: Ocean detection failed: {e}")
