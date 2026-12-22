@@ -13,7 +13,7 @@ RECT = [(139.770, 35.646), (139.770, 35.650),
 def _stub_empty_mbfp(monkeypatch):
     monkeypatch.setattr(
         mbfp, "get_geojson_links",
-        lambda output_dir: pd.DataFrame(columns=["Location", "QuadKey", "Url"]),
+        lambda output_dir, quiet=False: pd.DataFrame(columns=["Location", "QuadKey", "Url"]),
     )
     monkeypatch.setattr(mbfp, "find_row_for_location", lambda *a, **k: None)
 

@@ -25,7 +25,7 @@ from ..utils.cache import cached_download
 
 __all__ = ["get_mbfp_gdf"]
 
-def get_geojson_links(output_dir):
+def get_geojson_links(output_dir, quiet=False):
     """Download and load the dataset links CSV file containing building footprint URLs.
     
     This function downloads a master CSV file from Microsoft's server that contains
@@ -50,7 +50,7 @@ def get_geojson_links(output_dir):
     filepath = os.path.join(output_dir, "dataset-links.csv")
     
     # Download the CSV file
-    download_file(url, filepath)
+    download_file(url, filepath, quiet=quiet)
 
     # Define data types for CSV columns to ensure proper loading
     data_types = {
@@ -132,7 +132,7 @@ def get_mbfp_gdf(output_dir, rectangle_vertices, quiet=False):
     """
     if not quiet:
         print("Downloading geojson files")
-    df_links = get_geojson_links(output_dir)
+    df_links = get_geojson_links(output_dir, quiet=quiet)
 
     # Find and download files for each vertex of the rectangle
     filenames = []
@@ -146,7 +146,7 @@ def get_mbfp_gdf(output_dir, rectangle_vertices, quiet=False):
             filename = os.path.join(output_dir, f"{location}_{quadkey}.gz")
             if filename not in filenames:
                 filenames.append(filename)
-                download_file(row["Url"], filename)
+                download_file(row["Url"], filename, quiet=quiet)
         else:
             print("No matching row found.")
 
