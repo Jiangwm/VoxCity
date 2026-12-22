@@ -224,6 +224,9 @@
 - `quiet=True` now silences complementary building-height assignment logs.
   Previously `get_building_height_grid(..., quiet=True)` still logged how
   many missing heights were filled from the complementary source (ADR 0086).
+- `quiet=True` now silences the GSI 3D Basic Map building-count log.
+  Previously `get_building_height_grid(..., "GSI 3D Basic Map", quiet=True)`
+  still logged how many buildings were loaded (ADR 0087).
 
 ### Performance
 

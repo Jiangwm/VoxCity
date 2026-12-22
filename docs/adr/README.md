@@ -91,3 +91,4 @@
 | [0084](0084-ocean-detection-quiet.md) | 海洋检测进度日志兑现 quiet | 已采纳 | V84 |
 | [0085](0085-gpkg-quiet.md) | GeoPackage 打开日志兑现 quiet | 已采纳 | V85 |
 | [0086](0086-complement-height-quiet.md) | 互补建筑高度赋值日志兑现 quiet | 已采纳 | V86 |
+| [0087](0087-gsi3d-quiet.md) | GSI 3D Basic Map 建筑计数日志兑现 quiet | 已采纳 | V87 |
