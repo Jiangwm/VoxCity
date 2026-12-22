@@ -381,6 +381,9 @@
 - `extract_building_heights_from_geotiff` now raises `ValueError` when
   the GeoTIFF path is `None`. Previously that call failed with
   `TypeError` (ADR 0137).
+- `get_gdf_from_gpkg` now raises `ValueError` when the GeoPackage path
+  is `None`. Previously that call failed with `DataSourceError`
+  (ADR 0138).
 
 ### Performance
 
