@@ -75,12 +75,15 @@ def find_building_containing_point(building_gdf, target_point):
     building_gdf = _require_building_geometry(building_gdf)
     point = Point(target_point[0], target_point[1])
 
+    # Rasterization fills a missing id column with row positions. Landmark
+    # lookup used to return None for those same footprints (ADR 0120).
+    has_id = "id" in building_gdf.columns
     id_list = []
-    for _, row in building_gdf.iterrows():
+    for position, (_, row) in enumerate(building_gdf.iterrows()):
         if not _is_building_footprint(row.geometry):
             continue
         if row.geometry.contains(point):
-            id_list.append(row.get('id', None))
+            id_list.append(row["id"] if has_id else position)
 
     return id_list
 
@@ -94,21 +97,23 @@ def get_buildings_in_drawn_polygon(building_gdf, drawn_polygons, operation='with
         return []
 
     included_building_ids = set()
+    has_id = "id" in building_gdf.columns
 
     for polygon_data in drawn_polygons:
         vertices = polygon_data['vertices']
         drawn_polygon_shapely = Polygon(vertices)
 
-        for _, row in building_gdf.iterrows():
+        for position, (_, row) in enumerate(building_gdf.iterrows()):
             if not _is_building_footprint(row.geometry):
                 continue
 
+            building_id = row["id"] if has_id else position
             if operation == 'intersect':
                 if row.geometry.intersects(drawn_polygon_shapely):
-                    included_building_ids.add(row.get('id', None))
+                    included_building_ids.add(building_id)
             elif operation == 'within':
                 if row.geometry.within(drawn_polygon_shapely):
-                    included_building_ids.add(row.get('id', None))
+                    included_building_ids.add(building_id)
             else:
                 raise ValueError("operation must be 'intersect' or 'within'")
 
