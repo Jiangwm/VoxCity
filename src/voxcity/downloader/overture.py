@@ -135,7 +135,7 @@ def rectangle_to_bbox(vertices):
     # Return bbox in format expected by Overture Maps API
     return (min_lon, min_lat, max_lon, max_lat)
 
-def join_gdfs_vertically(gdf1, gdf2):
+def join_gdfs_vertically(gdf1, gdf2, quiet=False):
     """
     Join two GeoDataFrames vertically, handling different column structures.
     
@@ -146,6 +146,7 @@ def join_gdfs_vertically(gdf1, gdf2):
     Args:
         gdf1 (GeoDataFrame): First GeoDataFrame (e.g., buildings)
         gdf2 (GeoDataFrame): Second GeoDataFrame (e.g., building parts)
+        quiet (bool): If True, skip the column-difference diagnostic prints.
         
     Returns:
         GeoDataFrame: Combined GeoDataFrame containing:
@@ -159,10 +160,11 @@ def join_gdfs_vertically(gdf1, gdf2):
         - Preserves the geometry column for spatial operations
     """
     # Print diagnostic information about column differences
-    print("GDF1 columns:", list(gdf1.columns))
-    print("GDF2 columns:", list(gdf2.columns))
-    print("\nColumns in GDF1 but not in GDF2:", set(gdf1.columns) - set(gdf2.columns))
-    print("Columns in GDF2 but not in GDF1:", set(gdf2.columns) - set(gdf1.columns))
+    if not quiet:
+        print("GDF1 columns:", list(gdf1.columns))
+        print("GDF2 columns:", list(gdf2.columns))
+        print("\nColumns in GDF1 but not in GDF2:", set(gdf1.columns) - set(gdf2.columns))
+        print("Columns in GDF2 but not in GDF1:", set(gdf2.columns) - set(gdf1.columns))
     
     # Get union of all columns from both dataframes
     all_columns = set(gdf1.columns) | set(gdf2.columns)
@@ -181,14 +183,15 @@ def join_gdfs_vertically(gdf1, gdf2):
     combined_gdf = gpd.GeoDataFrame(combined_gdf, geometry='geometry')
     
     # Print summary statistics of combined dataset
-    print("\nCombined GeoDataFrame info:")
-    print(f"Total rows: {len(combined_gdf)}")
-    print(f"Total columns: {len(combined_gdf.columns)}")
+    if not quiet:
+        print("\nCombined GeoDataFrame info:")
+        print(f"Total rows: {len(combined_gdf)}")
+        print(f"Total columns: {len(combined_gdf.columns)}")
     
     return combined_gdf
 
 @cached_download
-def load_gdf_from_overture(rectangle_vertices, floor_height=3.0):
+def load_gdf_from_overture(rectangle_vertices, floor_height=3.0, quiet=False):
     """
     Download and process building footprint data from Overture Maps.
     
@@ -199,6 +202,7 @@ def load_gdf_from_overture(rectangle_vertices, floor_height=3.0):
     Args:
         rectangle_vertices (list): List of (lon, lat) coordinates defining
             the bounding box for data download
+        quiet (bool): If True, skip the join diagnostic prints.
         
     Returns:
         GeoDataFrame: Combined dataset containing:
@@ -219,7 +223,7 @@ def load_gdf_from_overture(rectangle_vertices, floor_height=3.0):
     building_part_gdf = core.geodataframe("building_part", bbox=bbox)
     
     # Combine both datasets into a single comprehensive building dataset
-    joined_building_gdf = join_gdfs_vertically(building_gdf, building_part_gdf)
+    joined_building_gdf = join_gdfs_vertically(building_gdf, building_part_gdf, quiet=quiet)
 
     # Ensure numeric height and infer from floors when missing
     try:

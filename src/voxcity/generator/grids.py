@@ -280,7 +280,7 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
         elif source == 'EUBUCCO v0.1':
             gdf = load_gdf_from_eubucco(rectangle_vertices, output_dir, **_cache_kwargs)
         elif source == "Overture":
-            gdf = load_gdf_from_overture(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
+            gdf = load_gdf_from_overture(rectangle_vertices, floor_height=floor_height, quiet=quiet, **_cache_kwargs)
         elif source in ("GBA", "Global Building Atlas"):
             clip_gba = kwargs.get("gba_clip", False)
             gba_download_dir = kwargs.get("gba_download_dir")
@@ -368,7 +368,7 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
             elif building_complementary_source == 'EUBUCCO v0.1':
                 gdf_comp = load_gdf_from_eubucco(rectangle_vertices, output_dir, **_cache_kwargs)
             elif building_complementary_source == "Overture":
-                gdf_comp = load_gdf_from_overture(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
+                gdf_comp = load_gdf_from_overture(rectangle_vertices, floor_height=floor_height, quiet=quiet, **_cache_kwargs)
             elif building_complementary_source in ("GBA", "Global Building Atlas"):
                 clip_gba = kwargs.get("gba_clip", False)
                 gba_download_dir = kwargs.get("gba_download_dir")
