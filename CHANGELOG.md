@@ -176,6 +176,10 @@
 - An empty OpenStreetMap land-cover download now returns a GeoDataFrame
   with a `class` column. Previously rasterization crashed with
   `KeyError: 'class'` (ADR 0072).
+- `quiet=True` now silences Microsoft Building Footprints and
+  OpenEarthMapJapan download progress prints. Previously those
+  generators still printed `Downloading geojson files` and
+  `Downloading tiles` (ADR 0073).
 
 ### Performance
 
