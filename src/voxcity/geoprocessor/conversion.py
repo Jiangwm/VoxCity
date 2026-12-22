@@ -148,10 +148,29 @@ def geojson_to_gdf(geojson_data, id_col='id'):
     return gdf
 
 
+def _require_geometry(gdf):
+    """Return *gdf* with an active geometry column, or raise ValueError.
+
+    Building GeoJSON conversion already rejects a table without geometry.
+    This generic conversion used to emit features with geometry=None
+    (ADR 0127).
+    """
+    if gdf is None:
+        raise ValueError("GeoDataFrame must have a geometry column.")
+    try:
+        _ = gdf.geometry
+        return gdf
+    except AttributeError:
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns and hasattr(gdf, "set_geometry"):
+            return gdf.set_geometry("geometry")
+        raise ValueError("GeoDataFrame must have a geometry column.")
+
+
 def gdf_to_geojson_dicts(gdf, id_col='id'):
     """
     Convert a GeoDataFrame to a list of dicts similar to GeoJSON features.
     """
+    gdf = _require_geometry(gdf)
     records = gdf.to_dict(orient='records')
     features = []
 
