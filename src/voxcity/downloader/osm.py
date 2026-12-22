@@ -1256,7 +1256,12 @@ def load_land_cover_gdf_from_osm(rectangle_vertices_ori, quiet=False):
                 geometries.append(poly)
                 properties.append({'class': classification_name})
 
-    # Create GeoDataFrame
+    # Create GeoDataFrame. An empty Overpass result used to omit the
+    # 'class' column, and land-cover rasterization then crashed with
+    # KeyError (ADR 0072).
+    if not properties:
+        return gpd.GeoDataFrame(
+            columns=['class', 'geometry'], geometry='geometry', crs="EPSG:4326")
     gdf = gpd.GeoDataFrame(properties, geometry=geometries, crs="EPSG:4326")
     return gdf
 
