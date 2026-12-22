@@ -834,6 +834,33 @@ def _flatten_citygml_water_dem(dem_grid, land_cover_grid, land_cover_source,
     }
 
 
+def _ensure_gdf_geometry(gdf):
+    """Return *gdf* with an active geometry column when it is a GeoDataFrame-like."""
+    try:
+        _ = gdf.crs
+        return gdf
+    except AttributeError:
+        if "geometry" in gdf.columns:
+            return gdf.set_geometry("geometry")
+        raise
+
+
+def _reproject_gdf_to_epsg4326(gdf):
+    """Label missing CRS as EPSG:4326, otherwise reproject to EPSG:4326.
+
+    Failures propagate. The CityGML path used to wrap this conversion in
+    ``except Exception: pass``, so a failed ``to_crs`` left footprints in the
+    loader CRS (EPSG:6697) and stored that frame in ``extras['building_gdf']``.
+    Landmark lookup then compared lon/lat points against projected metres
+    (ADR 0048).
+    """
+    if gdf.crs is None:
+        return gdf.set_crs(epsg=4326)
+    if getattr(gdf.crs, "to_epsg", lambda: None)() != 4326 and gdf.crs != "EPSG:4326":
+        return gdf.to_crs(epsg=4326)
+    return gdf
+
+
 def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_source, meshsize, url_citygml=None, citygml_path=None, dem_source=None, **kwargs):
     warn_unknown_kwargs("get_voxcity_CityGML", kwargs, _KNOWN_GENERATOR_KWARGS)
     from ..downloader.gee import (
@@ -864,36 +891,12 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
         timeout=timeout
     )
 
-    try:
-        import geopandas as gpd  # noqa: F401
-        def _ensure_geom(g):
-            try:
-                _ = g.crs
-                return g
-            except AttributeError:
-                if 'geometry' in g.columns:
-                    return g.set_geometry('geometry')
-                raise
-        if building_gdf is not None:
-            building_gdf = _ensure_geom(building_gdf)
-            if building_gdf.crs is None:
-                building_gdf = building_gdf.set_crs(epsg=4326)
-            elif getattr(building_gdf.crs, 'to_epsg', lambda: None)() != 4326 and building_gdf.crs != "EPSG:4326":
-                building_gdf = building_gdf.to_crs(epsg=4326)
-        if terrain_gdf is not None:
-            terrain_gdf = _ensure_geom(terrain_gdf)
-            if terrain_gdf.crs is None:
-                terrain_gdf = terrain_gdf.set_crs(epsg=4326)
-            elif getattr(terrain_gdf.crs, 'to_epsg', lambda: None)() != 4326 and terrain_gdf.crs != "EPSG:4326":
-                terrain_gdf = terrain_gdf.to_crs(epsg=4326)
-        if vegetation_gdf is not None:
-            vegetation_gdf = _ensure_geom(vegetation_gdf)
-            if vegetation_gdf.crs is None:
-                vegetation_gdf = vegetation_gdf.set_crs(epsg=4326)
-            elif getattr(vegetation_gdf.crs, 'to_epsg', lambda: None)() != 4326 and vegetation_gdf.crs != "EPSG:4326":
-                vegetation_gdf = vegetation_gdf.to_crs(epsg=4326)
-    except Exception:
-        pass
+    if building_gdf is not None:
+        building_gdf = _reproject_gdf_to_epsg4326(_ensure_gdf_geometry(building_gdf))
+    if terrain_gdf is not None:
+        terrain_gdf = _reproject_gdf_to_epsg4326(_ensure_gdf_geometry(terrain_gdf))
+    if vegetation_gdf is not None:
+        vegetation_gdf = _reproject_gdf_to_epsg4326(_ensure_gdf_geometry(vegetation_gdf))
 
     land_cover_grid = get_land_cover_grid(rectangle_vertices, meshsize, land_cover_source, output_dir, **kwargs)
 
@@ -935,13 +938,7 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
                 if extension == ".gpkg":
                     gdf_comp = get_gdf_from_gpkg(comp_path, rectangle_vertices)
         if gdf_comp is not None:
-            try:
-                if gdf_comp.crs is None:
-                    gdf_comp = gdf_comp.set_crs(epsg=4326)
-                elif getattr(gdf_comp.crs, 'to_epsg', lambda: None)() != 4326 and gdf_comp.crs != "EPSG:4326":
-                    gdf_comp = gdf_comp.to_crs(epsg=4326)
-            except Exception:
-                pass
+            gdf_comp = _reproject_gdf_to_epsg4326(gdf_comp)
         elif building_complementary_source == "Open Building 2.5D Temporal":
             roi = get_roi(rectangle_vertices)
             os.makedirs(kwargs.get("output_dir", "output"), exist_ok=True)
