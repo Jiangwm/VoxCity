@@ -118,8 +118,18 @@ class TestResolveUnderTreeCode:
         assert code == 9
 
     def test_invalid_explicit_code(self):
-        code = _resolve_under_tree_code('Bareland', 'not_a_number', 'OpenStreetMap')
-        assert isinstance(code, int)
+        # Documented override: an unusable code must not silently fall back to
+        # the class-name mapping (ADR 0051). The previous assertion accepted
+        # that swallow.
+        with pytest.raises(ValueError, match="under_tree_cityles_code"):
+            _resolve_under_tree_code('Bareland', 'not_a_number', 'OpenStreetMap')
+
+    def test_numeric_string_code_still_accepted(self):
+        assert _resolve_under_tree_code('Bareland', '3', 'OpenStreetMap') == 3
+
+    def test_non_integral_float_code_raises(self):
+        with pytest.raises(ValueError, match="under_tree_cityles_code"):
+            _resolve_under_tree_code('Bareland', 3.7, 'OpenStreetMap')
 
 
 class TestCreateCitylesDirectories:

@@ -219,10 +219,32 @@ def _resolve_under_tree_code(under_tree_class_name, under_tree_cityles_code, lan
     4) Default to 9 (Bare Land)
     """
     if under_tree_cityles_code is not None:
-        try:
+        # Documented as an explicit CityLES land-use code that takes precedence
+        # over the class name. Invalid values used to be swallowed and silently
+        # fell back to the class-name mapping (ADR 0051).
+        if isinstance(under_tree_cityles_code, bool):
+            raise ValueError(
+                "under_tree_cityles_code must be an integer CityLES land-use code, "
+                f"got {under_tree_cityles_code!r}"
+            )
+        if isinstance(under_tree_cityles_code, (int, np.integer)):
             return int(under_tree_cityles_code)
-        except Exception:
-            pass
+        if isinstance(under_tree_cityles_code, str):
+            try:
+                return int(under_tree_cityles_code.strip())
+            except ValueError as exc:
+                raise ValueError(
+                    "under_tree_cityles_code must be an integer CityLES land-use code, "
+                    f"got {under_tree_cityles_code!r}"
+                ) from exc
+        if isinstance(under_tree_cityles_code, (float, np.floating)):
+            as_float = float(under_tree_cityles_code)
+            if as_float.is_integer():
+                return int(as_float)
+        raise ValueError(
+            "under_tree_cityles_code must be an integer CityLES land-use code, "
+            f"got {under_tree_cityles_code!r}"
+        )
     name_to_code = _get_source_name_mapping(land_cover_source)
     code = name_to_code.get(under_tree_class_name)
     if code is None:
