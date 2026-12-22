@@ -39,6 +39,16 @@ def get_last_effective_land_cover_source():
     return _LAST_EFFECTIVE_LC_SOURCE
 
 
+# Last tree table downloaded by get_canopy_height_grid for OpenStreetMap.
+# CityGML copies it into extras so the tree editor can see the same trees
+# the raster pipeline already stores (ADR 0066).
+_LAST_CANOPY_TREE_GDF = None
+
+
+def get_last_canopy_tree_gdf():
+    return _LAST_CANOPY_TREE_GDF
+
+
 def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_class_info=True, **kwargs):
     from ..downloader.gee import (
         initialize_earth_engine,
@@ -418,6 +428,9 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
 
     os.makedirs(output_dir, exist_ok=True)
 
+    global _LAST_CANOPY_TREE_GDF
+    _LAST_CANOPY_TREE_GDF = None
+
     # Reject unknown names before Earth Engine. Otherwise an offline
     # initialize_earth_engine() failure falls back to Static zeros and a
     # misspelled source looks like a successful empty canopy (ADR 0062).
@@ -521,6 +534,7 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
         )
         if not quiet:
             print(f"  Downloaded {len(tree_gdf)} trees from OSM")
+        _LAST_CANOPY_TREE_GDF = tree_gdf
         if len(tree_gdf) == 0:
             from ..geoprocessor.raster.core import compute_grid_shape
             grid_shape = compute_grid_shape(rectangle_vertices, meshsize)

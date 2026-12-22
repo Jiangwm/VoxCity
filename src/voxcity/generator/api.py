@@ -1176,6 +1176,14 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
             **water_dem_extras,
         },
     )
+    # Pipeline stores OSM trees on extras. CityGML used to drop them, so the
+    # tree editor opened an empty table even after an OpenStreetMap canopy
+    # download (ADR 0066).
+    if canopy_height_source == "OpenStreetMap":
+        from .grids import get_last_canopy_tree_gdf
+        _citygml_tree_gdf = get_last_canopy_tree_gdf()
+        if _citygml_tree_gdf is not None:
+            city.extras["tree_gdf"] = _citygml_tree_gdf
 
     # Optional shape normalization (pad/crop) to a target (x, y, z), same as get_voxcity.
     city = _apply_target_voxel_shape(city, kwargs)

@@ -99,3 +99,25 @@ def test_citygml_osm_canopy_uses_downloaded_trees(monkeypatch):
         gridvis=False, save_voxcity_data=False, dem_source="Flat",
         quiet=True, mask_canopy_under_buildings=False)
     assert float(np.max(city.tree_canopy.top)) == pytest.approx(12.0)
+    assert "tree_gdf" in city.extras
+    assert len(city.extras["tree_gdf"]) == 1
+    assert float(city.extras["tree_gdf"].iloc[0]["top_height"]) == 12.0
+
+
+def test_citygml_static_canopy_does_not_keep_previous_osm_trees(monkeypatch):
+    _stub_citygml(monkeypatch)
+    monkeypatch.setattr(
+        "voxcity.downloader.osm.load_tree_gdf_from_osm",
+        lambda *a, **k: _tree_gdf(),
+    )
+    api.get_voxcity_CityGML(
+        RECT, "OpenStreetMap", "OpenStreetMap", 50.0,
+        citygml_path="unused.gml",
+        gridvis=False, save_voxcity_data=False, dem_source="Flat",
+        quiet=True, mask_canopy_under_buildings=False)
+    city = api.get_voxcity_CityGML(
+        RECT, "OpenStreetMap", "Static", 50.0,
+        citygml_path="unused.gml",
+        gridvis=False, save_voxcity_data=False, dem_source="Flat",
+        quiet=True)
+    assert "tree_gdf" not in city.extras
