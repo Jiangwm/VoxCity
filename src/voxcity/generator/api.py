@@ -1085,6 +1085,14 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
     dem_grid, water_dem_extras = _flatten_citygml_water_dem(
         dem_grid, land_cover_grid, land_cover_source, kwargs)
 
+    # Match VoxCityPipeline: default True zeros canopy on building cells so
+    # roof-as-tree artefacts do not float above low buildings (ADR 0050).
+    # Applied after perimeter removal so the building mask is final.
+    if kwargs.get("mask_canopy_under_buildings", True):
+        from .pipeline import mask_canopy_under_buildings
+        canopy_height_grid, canopy_bottom_height_grid = mask_canopy_under_buildings(
+            canopy_height_grid, canopy_bottom_height_grid, building_height_grid)
+
     from .voxelizer import Voxelizer
     # Same voxelizer options as VoxCityPipeline.run: CityGML used to ignore
     # voxel_dtype / max_voxel_ram_mb even though both are known generator kwargs
@@ -1125,6 +1133,33 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
             **water_dem_extras,
         },
     )
+
+    # Optional shape normalization (pad/crop) to a target (x, y, z), same as get_voxcity.
+    target_voxel_shape = kwargs.get("target_voxel_shape", None)
+    if target_voxel_shape is not None:
+        try:
+            from ..utils.shape import normalize_voxcity_shape
+            align_xy = kwargs.get("pad_align_xy", "center")
+            allow_crop_xy = bool(kwargs.get("allow_crop_xy", True))
+            allow_crop_z = bool(kwargs.get("allow_crop_z", False))
+            pad_values = kwargs.get("pad_values", None)
+            city = normalize_voxcity_shape(
+                city,
+                tuple(target_voxel_shape),
+                align_xy=align_xy,
+                pad_values=pad_values,
+                allow_crop_xy=allow_crop_xy,
+                allow_crop_z=allow_crop_z,
+            )
+            try:
+                _logger.info("Applied target voxel shape %s -> final voxel shape %s", tuple(target_voxel_shape), tuple(city.voxels.classes.shape))
+            except Exception:
+                pass
+        except Exception as e:
+            try:
+                _logger.warning("Shape normalization skipped due to error: %s", str(e))
+            except Exception:
+                pass
 
     # Backwards compatible save flag: prefer correct key, fallback to legacy misspelling
     _save_flag = kwargs.get("save_voxcity_data", kwargs.get("save_voxctiy_data", True))
