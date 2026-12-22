@@ -5,6 +5,24 @@ Utilities to merge GeoDataFrames while resolving ID conflicts.
 import pandas as pd
 
 
+def _require_geometry(gdf):
+    """Return *gdf* with an active geometry column, or raise ValueError.
+
+    Other GeoDataFrame merges already reject a table without geometry.
+    This merge used to return a plain DataFrame when both inputs lacked
+    geometry (ADR 0126).
+    """
+    if gdf is None:
+        raise ValueError("GeoDataFrame must have a geometry column.")
+    try:
+        _ = gdf.geometry
+        return gdf
+    except AttributeError:
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns and hasattr(gdf, "set_geometry"):
+            return gdf.set_geometry("geometry")
+        raise ValueError("GeoDataFrame must have a geometry column.")
+
+
 def _merge_gdfs_with_missing_columns(gdf_1, gdf_2):
     """
     Helper to merge two GeoDataFrames while handling missing columns by filling with None.
@@ -32,8 +50,8 @@ def merge_gdfs_with_id_conflict_resolution(gdf_1, gdf_2, id_columns=['id', 'buil
     """
     Merge two GeoDataFrames while resolving ID conflicts by modifying IDs in the second GeoDataFrame.
     """
-    gdf_primary = gdf_1.copy()
-    gdf_secondary = gdf_2.copy()
+    gdf_primary = _require_geometry(gdf_1).copy()
+    gdf_secondary = _require_geometry(gdf_2).copy()
 
     missing_columns = []
     for col in id_columns:
