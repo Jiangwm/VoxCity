@@ -384,6 +384,9 @@
 - `get_gdf_from_gpkg` now raises `ValueError` when the GeoPackage path
   is `None`. Previously that call failed with `DataSourceError`
   (ADR 0138).
+- `filter_and_convert_gdf_to_geojson` now raises `ValueError` when the
+  rectangle vertices are missing, empty, or incomplete. Previously a
+  missing rectangle returned an empty list (ADR 0139).
 
 ### Performance
 

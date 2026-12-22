@@ -143,3 +143,4 @@
 | [0136](0136-merge-none-id-columns.md) | 建筑表合并缺少 ID 列列表时给出明确错误 | 已采纳 | V136 |
 | [0137](0137-geotiff-none-path.md) | 互补 GeoTIFF 高度提取缺少路径时给出明确错误 | 已采纳 | V137 |
 | [0138](0138-gpkg-none-path.md) | GeoPackage 加载缺少路径时给出明确错误 | 已采纳 | V138 |
+| [0139](0139-conversion-none-rectangle.md) | 建筑 GeoJSON 转换缺少矩形顶点时给出明确错误 | 已采纳 | V139 |
