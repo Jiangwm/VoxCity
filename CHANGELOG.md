@@ -261,6 +261,9 @@
   CityGML with no relief crashed on `terrain_gdf=None`, and an empty
   terrain table interpolated to all-NaN elevations that failed
   voxelization (ADR 0097).
+- CityGML tiles with no buildings now produce an empty building grid.
+  Previously `get_voxcity_CityGML` crashed with `AttributeError` when the
+  loader returned `building_gdf=None` (ADR 0098).
 
 ### Performance
 
