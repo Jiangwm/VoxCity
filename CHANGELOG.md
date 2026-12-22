@@ -218,6 +218,9 @@
 - `quiet=True` now silences ocean-detection progress logs. Previously
   `get_land_cover_grid(..., "OpenStreetMap", quiet=True)` still logged
   how many cells were classified as water (ADR 0084).
+- `quiet=True` now silences the GeoPackage opening log. Previously
+  `get_building_height_grid(..., "Local file", quiet=True)` still logged
+  `Opening GPKG file` (ADR 0085).
 
 ### Performance
 

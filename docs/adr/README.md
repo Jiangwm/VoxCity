@@ -89,3 +89,4 @@
 | [0082](0082-gsi-dem-quiet.md) | GSI DEM 下载兑现 quiet | 已采纳 | V82 |
 | [0083](0083-building-raster-quiet.md) | 建筑栅格化的缺高度统计兑现 quiet | 已采纳 | V83 |
 | [0084](0084-ocean-detection-quiet.md) | 海洋检测进度日志兑现 quiet | 已采纳 | V84 |
+| [0085](0085-gpkg-quiet.md) | GeoPackage 打开日志兑现 quiet | 已采纳 | V85 |
