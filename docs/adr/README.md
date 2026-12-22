@@ -119,3 +119,4 @@
 | [0112](0112-create-tree-editor-kwargs.md) | 树木编辑器便捷入口按关键字打开编辑器 | 已采纳 | V112 |
 | [0113](0113-tree-editor-gdf-missing-geometry.md) | 树木编辑器缺少几何列时给出明确错误 | 已采纳 | V113 |
 | [0114](0114-landcover-editor-gdf-missing-geometry.md) | 土地覆盖编辑器和建筑 GeoJSON 缺少几何列时给出明确错误 | 已采纳 | V114 |
+| [0115](0115-complement-height-gdf-missing-geometry.md) | 互补高度提取缺少几何列时给出明确错误 | 已采纳 | V115 |

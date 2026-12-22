@@ -313,6 +313,9 @@
 - `edit_landcover` and `build_building_geojson` now raise `ValueError` when
   a building table has no geometry column. Previously those calls failed
   with `AttributeError` (ADR 0114).
+- Complementary building-height extraction now raises `ValueError` when a
+  building table has no geometry column. Previously those calls failed with
+  a GeoPandas `AttributeError` (ADR 0115).
 
 ### Performance
 
