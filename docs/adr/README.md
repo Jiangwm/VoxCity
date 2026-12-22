@@ -126,3 +126,4 @@
 | [0119](0119-network-gdf-missing-geometry.md) | 路网取值缺少几何列时给出明确错误 | 已采纳 | V119 |
 | [0120](0120-landmark-gdf-missing-id.md) | 地标查询在缺少 id 列时使用行号 | 已采纳 | V120 |
 | [0121](0121-conversion-gdf-missing-height.md) | 建筑 GeoJSON 转换缺少 height 列时给出明确错误 | 已采纳 | V121 |
+| [0122](0122-fetch-elevations-missing-geometry.md) | 高程空间连接缺少几何列时给出明确错误 | 已采纳 | V122 |

@@ -334,6 +334,9 @@
 - `filter_and_convert_gdf_to_geojson` now raises `ValueError` when a
   building table has no `height` column. Previously that call failed with
   `KeyError: 'height'` (ADR 0121).
+- `fetch_elevations_for_points` now raises `ValueError` when a point or DEM
+  table has no geometry column. Previously those calls failed with a
+  GeoPandas `AttributeError` or `KeyError` (ADR 0122).
 
 ### Performance
 
