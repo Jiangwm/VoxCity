@@ -18,6 +18,11 @@ def get_gdf_from_gpkg(gpkg_path, rectangle_vertices, quiet=False):
 
     quiet: if True, skip the opening-file progress log. Defaults to False.
     """
+    # Complementary GeoTIFF extraction already raises ValueError when a
+    # required path is missing. This loader used to fail later with
+    # DataSourceError (ADR 0138).
+    if gpkg_path is None:
+        raise ValueError("GeoPackage path must be a path.")
     if not quiet:
         _logger.info("Opening GPKG file: %s", gpkg_path)
     gdf = gpd.read_file(gpkg_path)
