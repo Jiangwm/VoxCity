@@ -110,6 +110,9 @@
 - `get_voxcity` and `get_voxcity_CityGML` now raise when `target_voxel_shape`
   cannot be applied. Previously the error was logged and the un-normalized
   city was returned (ADR 0053).
+- `get_voxcity_CityGML` now writes `extras['selected_sources']` before the
+  default HDF5 save, matching `get_voxcity`. Previously a CityGML reload
+  lost `building_complement_height` (ADR 0054).
 
 ### Performance
 
