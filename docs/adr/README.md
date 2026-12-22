@@ -139,3 +139,4 @@
 | [0132](0132-landmark-none-point.md) | 地标点查询缺少坐标对时给出明确错误 | 已采纳 | V132 |
 | [0133](0133-gz-loader-none-paths.md) | 压缩 GeoJSON 加载缺少路径列表时给出明确错误 | 已采纳 | V133 |
 | [0134](0134-filter-buildings-none-box.md) | 建筑 GeoJSON 过滤缺少包围盒时给出明确错误 | 已采纳 | V134 |
+| [0135](0135-polygon-vertices-missing-fields.md) | 绘制多边形取顶点缺少字段时给出明确错误 | 已采纳 | V135 |

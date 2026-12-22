@@ -372,6 +372,9 @@
   with `TypeError` (ADR 0133).
 - `filter_buildings` now raises `ValueError` when the plotting box is
   missing. Previously those calls failed with `AttributeError` (ADR 0134).
+- `get_polygon_vertices` now raises `ValueError` when a drawn polygon
+  has no `vertices`, or when an id lookup has no `id`. Previously those
+  calls failed with `KeyError` or `TypeError` (ADR 0135).
 
 ### Performance
 
