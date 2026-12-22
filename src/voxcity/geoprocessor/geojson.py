@@ -126,6 +126,20 @@ def build_building_geojson(
     if building_gdf is None or len(building_gdf) == 0:
         return dict(_EMPTY_FC)
 
+    # A non-empty table without geometry used to fail later with
+    # AttributeError while reading each row (ADR 0114).
+    try:
+        _ = building_gdf.geometry
+    except AttributeError:
+        if (
+            hasattr(building_gdf, "columns")
+            and "geometry" in building_gdf.columns
+            and hasattr(building_gdf, "set_geometry")
+        ):
+            building_gdf = building_gdf.set_geometry("geometry")
+        else:
+            raise ValueError("Building GeoDataFrame must have a geometry column.")
+
     def _props(idx: Any, row: Any) -> dict:
         if not include_height:
             return {}
