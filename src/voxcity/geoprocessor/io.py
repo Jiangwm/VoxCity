@@ -42,7 +42,14 @@ def load_gdf_from_multiple_gz(file_paths):
     """
     geojson_objects = []
 
+    # GeoJSON conversion already raises ValueError when the feature list
+    # is missing. This loader used to fail later with TypeError (ADR 0133).
+    if file_paths is None:
+        raise ValueError("Gzipped GeoJSON file paths must be a list.")
+
     for gz_file_path in file_paths:
+        if gz_file_path is None:
+            raise ValueError("Gzipped GeoJSON file path must be a path.")
         with gzip.open(gz_file_path, 'rt', encoding='utf-8') as file:
             for line in file:
                 try:
