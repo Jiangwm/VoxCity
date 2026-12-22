@@ -851,14 +851,20 @@ def _flatten_citygml_water_dem(dem_grid, land_cover_grid, land_cover_source,
 
 
 def _ensure_gdf_geometry(gdf):
-    """Return *gdf* with an active geometry column when it is a GeoDataFrame-like."""
+    """Return *gdf* with an active geometry column when it is a GeoDataFrame-like.
+
+    Public rasterizers already reject a table without geometry. The CityGML
+    path used to re-raise the GeoPandas ``AttributeError`` first (ADR 0109).
+    """
+    if gdf is None:
+        raise ValueError("GeoDataFrame must have a geometry column.")
     try:
         _ = gdf.crs
         return gdf
     except AttributeError:
-        if "geometry" in gdf.columns:
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns:
             return gdf.set_geometry("geometry")
-        raise
+        raise ValueError("GeoDataFrame must have a geometry column.")
 
 
 def _citygml_vegetation_as_tree_gdf(vegetation_gdf, trunk_height_ratio):
