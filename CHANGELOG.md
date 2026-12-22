@@ -209,6 +209,9 @@
   progress prints. Previously `get_land_cover_grid(..., quiet=True)`
   still printed the selected image date and the saved GeoTIFF path
   (ADR 0081).
+- `quiet=True` now silences GSI DEM product-choice progress logs.
+  Previously `get_dem_grid(..., "GSI DEM Japan", quiet=True)` still
+  logged which GSI resolution was written (ADR 0082).
 
 ### Performance
 
