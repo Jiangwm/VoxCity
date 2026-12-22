@@ -53,6 +53,10 @@ def filter_buildings(geojson_data, plotting_box):
     # (ADR 0129).
     if geojson_data is None:
         raise ValueError("Building GeoJSON must be a list of features.")
+    # Landmark lookup already raises ValueError when the query geometry is
+    # missing. This filter used to fail later with AttributeError (ADR 0134).
+    if plotting_box is None or not hasattr(plotting_box, "intersects"):
+        raise ValueError("Plotting box must be a geometry.")
 
     for feature in geojson_data:
         geometry = feature.get("geometry") if hasattr(feature, "get") else None
