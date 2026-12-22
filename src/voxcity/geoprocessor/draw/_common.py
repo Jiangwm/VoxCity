@@ -62,6 +62,27 @@ def require_building_geometry(building_gdf):
         raise ValueError("Building GeoDataFrame must have a geometry column.")
 
 
+def require_tree_geometry(tree_gdf):
+    """Return *tree_gdf* with an active geometry column, or raise ValueError.
+
+    Tree rasterization already rejects a table without geometry. The tree
+    editor used to fail later with a GeoPandas AttributeError (ADR 0113).
+    """
+    if tree_gdf is None:
+        raise ValueError("Tree GeoDataFrame must have a geometry column.")
+    try:
+        _ = tree_gdf.geometry
+        return tree_gdf
+    except AttributeError:
+        if (
+            hasattr(tree_gdf, "columns")
+            and "geometry" in tree_gdf.columns
+            and hasattr(tree_gdf, "set_geometry")
+        ):
+            return tree_gdf.set_geometry("geometry")
+        raise ValueError("Tree GeoDataFrame must have a geometry column.")
+
+
 # ─────────────────────────────────────────────────────────────
 # Basemap tile layers
 # ─────────────────────────────────────────────────────────────

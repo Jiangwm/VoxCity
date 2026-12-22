@@ -53,6 +53,8 @@ from ._common import (
     handle_area_mousemove,
     make_layer_toggle,
     make_status_setter,
+    require_building_geometry,
+    require_tree_geometry,
 )
 
 # Import VoxCity for type checking
@@ -111,6 +113,11 @@ def edit_tree(
         if land_cover_source_t is None:
             selected = voxcity.extras.get("selected_sources", {})
             land_cover_source_t = selected.get("land_cover_source", "OpenStreetMap")
+
+    if tree_gdf is not None:
+        tree_gdf = require_tree_geometry(tree_gdf)
+    if building_gdf is not None:
+        building_gdf = require_building_geometry(building_gdf)
 
     # Initialize or copy tree GeoDataFrame
     if tree_gdf is None:
