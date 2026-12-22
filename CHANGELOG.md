@@ -87,6 +87,9 @@
 - `MagicaVoxelExporter.export` and `OBJExporter.export` no longer swallow
   write failures and re-raise a misleading `TypeError`. The original
   exception is propagated (ADR 0046).
+- `max_voxel_ram_mb` now raises `MemoryError` when the estimated voxel grid
+  exceeds the limit, as documented. Previously the raise was swallowed and
+  the grid was allocated anyway (ADR 0047).
 
 ### Performance
 
