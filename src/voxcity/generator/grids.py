@@ -421,8 +421,6 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
     # Reject unknown names before Earth Engine. Otherwise an offline
     # initialize_earth_engine() failure falls back to Static zeros and a
     # misspelled source looks like a successful empty canopy (ADR 0062).
-    # OpenStreetMap stays allowed here: the pipeline handles it separately,
-    # and CityGML still reaches this function with that name.
     if source not in _KNOWN_CANOPY_SOURCES:
         raise ValueError(
             f"Unknown canopy_height_source: {source!r}. Valid sources are: "
@@ -500,6 +498,44 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
             from ..visualizer.grids import visualize_numerical_grid
             visualize_numerical_grid(vis, meshsize, "Tree canopy height (top)", cmap='Greens', label='Tree canopy height (m)')
 
+        return canopy_top, canopy_bottom
+
+    # Pipeline handles OpenStreetMap canopy in OSMCanopyStrategy. CityGML and
+    # direct callers reach this function with the same name. Without this
+    # branch the name fell through to Earth Engine and, offline, became
+    # Static zeros (ADR 0065).
+    if source == 'OpenStreetMap':
+        from ..downloader.osm import load_tree_gdf_from_osm
+        default_top_height = kwargs.get('default_top_height', 10.0)
+        default_trunk_height = kwargs.get('default_trunk_height', 4.0)
+        default_crown_diameter = kwargs.get('default_crown_diameter', None)
+        default_crown_ratio = kwargs.get('default_crown_ratio', 0.6)
+        if not quiet:
+            print("Downloading tree data from OpenStreetMap...")
+        tree_gdf = load_tree_gdf_from_osm(
+            rectangle_vertices,
+            default_top_height=default_top_height,
+            default_trunk_height=default_trunk_height,
+            default_crown_diameter=default_crown_diameter,
+            default_crown_ratio=default_crown_ratio,
+        )
+        if not quiet:
+            print(f"  Downloaded {len(tree_gdf)} trees from OSM")
+        if len(tree_gdf) == 0:
+            from ..geoprocessor.raster.core import compute_grid_shape
+            grid_shape = compute_grid_shape(rectangle_vertices, meshsize)
+            return np.zeros(grid_shape, dtype=float), np.zeros(grid_shape, dtype=float)
+        canopy_top, canopy_bottom = create_canopy_grids_from_tree_gdf(
+            tree_gdf, meshsize, rectangle_vertices
+        )
+        if not quiet:
+            print(f"  Created canopy grids: {canopy_top.shape}")
+        grid_vis = kwargs.get("gridvis", True)
+        if grid_vis:
+            vis = canopy_top.copy()
+            vis[vis == 0] = np.nan
+            from ..visualizer.grids import visualize_numerical_grid
+            visualize_numerical_grid(vis, meshsize, "Tree canopy height (top)", cmap='Greens', label='Tree canopy height (m)')
         return canopy_top, canopy_bottom
 
     # AWS Open Data path (no Earth Engine, no account): Meta/WRI CHMv2 tiles
