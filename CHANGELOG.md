@@ -90,6 +90,10 @@
 - `max_voxel_ram_mb` now raises `MemoryError` when the estimated voxel grid
   exceeds the limit, as documented. Previously the raise was swallowed and
   the grid was allocated anyway (ADR 0047).
+- `get_voxcity_CityGML` no longer swallows CRS conversion failures. A failed
+  `to_crs` used to leave `extras['building_gdf']` in the loader CRS
+  (EPSG:6697), so lon/lat landmark queries missed projected footprints
+  (ADR 0048).
 
 ### Performance
 

@@ -52,3 +52,4 @@
 | [0045](0045-exporter-unknown-kwargs-warning.md) | 其余导出器对未知关键字参数发出警告 | 已采纳 | V45 |
 | [0046](0046-exporter-adapters-propagate-failures.md) | MagicaVoxel / OBJ 适配器不再吞掉导出失败 | 已采纳 | V46 |
 | [0047](0047-voxel-ram-limit-raises.md) | max_voxel_ram_mb 超限时真正抛出 MemoryError | 已采纳 | V47 |
+| [0048](0048-citygml-crs-conversion-raises.md) | CityGML 路径的 CRS 转换失败不再被吞掉 | 已采纳 | V48 |
