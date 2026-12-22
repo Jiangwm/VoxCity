@@ -173,6 +173,9 @@
 - `get_voxcity_CityGML(..., quiet=True)` now silences CityGML loader
   progress prints and the file progress bar. Previously the loader
   still printed how many CityGML files it found (ADR 0071).
+- An empty OpenStreetMap land-cover download now returns a GeoDataFrame
+  with a `class` column. Previously rasterization crashed with
+  `KeyError: 'class'` (ADR 0072).
 
 ### Performance
 

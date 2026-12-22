@@ -76,3 +76,4 @@
 | [0069](0069-complementary-raster-valueerror-propagates.md) | 互补建筑栅格的 ValueError 不再被吞掉 | 已采纳 | V69 |
 | [0070](0070-osm-downloader-quiet.md) | OpenStreetMap 下载器兑现 quiet | 已采纳 | V70 |
 | [0071](0071-citygml-loader-quiet.md) | CityGML 加载器兑现 quiet | 已采纳 | V71 |
+| [0072](0072-empty-osm-land-cover-class-column.md) | 空的 OpenStreetMap 土地覆盖保留 class 列 | 已采纳 | V72 |
