@@ -899,6 +899,7 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
     ssl_verify = kwargs.pop('ssl_verify', kwargs.pop('verify', True))
     ca_bundle = kwargs.pop('ca_bundle', None)
     timeout = kwargs.pop('timeout', 60)
+    quiet = bool(kwargs.get("quiet", False))
 
     building_gdf, terrain_gdf, vegetation_gdf = load_buid_dem_veg_from_citygml(
         url=url_citygml,
@@ -907,7 +908,8 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
         rectangle_vertices=rectangle_vertices,
         ssl_verify=ssl_verify,
         ca_bundle=ca_bundle,
-        timeout=timeout
+        timeout=timeout,
+        quiet=quiet,
     )
 
     if building_gdf is not None:
@@ -919,7 +921,6 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
 
     land_cover_grid = get_land_cover_grid(rectangle_vertices, meshsize, land_cover_source, output_dir, **kwargs)
 
-    quiet = bool(kwargs.get("quiet", False))
     if not quiet:
         _logger.info("Creating building height grid")
     building_complementary_source = kwargs.get("building_complementary_source")
