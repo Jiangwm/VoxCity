@@ -337,6 +337,9 @@
 - `fetch_elevations_for_points` now raises `ValueError` when a point or DEM
   table has no geometry column. Previously those calls failed with a
   GeoPandas `AttributeError` or `KeyError` (ADR 0122).
+- `vectorized_edge_values` and `get_network_values` now raise `ValueError`
+  when a polygon table has no value column. Previously those calls failed
+  with `KeyError` (ADR 0123).
 
 ### Performance
 
