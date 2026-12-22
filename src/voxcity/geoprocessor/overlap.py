@@ -24,6 +24,24 @@ def _row_scalars(series: "pd.Series") -> List[Any]:
     return list(series.to_numpy())
 
 
+def _require_building_geometry(gdf):
+    """Return *gdf* with an active geometry column, or raise ValueError.
+
+    Building rasterization already rejects a table without geometry.
+    Overlap merging used to fail later with a GeoPandas AttributeError
+    (ADR 0116).
+    """
+    if gdf is None:
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+    try:
+        _ = gdf.geometry
+        return gdf
+    except AttributeError:
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns and hasattr(gdf, "set_geometry"):
+            return gdf.set_geometry("geometry")
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+
+
 def process_building_footprints_by_overlap(
     filtered_gdf: "gpd.GeoDataFrame", overlap_threshold: float = 0.5
 ) -> "gpd.GeoDataFrame":
@@ -31,6 +49,7 @@ def process_building_footprints_by_overlap(
     Merge overlapping buildings based on area overlap ratio, assigning the ID of the larger building
     to smaller overlapping ones.
     """
+    filtered_gdf = _require_building_geometry(filtered_gdf)
     gdf = filtered_gdf.copy()
 
     if 'id' not in gdf.columns:
