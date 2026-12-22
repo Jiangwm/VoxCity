@@ -51,7 +51,8 @@ OVERPASS_ENDPOINTS = [
 
 
 def _fetch_overpass_with_retry(query, timeout=60, max_retries=5, initial_delay=5.0,
-                                 backoff_factor=2.0, endpoints=None, connect_timeout=8.0):
+                                 backoff_factor=2.0, endpoints=None, connect_timeout=8.0,
+                                 quiet=False):
     """Fetch data from Overpass API with retry logic and exponential backoff.
 
     This function tries multiple Overpass API endpoints and retries on transient
@@ -70,6 +71,8 @@ def _fetch_overpass_with_retry(query, timeout=60, max_retries=5, initial_delay=5
             Defaults to 5.0 seconds.
         backoff_factor (float): Multiplier for delay between retries (exponential backoff).
             Defaults to 2.0 (delays: 5s, 10s, 20s, ...).
+        quiet (bool): If True, skip retry and failed-attempt progress logs.
+            Defaults to False.
         endpoints (list, optional): List of Overpass API endpoint URLs to try.
             Defaults to OVERPASS_ENDPOINTS.
         connect_timeout (float): TCP connect timeout in seconds, kept short so a
@@ -92,10 +95,11 @@ def _fetch_overpass_with_retry(query, timeout=60, max_retries=5, initial_delay=5
     for retry in range(max_retries):
         if retry > 0:
             delay = initial_delay * (backoff_factor ** (retry - 1))
-            _logger.info(
-                "Retry %d/%d: waiting %.1fs before next attempt...",
-                retry, max_retries - 1, delay,
-            )
+            if not quiet:
+                _logger.info(
+                    "Retry %d/%d: waiting %.1fs before next attempt...",
+                    retry, max_retries - 1, delay,
+                )
             time.sleep(delay)
 
         for overpass_url in endpoints:
@@ -112,20 +116,23 @@ def _fetch_overpass_with_retry(query, timeout=60, max_retries=5, initial_delay=5
                 # Check for rate limiting (HTTP 429) or server errors (5xx)
                 if response.status_code == 429:
                     last_error = Exception(f"Rate limited (HTTP 429) from {overpass_url}")
-                    _logger.info("Overpass attempt failed: rate limited (HTTP 429) from %s", overpass_url)
+                    if not quiet:
+                        _logger.info("Overpass attempt failed: rate limited (HTTP 429) from %s", overpass_url)
                     continue
                 if response.status_code >= 500:
                     last_error = Exception(f"Server error (HTTP {response.status_code}) from {overpass_url}")
-                    _logger.info(
-                        "Overpass attempt failed: server error (HTTP %s) from %s",
-                        response.status_code, overpass_url,
-                    )
+                    if not quiet:
+                        _logger.info(
+                            "Overpass attempt failed: server error (HTTP %s) from %s",
+                            response.status_code, overpass_url,
+                        )
                     continue
                 if response.status_code != 200:
                     last_error = Exception(f"HTTP {response.status_code} from {overpass_url}")
-                    _logger.info(
-                        "Overpass attempt failed: HTTP %s from %s", response.status_code, overpass_url
-                    )
+                    if not quiet:
+                        _logger.info(
+                            "Overpass attempt failed: HTTP %s from %s", response.status_code, overpass_url
+                        )
                     continue
 
                 # Some servers return HTML/plain text on rate-limit; guard JSON parsing
@@ -136,9 +143,10 @@ def _fetch_overpass_with_retry(query, timeout=60, max_retries=5, initial_delay=5
                         data = response.json()
                     except Exception as e:
                         last_error = e
-                        _logger.info(
-                            "Overpass attempt failed: non-JSON response from %s (%s)", overpass_url, e
-                        )
+                        if not quiet:
+                            _logger.info(
+                                "Overpass attempt failed: non-JSON response from %s (%s)", overpass_url, e
+                            )
                         continue
                 else:
                     data = response.json()
@@ -146,7 +154,8 @@ def _fetch_overpass_with_retry(query, timeout=60, max_retries=5, initial_delay=5
                 # Validate structure
                 if not isinstance(data, dict) or "elements" not in data:
                     last_error = Exception(f"Malformed Overpass response from {overpass_url}")
-                    _logger.info("Overpass attempt failed: malformed response from %s", overpass_url)
+                    if not quiet:
+                        _logger.info("Overpass attempt failed: malformed response from %s", overpass_url)
                     continue
 
                 # Success!
@@ -162,24 +171,28 @@ def _fetch_overpass_with_retry(query, timeout=60, max_retries=5, initial_delay=5
                 # on every retry cycle.
                 last_error = Exception(f"Connection error from {overpass_url}: {e}")
                 dead_endpoints.add(overpass_url)
-                _logger.info(
-                    "Overpass endpoint unreachable, marking dead for this call: %s (%s)",
-                    overpass_url, e,
-                )
+                if not quiet:
+                    _logger.info(
+                        "Overpass endpoint unreachable, marking dead for this call: %s (%s)",
+                        overpass_url, e,
+                    )
                 continue
             except requests.exceptions.Timeout:
                 # A read timeout (connection succeeded, server was slow) is
                 # transient - the endpoint stays eligible for later retries.
                 last_error = Exception(f"Timeout after {timeout}s from {overpass_url}")
-                _logger.info("Overpass attempt failed: timeout after %ss from %s", timeout, overpass_url)
+                if not quiet:
+                    _logger.info("Overpass attempt failed: timeout after %ss from %s", timeout, overpass_url)
                 continue
             except Exception as e:
                 last_error = e
-                _logger.info("Overpass attempt failed: %s from %s", e, overpass_url)
+                if not quiet:
+                    _logger.info("Overpass attempt failed: %s from %s", e, overpass_url)
                 continue
 
         if endpoints and all(ep in dead_endpoints for ep in endpoints):
-            _logger.info("All Overpass endpoints are dead; aborting early without further backoff.")
+            if not quiet:
+                _logger.info("All Overpass endpoints are dead; aborting early without further backoff.")
             break
 
     raise DownloaderError(
@@ -577,7 +590,7 @@ def load_gdf_from_openstreetmap(rectangle_vertices, floor_height=3.0, quiet=Fals
     """
     
     # Fetch data from Overpass API with retry logic
-    data = _fetch_overpass_with_retry(overpass_query, timeout=60)
+    data = _fetch_overpass_with_retry(overpass_query, timeout=60, quiet=quiet)
     
     # Build a mapping from (type, id) to element
     id_map = {}
@@ -1101,7 +1114,7 @@ def load_land_cover_gdf_from_osm(rectangle_vertices_ori, quiet=False):
     # Fetch data from Overpass API with retry logic
     if not quiet:
         print("Fetching data from Overpass API...")
-    data = _fetch_overpass_with_retry(query, timeout=60)
+    data = _fetch_overpass_with_retry(query, timeout=60, quiet=quiet)
 
     # Convert OSM data to GeoJSON format using our custom converter instead of json2geojson
     if not quiet:
@@ -1387,7 +1400,7 @@ def load_tree_gdf_from_osm(rectangle_vertices, default_top_height=10.0, default_
         """
     
     # Fetch data from Overpass API with retry logic
-    data = _fetch_overpass_with_retry(overpass_query, timeout=60)
+    data = _fetch_overpass_with_retry(overpass_query, timeout=60, quiet=quiet)
     
     # Build index of nodes and ways for polygon reconstruction
     nodes = {}
