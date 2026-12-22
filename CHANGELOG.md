@@ -200,6 +200,11 @@
   the requested `output_dir`. Previously `output_dir` was popped before
   those downloads, so they always used the default `output` directory
   (ADR 0079).
+- Importing the EUBUCCO downloader no longer calls `logging.basicConfig`.
+  `quiet=True` also silences the uncovered-area EUBUCCO error. Previously
+  importing the generator reconfigured the root logger, and
+  `get_building_height_grid(..., "EUBUCCO v0.1", quiet=True)` still logged
+  that the target area had no EUBUCCO data (ADR 0080).
 
 ### Performance
 
