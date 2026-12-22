@@ -189,6 +189,9 @@
 - `quiet=True` now silences Overture building-join diagnostic prints.
   Previously `get_building_height_grid(..., "Overture", quiet=True)`
   still printed column names and the combined row count (ADR 0076).
+- EUBUCCO and GBA building loads that return `None` for an uncovered
+  rectangle now produce an empty building grid. Previously
+  `get_building_height_grid` crashed with `AttributeError` (ADR 0077).
 
 ### Performance
 
