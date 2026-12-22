@@ -24,6 +24,7 @@ from pyvox.models import Vox
 from pyvox.writer import VoxWriter
 import os
 from ..visualizer import get_voxel_color_map
+from ..utils.kwargs_check import warn_unknown_kwargs
 from ..utils.logging import get_logger
 from ..utils.orientation import voxels_to_magicavoxel_axes
 
@@ -34,6 +35,10 @@ __all__ = [
     "export_magicavoxel_vox",
     "export_large_voxel_model",
 ]
+
+_MAGICAVOXEL_EXPORTER_KWARGS = frozenset({
+    "voxel_color_map",
+})
 
 def convert_colormap_and_array(original_map, original_array):
     """
@@ -328,6 +333,7 @@ class MagicaVoxelExporter:
     """
 
     def export(self, obj, output_directory: str, base_filename: str, **kwargs):
+        warn_unknown_kwargs("MagicaVoxelExporter.export", kwargs, _MAGICAVOXEL_EXPORTER_KWARGS)
         import numpy as _np
         os.makedirs(output_directory, exist_ok=True)
         try:

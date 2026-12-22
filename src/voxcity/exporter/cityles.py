@@ -15,11 +15,26 @@ import os
 import numpy as np
 from pathlib import Path
 from ..models import VoxCity
+from ..utils.kwargs_check import warn_unknown_kwargs
 from ..utils.logging import get_logger
 
 _logger = get_logger(__name__)
 
 __all__ = ["CityLesExporter", "export_cityles"]
+
+# export_cityles currently reads no **kwargs keys (ADR 0045).
+_EXPORT_CITYLES_KWARGS = frozenset()
+
+# CityLesExporter.export forwards **kwargs onto export_cityles named parameters.
+_CITYLES_EXPORTER_KWARGS = frozenset({
+    "building_material",
+    "canopy_bottom_height_grid",
+    "land_cover_source",
+    "tree_type",
+    "trunk_height_ratio",
+    "under_tree_cityles_code",
+    "under_tree_class_name",
+})
 
 # VoxCity standard land cover classes after conversion
 # Based on convert_land_cover function output (1-based indices)
@@ -515,12 +530,14 @@ def export_cityles(city: VoxCity,
         Source of land cover data.  Auto-detected from VoxCity extras when
         omitted.
     **kwargs : dict
-        Additional parameters (for compatibility).
+        Additional parameters (for compatibility). Currently unused; unknown
+        keys emit a warning (ADR 0045).
     
     Returns:
     --------
     str : Path to output directory
     """
+    warn_unknown_kwargs("export_cityles", kwargs, _EXPORT_CITYLES_KWARGS)
     # Create output directory
     output_path = create_cityles_directories(output_directory)
     
@@ -618,6 +635,7 @@ class CityLesExporter:
     """Exporter adapter to write a VoxCity model to CityLES text files."""
 
     def export(self, obj, output_directory: str, base_filename: str, **kwargs):
+        warn_unknown_kwargs("CityLesExporter.export", kwargs, _CITYLES_EXPORTER_KWARGS)
         if not isinstance(obj, VoxCity):
             raise TypeError("CityLesExporter expects a VoxCity instance")
         city: VoxCity = obj

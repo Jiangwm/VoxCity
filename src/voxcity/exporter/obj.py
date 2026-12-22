@@ -46,10 +46,15 @@ except ImportError:  # optional dependency
     _HAS_TRIMESH = False
 from ..visualizer import get_voxel_color_map
 from ..errors import ConfigurationError
+from ..utils.kwargs_check import warn_unknown_kwargs
 from ..utils.logging import get_logger
 from ..utils.orientation import voxels_to_kji
 
 _logger = get_logger(__name__)
+
+_OBJ_EXPORTER_KWARGS = frozenset({
+    "voxel_color_map",
+})
 
 __all__ = [
     "OBJExporter",
@@ -1651,6 +1656,7 @@ class OBJExporter:
     """
 
     def export(self, obj, output_directory: str, base_filename: str, **kwargs):
+        warn_unknown_kwargs("OBJExporter.export", kwargs, _OBJ_EXPORTER_KWARGS)
         os.makedirs(output_directory, exist_ok=True)
         # VoxCity or MeshCollection path
         try:
