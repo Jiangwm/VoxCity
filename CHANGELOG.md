@@ -322,6 +322,9 @@
 - `visualize_numerical_gdf_on_basemap` and `visualize_point_gdf_on_basemap`
   now raise `ValueError` when a table has no geometry column. Previously
   those calls failed with a GeoPandas `AttributeError` (ADR 0117).
+- `filter_and_convert_gdf_to_geojson` now raises `ValueError` when a
+  building table has no geometry column. Previously that call failed with a
+  GeoPandas `AttributeError` (ADR 0118).
 
 ### Performance
 
