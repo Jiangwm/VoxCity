@@ -358,6 +358,9 @@
 - `filter_buildings` now raises `ValueError` when a building GeoJSON
   feature has no geometry. Previously those calls failed with `KeyError`
   or `TypeError` (ADR 0129).
+- `geojson_to_gdf` now raises `ValueError` when the input is `None` or a
+  feature is not a mapping. Previously those calls failed with
+  `TypeError` or `AttributeError` (ADR 0130).
 
 ### Performance
 
