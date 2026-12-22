@@ -733,6 +733,23 @@ def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_s
             except Exception:
                 pass
 
+    # Attach selected sources before save so the HDF5 extras match the returned
+    # object. They used to be written after save_voxcity, so a default
+    # get_voxcity() file lost building_complement_height and the CLI / update
+    # path fell back to 10 m (ADR 0052).
+    city.extras['selected_sources'] = {
+        'building_source': building_source,
+        'building_complementary_source': building_complementary_source or 'None',
+        'land_cover_source': land_cover_source,
+        'canopy_height_source': canopy_height_source,
+        'dem_source': dem_source,
+        'building_complement_height': kwargs.get('building_complement_height'),
+    }
+
+    # Store rotation angle metadata (0 = axis-aligned, non-zero = rotated rectangle)
+    # Automatically compute from rectangle geometry if not explicitly provided.
+    city.extras['rotation_angle'] = _compute_rotation_angle(rectangle_vertices)
+
     # Backwards compatible save flag: prefer correct key, fallback to legacy misspelling
     _save_flag = io_options.get("save_voxcity_data", kwargs.get("save_voxcity_data", kwargs.get("save_voxctiy_data", True)))
     if _save_flag:
@@ -745,26 +762,6 @@ def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_s
             or f"{output_dir}/voxcity.h5"
         )
         save_voxcity(save_path, city)
-
-    # Attach selected sources (final resolved) to extras for downstream consumers.
-    # NOTE: These are set AFTER save_voxcity, so they only exist in the in-memory
-    # object. The critical parameters (land_cover_source, trunk_height_ratio) are
-    # already stored via PipelineConfig extras before save.
-    try:
-        city.extras['selected_sources'] = {
-            'building_source': building_source,
-            'building_complementary_source': building_complementary_source or 'None',
-            'land_cover_source': land_cover_source,
-            'canopy_height_source': canopy_height_source,
-            'dem_source': dem_source,
-            'building_complement_height': kwargs.get('building_complement_height'),
-        }
-    except Exception:
-        pass
-
-    # Store rotation angle metadata (0 = axis-aligned, non-zero = rotated rectangle)
-    # Automatically compute from rectangle geometry if not explicitly provided.
-    city.extras['rotation_angle'] = _compute_rotation_angle(rectangle_vertices)
 
     return city
 
