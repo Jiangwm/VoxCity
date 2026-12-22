@@ -904,6 +904,10 @@ class SourceDemStrategy(DemSourceStrategy):
             return create_dem_grid_from_gdf_polygon(terrain_gdf, meshsize, rectangle_vertices)
         try:
             return get_dem_grid(rectangle_vertices, meshsize, self.source, output_dir, **kwargs)
+        except ValueError:
+            # Unknown source names and missing Local file paths are caller
+            # errors. Download failures still fall back to a flat DEM.
+            raise
         except Exception as e:
             # Fallback to flat DEM if source fails or unsupported
             logger = get_logger(__name__)

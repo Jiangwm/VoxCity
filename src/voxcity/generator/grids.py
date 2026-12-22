@@ -418,6 +418,21 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
 
     os.makedirs(output_dir, exist_ok=True)
 
+    # Reject unknown names before Earth Engine. Otherwise an offline
+    # initialize_earth_engine() failure falls back to Static zeros and a
+    # misspelled source looks like a successful empty canopy (ADR 0062).
+    # OpenStreetMap stays allowed here: the pipeline handles it separately,
+    # and CityGML still reaches this function with that name.
+    if source not in _KNOWN_CANOPY_SOURCES:
+        raise ValueError(
+            f"Unknown canopy_height_source: {source!r}. Valid sources are: "
+            "'Static', 'OpenStreetMap', 'GeoDataFrame', 'tree_gdf', "
+            "'Tree_GeoDataFrame', 'GDF', "
+            "'High Resolution 1m Global Canopy Height Maps v2', "
+            "'High Resolution 1m Global Canopy Height Maps', "
+            "'ETH Global Sentinel-2 10m Canopy Height (2020)'."
+        )
+
     # Explicit static path (no EE): use land cover mask with static height
     if source == 'Static':
         land_cover_grid = kwargs.get('land_cover_like')
@@ -532,6 +547,39 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
     return _finish_canopy_grid(canopy_height_grid, meshsize, **kwargs)
 
 
+# Canopy sources get_canopy_height_grid accepts. Unknown names must not
+# reach the Earth Engine fallback, which returns Static zeros offline.
+_KNOWN_CANOPY_SOURCES = frozenset({
+    "Static",
+    "OpenStreetMap",
+    "GeoDataFrame",
+    "tree_gdf",
+    "Tree_GeoDataFrame",
+    "GDF",
+    "High Resolution 1m Global Canopy Height Maps v2",
+    "High Resolution 1m Global Canopy Height Maps",
+    "ETH Global Sentinel-2 10m Canopy Height (2020)",
+})
+
+# DEM sources get_dem_grid accepts. "Flat" is handled by the pipeline
+# factory; direct callers still get a zero grid of the right shape.
+_KNOWN_DEM_SOURCES = frozenset({
+    "Local file",
+    "GSI DEM Japan",
+    "COPERNICUS",
+    "FABDEM",
+    "USGS 3DEP 10m",
+    "NASA",
+    "DeltaDTM",
+    "England 1m DTM",
+    "DEM France 1m",
+    "DEM France 5m",
+    "AUSTRALIA 5M DEM",
+    "Netherlands 0.5m DTM",
+    "USGS 3DEP 1m",
+    "Flat",
+})
+
 # DEM sources read without Earth Engine or any account.
 _NOLOGIN_DEM_SOURCES = ("COPERNICUS", "FABDEM", "USGS 3DEP 10m")
 
@@ -570,8 +618,26 @@ def get_dem_grid(rectangle_vertices, meshsize, source, output_dir, **kwargs):
         _logger.info("Creating Digital Elevation Model (DEM) grid\n ")
         _logger.info(f"Data source: {source}")
 
+    # Same reason as canopy: an unknown name used to fall through to the
+    # Earth Engine branch and, when EE was unavailable, return a flat
+    # zero DEM (ADR 0062).
+    if source not in _KNOWN_DEM_SOURCES:
+        raise ValueError(
+            f"Unknown dem_source: {source!r}. Valid sources are: "
+            "'Local file', 'GSI DEM Japan', 'COPERNICUS', 'FABDEM', "
+            "'USGS 3DEP 10m', 'NASA', 'DeltaDTM', 'England 1m DTM', "
+            "'DEM France 1m', 'DEM France 5m', 'AUSTRALIA 5M DEM', "
+            "'Netherlands 0.5m DTM', 'USGS 3DEP 1m', 'Flat'."
+        )
+
+    if source == "Flat":
+        from ..geoprocessor.raster.core import compute_grid_shape
+        return np.zeros(compute_grid_shape(rectangle_vertices, meshsize), dtype=float)
+
     if source == "Local file":
-        geotiff_path = kwargs["dem_path"]
+        geotiff_path = kwargs.get("dem_path")
+        if not geotiff_path:
+            raise ValueError("dem_source 'Local file' needs dem_path.")
     elif source == "GSI DEM Japan":
         from ..downloader.gsi import save_gsi_dem_as_geotiff
         geotiff_path = os.path.join(output_dir, "dem.tif")
