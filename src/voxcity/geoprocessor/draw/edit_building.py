@@ -49,7 +49,21 @@ from ._common import (
     is_near_first,
     make_layer_toggle,
     make_status_setter,
+    require_building_geometry,
 )
+
+# Area removal used to skip MultiPolygon footprints even though the editor
+# map already draws them (ADR 0102).
+_FOOTPRINT_TYPES = frozenset({"Polygon", "MultiPolygon"})
+
+
+def _footprint_hits_removal(geometry, removal_polygon):
+    """Return True when a building footprint hits the drawn removal area."""
+    if geometry is None or getattr(geometry, "geom_type", None) not in _FOOTPRINT_TYPES:
+        return False
+    return bool(
+        removal_polygon.contains(geometry) or removal_polygon.intersects(geometry)
+    )
 
 # Import VoxCity for type checking
 try:
@@ -100,6 +114,9 @@ def edit_building(
         if land_cover_source is None:
             selected = voxcity.extras.get("selected_sources", {})
             land_cover_source = selected.get("land_cover_source", "OpenStreetMap")
+
+    if building_gdf is not None:
+        building_gdf = require_building_geometry(building_gdf)
 
     if building_gdf is None:
         updated_gdf = gpd.GeoDataFrame(
@@ -486,9 +503,8 @@ def edit_building(
         removal_polygon = geom.Polygon(polygon_coords)
         buildings_to_remove = []
         for idx, row in updated_gdf.iterrows():
-            if isinstance(row.geometry, geom.Polygon):
-                if removal_polygon.contains(row.geometry) or removal_polygon.intersects(row.geometry):
-                    buildings_to_remove.append(idx)
+            if _footprint_hits_removal(row.geometry, removal_polygon):
+                buildings_to_remove.append(idx)
         if buildings_to_remove:
             removed_count = 0
             for idx in buildings_to_remove:

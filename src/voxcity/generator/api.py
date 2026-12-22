@@ -250,7 +250,7 @@ def _warn_source_coverage(rectangle_vertices, building_source, building_compleme
             _logger.warning(msg)
 
 
-def auto_select_data_sources(rectangle_vertices):
+def auto_select_data_sources(rectangle_vertices, quiet=False):
     """
     Automatically choose data sources for buildings, land cover, canopy height, and DEM
     based on the target area's location.
@@ -290,16 +290,18 @@ def auto_select_data_sources(rectangle_vertices):
         except Exception:
             country = None
 
-    # Report detected country (best-effort)
-    try:
-        _logger.info(
-            "Detected country for ROI center (%.4f, %.4f): %s",
-            center_lon,
-            center_lat,
-            country or "Unknown",
-        )
-    except Exception:
-        pass
+    # Report detected country (best-effort). This is progress, so quiet
+    # generation must not emit it (ADR 0094).
+    if not quiet:
+        try:
+            _logger.info(
+                "Detected country for ROI center (%.4f, %.4f): %s",
+                center_lon,
+                center_lat,
+                country or "Unknown",
+            )
+        except Exception:
+            pass
 
     # Region helpers
     eu_countries = {
@@ -450,6 +452,41 @@ _KNOWN_GENERATOR_KWARGS = frozenset({
 })
 
 
+def _apply_target_voxel_shape(city, kwargs):
+    """Pad/crop *city* to ``target_voxel_shape`` when that option is set.
+
+    Failures propagate. Both generators used to log a warning and return the
+    un-normalized city, so a bad shape silently produced a model of the wrong
+    size (ADR 0053).
+    """
+    target_voxel_shape = kwargs.get("target_voxel_shape", None)
+    if target_voxel_shape is None:
+        return city
+    from ..utils.shape import normalize_voxcity_shape
+    align_xy = kwargs.get("pad_align_xy", "center")
+    allow_crop_xy = bool(kwargs.get("allow_crop_xy", True))
+    allow_crop_z = bool(kwargs.get("allow_crop_z", False))
+    pad_values = kwargs.get("pad_values", None)
+    city = normalize_voxcity_shape(
+        city,
+        tuple(target_voxel_shape),
+        align_xy=align_xy,
+        pad_values=pad_values,
+        allow_crop_xy=allow_crop_xy,
+        allow_crop_z=allow_crop_z,
+    )
+    if not kwargs.get("quiet", False):
+        try:
+            _logger.info(
+                "Applied target voxel shape %s -> final voxel shape %s",
+                tuple(target_voxel_shape),
+                tuple(city.voxels.classes.shape),
+            )
+        except Exception:
+            pass
+    return city
+
+
 def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_source=None, canopy_height_source=None, dem_source=None, building_complementary_source=None, building_gdf=None, terrain_gdf=None, **kwargs):
     """
     Generate a VoxCity model with automatic or custom data source selection.
@@ -496,6 +533,8 @@ def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_s
                     that hold a building, for every canopy source, so trees misread on
                     roofs don't float above low buildings. Set False to keep overhanging
                     crowns.
+                  - mapvis: bool (default False). Draw land cover, building height,
+                    canopy height and DEM on a basemap after the grids are final.
                   I/O options include:
                   - output_dir: Directory for intermediate/downloaded data (default: "output")
                   - save_path: Full file path to save the VoxCity object (overrides output_dir default)
@@ -550,9 +589,11 @@ def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_s
         sources_to_select.append('building_complementary_source')
     
     # Auto-select missing sources if needed
+    quiet = bool(kwargs.get("quiet", False))
     if sources_to_select:
-        _logger.info("Auto-selecting data sources for: %s", ", ".join(sources_to_select))
-        auto_sources = auto_select_data_sources(rectangle_vertices)
+        if not quiet:
+            _logger.info("Auto-selecting data sources for: %s", ", ".join(sources_to_select))
+        auto_sources = auto_select_data_sources(rectangle_vertices, quiet=quiet)
         
         # Check Earth Engine availability for auto-selected sources
         ee_available = True
@@ -625,22 +666,23 @@ def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_s
     if 'building_complement_height' not in kwargs:
         kwargs['building_complement_height'] = 10
     
-    # Log selected data sources (always)
-    try:
-        _logger.info("Selected data sources:")
-        b_base_url = _url_for_source(building_source)
-        _logger.info("- Buildings(base)=%s%s", building_source, f" | {b_base_url}" if b_base_url else "")
-        b_comp_url = _url_for_source(building_complementary_source)
-        _logger.info("- Buildings(comp)=%s%s", building_complementary_source, f" | {b_comp_url}" if b_comp_url else "")
-        lc_url = _url_for_source(land_cover_source)
-        _logger.info("- LandCover=%s%s", land_cover_source, f" | {lc_url}" if lc_url else "")
-        canopy_url = _url_for_source(canopy_height_source)
-        _logger.info("- Canopy=%s%s", canopy_height_source, f" | {canopy_url}" if canopy_url else "")
-        dem_url = _url_for_source(dem_source)
-        _logger.info("- DEM=%s%s", dem_source, f" | {dem_url}" if dem_url else "")
-        _logger.info("- ComplementHeight=%s", kwargs.get('building_complement_height'))
-    except Exception:
-        pass
+    # Log selected data sources unless quiet=True (ADR 0060).
+    if not quiet:
+        try:
+            _logger.info("Selected data sources:")
+            b_base_url = _url_for_source(building_source)
+            _logger.info("- Buildings(base)=%s%s", building_source, f" | {b_base_url}" if b_base_url else "")
+            b_comp_url = _url_for_source(building_complementary_source)
+            _logger.info("- Buildings(comp)=%s%s", building_complementary_source, f" | {b_comp_url}" if b_comp_url else "")
+            lc_url = _url_for_source(land_cover_source)
+            _logger.info("- LandCover=%s%s", land_cover_source, f" | {lc_url}" if lc_url else "")
+            canopy_url = _url_for_source(canopy_height_source)
+            _logger.info("- Canopy=%s%s", canopy_height_source, f" | {canopy_url}" if canopy_url else "")
+            dem_url = _url_for_source(dem_source)
+            _logger.info("- DEM=%s%s", dem_source, f" | {dem_url}" if dem_url else "")
+            _logger.info("- ComplementHeight=%s", kwargs.get('building_complement_height'))
+        except Exception:
+            pass
     
     # Warn about sources that may not cover the target area
     _warn_source_coverage(
@@ -707,31 +749,24 @@ def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_s
     city = VoxCityPipeline(meshsize=cfg.meshsize, rectangle_vertices=cfg.rectangle_vertices).run(cfg, building_gdf=building_gdf, terrain_gdf=terrain_gdf, **{k: v for k, v in kwargs.items() if k != 'output_dir'})
 
     # Optional shape normalization (pad/crop) to a target (x, y, z)
-    target_voxel_shape = kwargs.get("target_voxel_shape", None)
-    if target_voxel_shape is not None:
-        try:
-            from ..utils.shape import normalize_voxcity_shape  # late import to avoid cycles
-            align_xy = kwargs.get("pad_align_xy", "center")
-            allow_crop_xy = bool(kwargs.get("allow_crop_xy", True))
-            allow_crop_z = bool(kwargs.get("allow_crop_z", False))
-            pad_values = kwargs.get("pad_values", None)
-            city = normalize_voxcity_shape(
-                city,
-                tuple(target_voxel_shape),
-                align_xy=align_xy,
-                pad_values=pad_values,
-                allow_crop_xy=allow_crop_xy,
-                allow_crop_z=allow_crop_z,
-            )
-            try:
-                _logger.info("Applied target voxel shape %s -> final voxel shape %s", tuple(target_voxel_shape), tuple(city.voxels.classes.shape))
-            except Exception:
-                pass
-        except Exception as e:
-            try:
-                _logger.warning("Shape normalization skipped due to error: %s", str(e))
-            except Exception:
-                pass
+    city = _apply_target_voxel_shape(city, kwargs)
+
+    # Attach selected sources before save so the HDF5 extras match the returned
+    # object. They used to be written after save_voxcity, so a default
+    # get_voxcity() file lost building_complement_height and the CLI / update
+    # path fell back to 10 m (ADR 0052).
+    city.extras['selected_sources'] = {
+        'building_source': building_source,
+        'building_complementary_source': building_complementary_source or 'None',
+        'land_cover_source': land_cover_source,
+        'canopy_height_source': canopy_height_source,
+        'dem_source': dem_source,
+        'building_complement_height': kwargs.get('building_complement_height'),
+    }
+
+    # Store rotation angle metadata (0 = axis-aligned, non-zero = rotated rectangle)
+    # Automatically compute from rectangle geometry if not explicitly provided.
+    city.extras['rotation_angle'] = _compute_rotation_angle(rectangle_vertices)
 
     # Backwards compatible save flag: prefer correct key, fallback to legacy misspelling
     _save_flag = io_options.get("save_voxcity_data", kwargs.get("save_voxcity_data", kwargs.get("save_voxctiy_data", True)))
@@ -744,27 +779,7 @@ def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_s
             or kwargs.get("save_data_path")
             or f"{output_dir}/voxcity.h5"
         )
-        save_voxcity(save_path, city)
-
-    # Attach selected sources (final resolved) to extras for downstream consumers.
-    # NOTE: These are set AFTER save_voxcity, so they only exist in the in-memory
-    # object. The critical parameters (land_cover_source, trunk_height_ratio) are
-    # already stored via PipelineConfig extras before save.
-    try:
-        city.extras['selected_sources'] = {
-            'building_source': building_source,
-            'building_complementary_source': building_complementary_source or 'None',
-            'land_cover_source': land_cover_source,
-            'canopy_height_source': canopy_height_source,
-            'dem_source': dem_source,
-            'building_complement_height': kwargs.get('building_complement_height'),
-        }
-    except Exception:
-        pass
-
-    # Store rotation angle metadata (0 = axis-aligned, non-zero = rotated rectangle)
-    # Automatically compute from rectangle geometry if not explicitly provided.
-    city.extras['rotation_angle'] = _compute_rotation_angle(rectangle_vertices)
+        save_voxcity(save_path, city, quiet=quiet)
 
     return city
 
@@ -781,7 +796,8 @@ def _resolve_citygml_dem_grid(dem_source, terrain_gdf, land_cover_grid,
     """
     if dem_source in (None, "CityGML Terrain", "GeoDataFrame"):
         from ..visualizer.grids import visualize_numerical_grid
-        _logger.info("Creating Digital Elevation Model (DEM) grid")
+        if not kwargs.get("quiet", False):
+            _logger.info("Creating Digital Elevation Model (DEM) grid")
         dem_grid = create_dem_grid_from_gdf_polygon(
             terrain_gdf, meshsize, rectangle_vertices)
         if kwargs.get("gridvis", True):
@@ -834,6 +850,65 @@ def _flatten_citygml_water_dem(dem_grid, land_cover_grid, land_cover_source,
     }
 
 
+def _ensure_gdf_geometry(gdf):
+    """Return *gdf* with an active geometry column when it is a GeoDataFrame-like.
+
+    Public rasterizers already reject a table without geometry. The CityGML
+    path used to re-raise the GeoPandas ``AttributeError`` first (ADR 0109).
+    """
+    if gdf is None:
+        raise ValueError("GeoDataFrame must have a geometry column.")
+    try:
+        _ = gdf.crs
+        return gdf
+    except AttributeError:
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns:
+            return gdf.set_geometry("geometry")
+        raise ValueError("GeoDataFrame must have a geometry column.")
+
+
+def _citygml_vegetation_as_tree_gdf(vegetation_gdf, trunk_height_ratio):
+    """Map CityGML vegetation rows onto the tree-editor column schema.
+
+    The editor reads ``tree_id``, ``top_height``, ``bottom_height`` and
+    ``crown_diameter``. CityGML vegetation only has ``height`` and
+    ``vegetation_id``. ``tree_id`` must be an integer: the editor casts it.
+    """
+    if vegetation_gdf is None or len(vegetation_gdf) == 0:
+        return None
+    trees = vegetation_gdf.copy()
+    if "height" in trees.columns:
+        heights = trees["height"].fillna(0.0).astype(float)
+    else:
+        heights = 0.0
+    trees["top_height"] = heights
+    trees["bottom_height"] = trees["top_height"] * float(trunk_height_ratio)
+    geom_types = trees.geometry.geom_type
+    trees["crown_diameter"] = np.where(
+        geom_types.isin(["Polygon", "MultiPolygon"]),
+        0.0,
+        trees["top_height"] * 0.6,
+    )
+    trees["tree_id"] = np.arange(1, len(trees) + 1)
+    return trees
+
+
+def _reproject_gdf_to_epsg4326(gdf):
+    """Label missing CRS as EPSG:4326, otherwise reproject to EPSG:4326.
+
+    Failures propagate. The CityGML path used to wrap this conversion in
+    ``except Exception: pass``, so a failed ``to_crs`` left footprints in the
+    loader CRS (EPSG:6697) and stored that frame in ``extras['building_gdf']``.
+    Landmark lookup then compared lon/lat points against projected metres
+    (ADR 0048).
+    """
+    if gdf.crs is None:
+        return gdf.set_crs(epsg=4326)
+    if getattr(gdf.crs, "to_epsg", lambda: None)() != 4326 and gdf.crs != "EPSG:4326":
+        return gdf.to_crs(epsg=4326)
+    return gdf
+
+
 def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_source, meshsize, url_citygml=None, citygml_path=None, dem_source=None, **kwargs):
     warn_unknown_kwargs("get_voxcity_CityGML", kwargs, _KNOWN_GENERATOR_KWARGS)
     from ..downloader.gee import (
@@ -850,9 +925,15 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
     os.makedirs(output_dir, exist_ok=True)
     kwargs.pop('output_dir', None)
 
+    # Static CityGML canopy does not call get_canopy_height_grid, so clear
+    # any table left by an earlier generation before this run starts.
+    from .grids import reset_last_canopy_tree_gdf
+    reset_last_canopy_tree_gdf()
+
     ssl_verify = kwargs.pop('ssl_verify', kwargs.pop('verify', True))
     ca_bundle = kwargs.pop('ca_bundle', None)
     timeout = kwargs.pop('timeout', 60)
+    quiet = bool(kwargs.get("quiet", False))
 
     building_gdf, terrain_gdf, vegetation_gdf = load_buid_dem_veg_from_citygml(
         url=url_citygml,
@@ -861,43 +942,26 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
         rectangle_vertices=rectangle_vertices,
         ssl_verify=ssl_verify,
         ca_bundle=ca_bundle,
-        timeout=timeout
+        timeout=timeout,
+        quiet=quiet,
     )
 
-    try:
-        import geopandas as gpd  # noqa: F401
-        def _ensure_geom(g):
-            try:
-                _ = g.crs
-                return g
-            except AttributeError:
-                if 'geometry' in g.columns:
-                    return g.set_geometry('geometry')
-                raise
-        if building_gdf is not None:
-            building_gdf = _ensure_geom(building_gdf)
-            if building_gdf.crs is None:
-                building_gdf = building_gdf.set_crs(epsg=4326)
-            elif getattr(building_gdf.crs, 'to_epsg', lambda: None)() != 4326 and building_gdf.crs != "EPSG:4326":
-                building_gdf = building_gdf.to_crs(epsg=4326)
-        if terrain_gdf is not None:
-            terrain_gdf = _ensure_geom(terrain_gdf)
-            if terrain_gdf.crs is None:
-                terrain_gdf = terrain_gdf.set_crs(epsg=4326)
-            elif getattr(terrain_gdf.crs, 'to_epsg', lambda: None)() != 4326 and terrain_gdf.crs != "EPSG:4326":
-                terrain_gdf = terrain_gdf.to_crs(epsg=4326)
-        if vegetation_gdf is not None:
-            vegetation_gdf = _ensure_geom(vegetation_gdf)
-            if vegetation_gdf.crs is None:
-                vegetation_gdf = vegetation_gdf.set_crs(epsg=4326)
-            elif getattr(vegetation_gdf.crs, 'to_epsg', lambda: None)() != 4326 and vegetation_gdf.crs != "EPSG:4326":
-                vegetation_gdf = vegetation_gdf.to_crs(epsg=4326)
-    except Exception:
-        pass
+    if building_gdf is None:
+        # The loader returns None when the tile has no buildings. Rasterization
+        # reads gdf.geometry, so treat that as an empty table (ADR 0098).
+        from .grids import _empty_building_gdf
+        building_gdf = _empty_building_gdf()
+    else:
+        building_gdf = _reproject_gdf_to_epsg4326(_ensure_gdf_geometry(building_gdf))
+    if terrain_gdf is not None:
+        terrain_gdf = _reproject_gdf_to_epsg4326(_ensure_gdf_geometry(terrain_gdf))
+    if vegetation_gdf is not None:
+        vegetation_gdf = _reproject_gdf_to_epsg4326(_ensure_gdf_geometry(vegetation_gdf))
 
     land_cover_grid = get_land_cover_grid(rectangle_vertices, meshsize, land_cover_source, output_dir, **kwargs)
 
-    _logger.info("Creating building height grid")
+    if not quiet:
+        _logger.info("Creating building height grid")
     building_complementary_source = kwargs.get("building_complementary_source")
     gdf_comp = None
     geotiff_path_comp = None
@@ -914,44 +978,55 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
             "force_refresh": kwargs.get("force_refresh", False),
         }
         if building_complementary_source == 'Microsoft Building Footprints':
-            gdf_comp = get_mbfp_gdf(kwargs.get("output_dir", "output"), rectangle_vertices, **_cache_kwargs)
+            # output_dir was popped above; use the resolved directory (ADR 0079).
+            gdf_comp = get_mbfp_gdf(output_dir, rectangle_vertices, quiet=quiet, **_cache_kwargs)
         elif building_complementary_source == 'OpenStreetMap':
-            gdf_comp = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
+            gdf_comp = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, quiet=quiet, **_cache_kwargs)
         elif building_complementary_source == 'EUBUCCO v0.1':
-            gdf_comp = load_gdf_from_eubucco(rectangle_vertices, kwargs.get("output_dir", "output"), **_cache_kwargs)
+            gdf_comp = load_gdf_from_eubucco(rectangle_vertices, output_dir, quiet=quiet, **_cache_kwargs)
         elif building_complementary_source == 'Overture':
-            gdf_comp = load_gdf_from_overture(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
+            gdf_comp = load_gdf_from_overture(rectangle_vertices, floor_height=floor_height, quiet=quiet, **_cache_kwargs)
         elif building_complementary_source in ("GBA", "Global Building Atlas"):
             clip_gba = kwargs.get("gba_clip", False)
             gba_download_dir = kwargs.get("gba_download_dir")
-            gdf_comp = load_gdf_from_gba(rectangle_vertices, download_dir=gba_download_dir, clip_to_rectangle=clip_gba, **_cache_kwargs)
+            gdf_comp = load_gdf_from_gba(rectangle_vertices, download_dir=gba_download_dir, clip_to_rectangle=clip_gba, quiet=quiet, **_cache_kwargs)
         elif building_complementary_source == 'GSI 3D Basic Map':
             from .grids import _load_gsi3d_buildings
             gdf_comp = _load_gsi3d_buildings(rectangle_vertices, kwargs)
         elif building_complementary_source == 'Local file':
             comp_path = kwargs.get("building_complementary_path")
-            if comp_path is not None:
-                _, extension = os.path.splitext(comp_path)
-                if extension == ".gpkg":
-                    gdf_comp = get_gdf_from_gpkg(comp_path, rectangle_vertices)
-        if gdf_comp is not None:
-            try:
-                if gdf_comp.crs is None:
-                    gdf_comp = gdf_comp.set_crs(epsg=4326)
-                elif getattr(gdf_comp.crs, 'to_epsg', lambda: None)() != 4326 and gdf_comp.crs != "EPSG:4326":
-                    gdf_comp = gdf_comp.to_crs(epsg=4326)
-            except Exception:
-                pass
+            if not comp_path:
+                raise ValueError(
+                    "building_complementary_source 'Local file' needs "
+                    "building_complementary_path."
+                )
+            _, extension = os.path.splitext(comp_path)
+            if extension != ".gpkg":
+                raise ValueError(
+                    f"Unsupported complementary building file format {extension!r}. Use .gpkg."
+                )
+            gdf_comp = get_gdf_from_gpkg(comp_path, rectangle_vertices, quiet=quiet)
         elif building_complementary_source == "Open Building 2.5D Temporal":
             roi = get_roi(rectangle_vertices)
-            os.makedirs(kwargs.get("output_dir", "output"), exist_ok=True)
-            geotiff_path_comp = os.path.join(kwargs.get("output_dir", "output"), "building_height.tif")
+            os.makedirs(output_dir, exist_ok=True)
+            geotiff_path_comp = os.path.join(output_dir, "building_height.tif")
             save_geotiff_open_buildings_temporal(roi, geotiff_path_comp)
         elif building_complementary_source in ["England 1m DSM - DTM", "Netherlands 0.5m DSM - DTM"]:
             roi = get_roi(rectangle_vertices)
-            os.makedirs(kwargs.get("output_dir", "output"), exist_ok=True)
-            geotiff_path_comp = os.path.join(kwargs.get("output_dir", "output"), "building_height.tif")
+            os.makedirs(output_dir, exist_ok=True)
+            geotiff_path_comp = os.path.join(output_dir, "building_height.tif")
             save_geotiff_dsm_minus_dtm(roi, geotiff_path_comp, meshsize, building_complementary_source)
+        else:
+            raise ValueError(
+                f"Unknown building_complementary_source: {building_complementary_source!r}. "
+                "Valid sources are: 'Microsoft Building Footprints', 'OpenStreetMap', "
+                "'EUBUCCO v0.1', 'Overture', 'GBA', 'Global Building Atlas', "
+                "'GSI 3D Basic Map', 'Local file', "
+                "'Open Building 2.5D Temporal', 'England 1m DSM - DTM', "
+                "'Netherlands 0.5m DSM - DTM'."
+            )
+        if gdf_comp is not None:
+            gdf_comp = _reproject_gdf_to_epsg4326(gdf_comp)
 
     _allowed_building_kwargs = {
         "overlapping_footprint",
@@ -959,6 +1034,7 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
         "geotiff_path_comp",
         "complement_building_footprints",
         "complement_height",
+        "quiet",
     }
     _building_kwargs = {k: v for k, v in kwargs.items() if k in _allowed_building_kwargs}
     if gdf_comp is not None:
@@ -1031,7 +1107,8 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
 
     remove_perimeter_object = kwargs.get("remove_perimeter_object")
     if (remove_perimeter_object is not None) and (remove_perimeter_object > 0):
-        _logger.info("apply perimeter removal")
+        if not quiet:
+            _logger.info("apply perimeter removal")
         w_peri = int(remove_perimeter_object * building_height_grid.shape[0] + 0.5)
         h_peri = int(remove_perimeter_object * building_height_grid.shape[1] + 0.5)
 
@@ -1088,11 +1165,33 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
     dem_grid, water_dem_extras = _flatten_citygml_water_dem(
         dem_grid, land_cover_grid, land_cover_source, kwargs)
 
+    # Match VoxCityPipeline: default True zeros canopy on building cells so
+    # roof-as-tree artefacts do not float above low buildings (ADR 0050).
+    # Applied after perimeter removal so the building mask is final.
+    if kwargs.get("mask_canopy_under_buildings", True):
+        from .pipeline import mask_canopy_under_buildings
+        canopy_height_grid, canopy_bottom_height_grid = mask_canopy_under_buildings(
+            canopy_height_grid, canopy_bottom_height_grid, building_height_grid)
+
+    # Same mapvis option as get_voxcity: draw the final grids on a basemap
+    # before voxelization. Default remains False (ADR 0055).
+    if kwargs.get("mapvis", False):
+        from .pipeline import visualize_generation_grids_on_map
+        visualize_generation_grids_on_map(
+            land_cover_grid, building_height_grid, canopy_height_grid, dem_grid,
+            rectangle_vertices, meshsize, land_cover_source,
+        )
+
     from .voxelizer import Voxelizer
+    # Same voxelizer options as VoxCityPipeline.run: CityGML used to ignore
+    # voxel_dtype / max_voxel_ram_mb even though both are known generator kwargs
+    # (ADR 0049).
     voxelizer = Voxelizer(
         voxel_size=meshsize,
         land_cover_source=land_cover_source,
         trunk_height_ratio=kwargs.get("trunk_height_ratio"),
+        voxel_dtype=kwargs.get("voxel_dtype", np.int8),
+        max_voxel_ram_mb=kwargs.get("max_voxel_ram_mb"),
     )
     voxcity_grid = voxelizer.generate_combined(
         building_height_grid_ori=building_height_grid,
@@ -1102,6 +1201,8 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
         dem_grid_ori=dem_grid,
         tree_grid_ori=canopy_height_grid,
         canopy_bottom_height_grid_ori=locals().get("canopy_bottom_height_grid"),
+        print_class_info=kwargs.get("print_class_info", True),
+        quiet=quiet,
     )
 
     from .pipeline import VoxCityPipeline as _Pipeline
@@ -1122,6 +1223,51 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
             **water_dem_extras,
         },
     )
+    # Pipeline stores OSM and GeoDataFrame trees on extras. CityGML copies
+    # the table get_canopy_height_grid just used, so the tree editor does
+    # not open empty (ADR 0066, ADR 0067). Static CityGML canopy does not
+    # call that function, so a leftover table from an earlier run is ignored
+    # unless this generation actually built canopy from trees.
+    from .grids import get_last_canopy_tree_gdf
+    _citygml_tree_gdf = get_last_canopy_tree_gdf()
+    if _citygml_tree_gdf is not None and canopy_height_source != "Static":
+        city.extras["tree_gdf"] = _citygml_tree_gdf
+    # Static CityGML canopy is built from vegetation_gdf, which the tree
+    # editor cannot read. Store a converted table so the editor is not empty
+    # (ADR 0078). Complementary OSM/GeoDataFrame trees stay in extras too.
+    _veg_ratio = kwargs.get("trunk_height_ratio")
+    if _veg_ratio is None:
+        _veg_ratio = 11.76 / 19.98
+    _veg_trees = _citygml_vegetation_as_tree_gdf(vegetation_gdf, _veg_ratio)
+    if _veg_trees is not None:
+        existing = city.extras.get("tree_gdf")
+        if existing is None:
+            city.extras["tree_gdf"] = _veg_trees
+        else:
+            import pandas as pd
+            city.extras["tree_gdf"] = pd.concat(
+                [_veg_trees, existing], ignore_index=True)
+
+    # Optional shape normalization (pad/crop) to a target (x, y, z), same as get_voxcity.
+    city = _apply_target_voxel_shape(city, kwargs)
+
+    # Same extras as get_voxcity, written before the default HDF5 save so a
+    # reload still has building_complement_height (ADR 0054). CityGML buildings
+    # come from the file, not a named download source.
+    city.extras['selected_sources'] = {
+        'building_source': 'CityGML',
+        'building_complementary_source': building_complementary_source or 'None',
+        'land_cover_source': land_cover_source,
+        'canopy_height_source': canopy_height_source,
+        'dem_source': dem_source,
+        'building_complement_height': kwargs.get('building_complement_height'),
+    }
+    # Pipeline extras also store these at the top level. NetCDFExporter reads
+    # extras['building_source'] and extras['dem_source'] directly, so a CityGML
+    # model used to export those attributes as empty strings (ADR 0057).
+    city.extras['building_source'] = 'CityGML'
+    city.extras['canopy_height_source'] = canopy_height_source
+    city.extras['dem_source'] = dem_source
 
     # Backwards compatible save flag: prefer correct key, fallback to legacy misspelling
     _save_flag = kwargs.get("save_voxcity_data", kwargs.get("save_voxctiy_data", True))
@@ -1131,7 +1277,7 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
             or kwargs.get("save_data_path")
             or f"{output_dir}/voxcity.h5"
         )
-        save_voxcity(save_path, city)
+        save_voxcity(save_path, city, quiet=quiet)
 
     return city
 

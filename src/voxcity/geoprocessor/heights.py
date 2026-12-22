@@ -16,12 +16,32 @@ from ..utils.logging import get_logger
 _logger = get_logger(__name__)
 
 
-def extract_building_heights_from_gdf(gdf_0: gpd.GeoDataFrame, gdf_1: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+def _require_building_geometry(gdf):
+    """Return *gdf* with an active geometry column, or raise ValueError.
+
+    Building rasterization already rejects a table without geometry.
+    Complementary height extraction used to fail later with a GeoPandas
+    AttributeError (ADR 0115).
+    """
+    if gdf is None:
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+    try:
+        _ = gdf.geometry
+        return gdf
+    except AttributeError:
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns and hasattr(gdf, "set_geometry"):
+            return gdf.set_geometry("geometry")
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+
+
+def extract_building_heights_from_gdf(gdf_0: gpd.GeoDataFrame, gdf_1: gpd.GeoDataFrame, quiet=False) -> gpd.GeoDataFrame:
     """
     Extract building heights from one GeoDataFrame and apply them to another based on spatial overlap.
+
+    quiet: if True, skip the complementary-height assignment logs. Defaults to False.
     """
-    gdf_primary = gdf_0.copy()
-    gdf_ref = gdf_1.copy()
+    gdf_primary = _require_building_geometry(gdf_0).copy()
+    gdf_ref = _require_building_geometry(gdf_1).copy()
 
     if 'height' not in gdf_primary.columns:
         gdf_primary['height'] = 0.0
@@ -86,20 +106,22 @@ def extract_building_heights_from_gdf(gdf_0: gpd.GeoDataFrame, gdf_1: gpd.GeoDat
                 count_2 += 1
                 gdf_primary.at[idx_primary, 'height'] = np.nan
 
-    if count_0 > 0:
+    if count_0 > 0 and not quiet:
         _logger.info("For %d of these building footprints without height, values from the complementary source were assigned.", count_1)
         _logger.info("For %d of these building footprints without height, no data exist in complementary data.", count_2)
 
     return gdf_primary
 
 
-def complement_building_heights_from_gdf(gdf_0, gdf_1, primary_id='id', ref_id='id'):
+def complement_building_heights_from_gdf(gdf_0, gdf_1, primary_id='id', ref_id='id', quiet=False):
     """
     Vectorized approach with GeoPandas to compute weighted heights and add non-intersecting buildings.
     Returns a single combined GeoDataFrame.
+
+    quiet: if True, skip the complementary-height assignment logs. Defaults to False.
     """
-    gdf_primary = gdf_0.copy()
-    gdf_ref = gdf_1.copy()
+    gdf_primary = _require_building_geometry(gdf_0).copy()
+    gdf_ref = _require_building_geometry(gdf_1).copy()
 
     if 'height' not in gdf_primary.columns:
         gdf_primary['height'] = 0.0
@@ -155,7 +177,7 @@ def complement_building_heights_from_gdf(gdf_0, gdf_1, primary_id='id', ref_id='
     count_7 = len(final_gdf[final_height_mask])
     count_8 = len(final_gdf)
 
-    if count_0 > 0:
+    if count_0 > 0 and not quiet:
         _logger.info("%d of the total %d building footprints from base data source did not have height data.", count_0, count_total)
         _logger.info("For %d of these building footprints without height, values from complementary data were assigned.", count_1)
         _logger.info("For the rest %d, no data exists in complementary data.", count_2)
@@ -166,11 +188,18 @@ def complement_building_heights_from_gdf(gdf_0, gdf_1, primary_id='id', ref_id='
     return final_gdf
 
 
-def extract_building_heights_from_geotiff(geotiff_path, gdf):
+def extract_building_heights_from_geotiff(geotiff_path, gdf, quiet=False):
     """
     Extract building heights from a GeoTIFF raster for building footprints in a GeoDataFrame.
+
+    quiet: if True, skip the complementary-height assignment logs. Defaults to False.
     """
-    gdf = gdf.copy()
+    gdf = _require_building_geometry(gdf).copy()
+    # Gzipped GeoJSON loading already raises ValueError when a required
+    # path is missing. This extractor used to fail later with TypeError
+    # (ADR 0137).
+    if geotiff_path is None:
+        raise ValueError("GeoTIFF path must be a path.")
 
     count_0 = 0
     count_1 = 0
@@ -179,17 +208,32 @@ def extract_building_heights_from_geotiff(geotiff_path, gdf):
     with rasterio.open(geotiff_path) as src:
         transformer = Transformer.from_crs(CRS.from_epsg(4326), src.crs, always_xy=True)
 
-        mask_condition = (gdf.geometry.geom_type == 'Polygon') & ((gdf.get('height', 0) <= 0) | gdf.get('height').isna())
+        # Complementary rasters fill missing heights. MultiPolygon footprints
+        # used to be skipped here, so those buildings kept height 0 even when
+        # the raster covered them (ADR 0101).
+        footprint = gdf.geometry.geom_type.isin(['Polygon', 'MultiPolygon'])
+        mask_condition = footprint & ((gdf.get('height', 0) <= 0) | gdf.get('height').isna())
         buildings_to_process = gdf[mask_condition]
         count_0 = len(buildings_to_process)
 
         for idx, row in buildings_to_process.iterrows():
-            coords = list(row.geometry.exterior.coords)
-            transformed_coords = [transformer.transform(lon, lat) for lon, lat in coords]
-            polygon = shape({"type": "Polygon", "coordinates": [transformed_coords]})
+            geom = row.geometry
+            if geom.geom_type == 'Polygon':
+                coords = list(geom.exterior.coords)
+                transformed_coords = [transformer.transform(lon, lat) for lon, lat in coords]
+                mask_geom = shape({"type": "Polygon", "coordinates": [transformed_coords]})
+            else:
+                parts = []
+                for part in geom.geoms:
+                    coords = list(part.exterior.coords)
+                    transformed_coords = [
+                        transformer.transform(lon, lat) for lon, lat in coords
+                    ]
+                    parts.append([transformed_coords])
+                mask_geom = shape({"type": "MultiPolygon", "coordinates": parts})
 
             try:
-                masked_data, _ = rasterio.mask.mask(src, [polygon], crop=True, all_touched=True)
+                masked_data, _ = rasterio.mask.mask(src, [mask_geom], crop=True, all_touched=True)
                 heights = masked_data[0][masked_data[0] != src.nodata]
                 if len(heights) > 0:
                     count_1 += 1
@@ -201,7 +245,7 @@ def extract_building_heights_from_geotiff(geotiff_path, gdf):
                 _logger.warning("Error processing building at index %s: %s", idx, e)
                 gdf.at[idx, 'height'] = None
 
-    if count_0 > 0:
+    if count_0 > 0 and not quiet:
         _logger.info("%d of the total %d building footprint from OSM did not have height data.", count_0, len(gdf))
         _logger.info("For %d of these building footprints without height, values from complementary data were assigned.", count_1)
         _logger.info("For %d of these building footprints without height, no data exist in complementary data.", count_2)

@@ -48,3 +48,99 @@
 | [0041](0041-clamp-negative-irradiance-inputs.md) | 太阳辐射 API 的负 DNI/DHI 输入截断为 0 并警告 | 已采纳 | V42 |
 | [0042](0042-taichi-reset-invalidates-caches.md) | Taichi 运行时重置时统一作废各模块的字段缓存 | 已采纳 | V42 |
 | [0043](0043-solar-unknown-kwargs-warning.md) | 太阳辐射入口函数对未知关键字参数发出警告 | 已采纳 | V43 |
+| [0044](0044-envimet-model-description-and-unknown-kwargs.md) | ENVI-met 导出兑现 model_description，并对未知关键字参数发出警告 | 已采纳 | V44 |
+| [0045](0045-exporter-unknown-kwargs-warning.md) | 其余导出器对未知关键字参数发出警告 | 已采纳 | V45 |
+| [0046](0046-exporter-adapters-propagate-failures.md) | MagicaVoxel / OBJ 适配器不再吞掉导出失败 | 已采纳 | V46 |
+| [0047](0047-voxel-ram-limit-raises.md) | max_voxel_ram_mb 超限时真正抛出 MemoryError | 已采纳 | V47 |
+| [0048](0048-citygml-crs-conversion-raises.md) | CityGML 路径的 CRS 转换失败不再被吞掉 | 已采纳 | V48 |
+| [0049](0049-citygml-honours-voxelizer-kwargs.md) | CityGML 路径兑现 voxel_dtype 与 max_voxel_ram_mb | 已采纳 | V49 |
+| [0050](0050-citygml-canopy-mask-and-target-shape.md) | CityGML 路径兑现树冠建筑掩膜与 target_voxel_shape | 已采纳 | V50 |
+| [0051](0051-cityles-under-tree-code-raises.md) | CityLES 的 under_tree_cityles_code 非法时不再静默回退 | 已采纳 | V51 |
+| [0052](0052-save-selected-sources-before-hdf5.md) | get_voxcity 在保存 HDF5 之前写入 selected_sources | 已采纳 | V52 |
+| [0053](0053-target-voxel-shape-raises.md) | target_voxel_shape 规范化失败时不再吞掉异常 | 已采纳 | V53 |
+| [0054](0054-citygml-save-selected-sources.md) | CityGML 在保存 HDF5 之前写入 selected_sources | 已采纳 | V54 |
+| [0055](0055-mapvis-draws-grids-on-map.md) | mapvis 重新把生成网格画到底图上 | 已采纳 | V55 |
+| [0056](0056-unknown-land-cover-source-raises.md) | 未知地表覆盖来源不再让 CityLES 把整图写成代码 4 | 已采纳 | V56 |
+| [0057](0057-citygml-source-extras.md) | CityGML extras 补上与 pipeline 相同的来源字段 | 已采纳 | V57 |
+| [0058](0058-class-priority-unknown-source-raises.md) | get_class_priority 对未支持来源不再返回 None | 已采纳 | V58 |
+| [0059](0059-cli-generate-no-plots-quiet.md) | CLI generate 不再画网格图，`-q` 真正安静 | 已采纳 | V59 |
+| [0060](0060-generator-quiet-print-class-info.md) | 生成入口兑现 quiet 与 print_class_info | 已采纳 | V60 |
+| [0061](0061-unknown-building-source-raises.md) | 未知建筑来源改为抛出 ValueError | 已采纳 | V61 |
+| [0062](0062-unknown-canopy-dem-source-raises.md) | 未知树冠与 DEM 来源改为抛出 ValueError | 已采纳 | V62 |
+| [0063](0063-generator-quiet-save-print.md) | 生成入口的 quiet 同时关掉默认保存提示 | 已采纳 | V63 |
+| [0064](0064-reverse-geocoder-verbose-false.md) | 国家查询关闭 reverse_geocoder 的加载打印 | 已采纳 | V64 |
+| [0065](0065-osm-canopy-grid-and-citygml.md) | OpenStreetMap 树冠在网格函数和 CityGML 路径真正下载树木 | 已采纳 | V65 |
+| [0066](0066-citygml-osm-tree-gdf-extras.md) | CityGML 的 OpenStreetMap 树冠把树木表写入 extras | 已采纳 | V66 |
+| [0067](0067-geodataframe-canopy-tree-gdf-extras.md) | GeoDataFrame 树冠把树木表写入 extras | 已采纳 | V67 |
+| [0068](0068-unknown-land-cover-source-raises.md) | 未知地表覆盖来源在回退 OSM 之前抛出 ValueError | 已采纳 | V68 |
+| [0069](0069-complementary-raster-valueerror-propagates.md) | 互补建筑栅格的 ValueError 不再被吞掉 | 已采纳 | V69 |
+| [0070](0070-osm-downloader-quiet.md) | OpenStreetMap 下载器兑现 quiet | 已采纳 | V70 |
+| [0071](0071-citygml-loader-quiet.md) | CityGML 加载器兑现 quiet | 已采纳 | V71 |
+| [0072](0072-empty-osm-land-cover-class-column.md) | 空的 OpenStreetMap 土地覆盖保留 class 列 | 已采纳 | V72 |
+| [0073](0073-mbfp-oemj-quiet.md) | Microsoft 建筑轮廓和 OpenEarthMapJapan 下载兑现 quiet | 已采纳 | V73 |
+| [0074](0074-empty-mbfp-height-column.md) | 空的 Microsoft 建筑轮廓保留 height 列 | 已采纳 | V74 |
+| [0075](0075-empty-osm-buildings-geometry.md) | 空的 OpenStreetMap 建筑下载保留几何列 | 已采纳 | V75 |
+| [0076](0076-overture-quiet.md) | Overture 建筑合并诊断兑现 quiet | 已采纳 | V76 |
+| [0077](0077-missing-building-coverage.md) | 建筑数据源无覆盖时返回空建筑网格 | 已采纳 | V77 |
+| [0078](0078-citygml-vegetation-tree-gdf.md) | CityGML 植被写入树木编辑器 extras | 已采纳 | V78 |
+| [0079](0079-citygml-complementary-output-dir.md) | CityGML 互补建筑下载使用调用方的 output_dir | 已采纳 | V79 |
+| [0080](0080-eubucco-quiet-logging.md) | EUBUCCO 下载兑现 quiet，导入时不再改全局 logging | 已采纳 | V80 |
+| [0081](0081-gee-landcover-quiet.md) | Earth Engine 土地覆盖导出兑现 quiet | 已采纳 | V81 |
+| [0082](0082-gsi-dem-quiet.md) | GSI DEM 下载兑现 quiet | 已采纳 | V82 |
+| [0083](0083-building-raster-quiet.md) | 建筑栅格化的缺高度统计兑现 quiet | 已采纳 | V83 |
+| [0084](0084-ocean-detection-quiet.md) | 海洋检测进度日志兑现 quiet | 已采纳 | V84 |
+| [0085](0085-gpkg-quiet.md) | GeoPackage 打开日志兑现 quiet | 已采纳 | V85 |
+| [0086](0086-complement-height-quiet.md) | 互补建筑高度赋值日志兑现 quiet | 已采纳 | V86 |
+| [0087](0087-gsi3d-quiet.md) | GSI 3D Basic Map 建筑计数日志兑现 quiet | 已采纳 | V87 |
+| [0088](0088-download-file-quiet.md) | 文件下载成功和重试日志兑现 quiet | 已采纳 | V88 |
+| [0089](0089-download-cache-quiet.md) | 下载缓存进度日志兑现 quiet | 已采纳 | V89 |
+| [0090](0090-overpass-quiet.md) | Overpass 重试和失败尝试日志兑现 quiet | 已采纳 | V90 |
+| [0091](0091-aws-opendata-quiet.md) | AWS Open Data 无瓦片进度日志兑现 quiet | 已采纳 | V91 |
+| [0092](0092-missing-building-height-column.md) | 缺少 height 列的建筑轮廓按缺失高度处理 | 已采纳 | V92 |
+| [0093](0093-empty-tree-gdf-canopy-shape.md) | 空树木表返回与模型同形状的零冠层 | 已采纳 | V93 |
+| [0094](0094-auto-select-country-quiet.md) | 自动选源的国家检测日志兑现 quiet | 已采纳 | V94 |
+| [0095](0095-parallel-canopy-repair-quiet.md) | 并行冠层修复进度日志兑现 quiet | 已采纳 | V95 |
+| [0096](0096-update-empty-tree-gdf-clears-canopy.md) | 用空树木表替换时清空冠层 | 已采纳 | V96 |
+| [0097](0097-empty-terrain-gdf-flat-dem.md) | 缺失地形返回与模型同形状的平坦 DEM | 已采纳 | V97 |
+| [0098](0098-citygml-missing-buildings-empty-grid.md) | CityGML 无建筑时返回空建筑网格 | 已采纳 | V98 |
+| [0099](0099-gpkg-preserve-building-id.md) | GeoPackage 已有建筑 id 时予以保留 | 已采纳 | V99 |
+| [0100](0100-multipolygon-landmark-lookup.md) | 多部件建筑轮廓可以选为地标 | 已采纳 | V100 |
+| [0101](0101-multipolygon-geotiff-complement-height.md) | 互补栅格为多部件建筑补高度 | 已采纳 | V101 |
+| [0102](0102-multipolygon-building-editor-removal.md) | 建筑编辑器框选删除包含多部件轮廓 | 已采纳 | V102 |
+| [0103](0103-multipolygon-building-polygon-display.md) | 多边形绘制地图显示多部件建筑轮廓 | 已采纳 | V103 |
+| [0104](0104-landcover-gdf-missing-class.md) | 土地覆盖表缺少 class 列时给出明确错误 | 已采纳 | V104 |
+| [0105](0105-building-gdf-missing-geometry.md) | 建筑表缺少几何列时给出明确错误 | 已采纳 | V105 |
+| [0106](0106-landcover-gdf-missing-geometry.md) | 土地覆盖表缺少几何列时给出明确错误 | 已采纳 | V106 |
+| [0107](0107-veg-dem-gdf-missing-geometry.md) | 植被和地形表缺少几何列时给出明确错误 | 已采纳 | V107 |
+| [0108](0108-update-gdf-missing-geometry.md) | 更新模型时缺少几何列给出明确错误 | 已采纳 | V108 |
+| [0109](0109-citygml-gdf-missing-geometry.md) | CityGML 表缺少几何列时给出明确错误 | 已采纳 | V109 |
+| [0110](0110-landmark-gdf-missing-geometry.md) | 地标查询缺少几何列时给出明确错误 | 已采纳 | V110 |
+| [0111](0111-building-map-gdf-missing-geometry.md) | 建筑地图和编辑器缺少几何列时给出明确错误 | 已采纳 | V111 |
+| [0112](0112-create-tree-editor-kwargs.md) | 树木编辑器便捷入口按关键字打开编辑器 | 已采纳 | V112 |
+| [0113](0113-tree-editor-gdf-missing-geometry.md) | 树木编辑器缺少几何列时给出明确错误 | 已采纳 | V113 |
+| [0114](0114-landcover-editor-gdf-missing-geometry.md) | 土地覆盖编辑器和建筑 GeoJSON 缺少几何列时给出明确错误 | 已采纳 | V114 |
+| [0115](0115-complement-height-gdf-missing-geometry.md) | 互补高度提取缺少几何列时给出明确错误 | 已采纳 | V115 |
+| [0116](0116-overlap-gdf-missing-geometry.md) | 建筑重叠合并缺少几何列时给出明确错误 | 已采纳 | V116 |
+| [0117](0117-visualizer-gdf-missing-geometry.md) | 底图可视化缺少几何列时给出明确错误 | 已采纳 | V117 |
+| [0118](0118-conversion-gdf-missing-geometry.md) | 建筑 GeoJSON 转换缺少几何列时给出明确错误 | 已采纳 | V118 |
+| [0119](0119-network-gdf-missing-geometry.md) | 路网取值缺少几何列时给出明确错误 | 已采纳 | V119 |
+| [0120](0120-landmark-gdf-missing-id.md) | 地标查询在缺少 id 列时使用行号 | 已采纳 | V120 |
+| [0121](0121-conversion-gdf-missing-height.md) | 建筑 GeoJSON 转换缺少 height 列时给出明确错误 | 已采纳 | V121 |
+| [0122](0122-fetch-elevations-missing-geometry.md) | 高程空间连接缺少几何列时给出明确错误 | 已采纳 | V122 |
+| [0123](0123-network-gdf-missing-value.md) | 路网取值缺少 value 列时给出明确错误 | 已采纳 | V123 |
+| [0124](0124-fetch-elevations-missing-value.md) | 高程空间连接缺少高程列时给出明确错误 | 已采纳 | V124 |
+| [0125](0125-visualizer-gdf-missing-value.md) | 底图可视化缺少取值列时给出明确错误 | 已采纳 | V125 |
+| [0126](0126-merge-gdf-missing-geometry.md) | 建筑表合并缺少几何列时给出明确错误 | 已采纳 | V126 |
+| [0127](0127-conversion-gdf-missing-geometry.md) | 通用 GeoJSON 转换缺少几何列时给出明确错误 | 已采纳 | V127 |
+| [0128](0128-land-cover-polygons-missing-fields.md) | 土地覆盖 GeoJSON 缺少几何或 class 时给出明确错误 | 已采纳 | V128 |
+| [0129](0129-filter-buildings-missing-geometry.md) | 建筑 GeoJSON 过滤缺少几何时给出明确错误 | 已采纳 | V129 |
+| [0130](0130-geojson-to-gdf-none-input.md) | GeoJSON 转表缺少要素列表时给出明确错误 | 已采纳 | V130 |
+| [0131](0131-drawn-polygon-missing-vertices.md) | 绘制多边形选建筑缺少 vertices 时给出明确错误 | 已采纳 | V131 |
+| [0132](0132-landmark-none-point.md) | 地标点查询缺少坐标对时给出明确错误 | 已采纳 | V132 |
+| [0133](0133-gz-loader-none-paths.md) | 压缩 GeoJSON 加载缺少路径列表时给出明确错误 | 已采纳 | V133 |
+| [0134](0134-filter-buildings-none-box.md) | 建筑 GeoJSON 过滤缺少包围盒时给出明确错误 | 已采纳 | V134 |
+| [0135](0135-polygon-vertices-missing-fields.md) | 绘制多边形取顶点缺少字段时给出明确错误 | 已采纳 | V135 |
+| [0136](0136-merge-none-id-columns.md) | 建筑表合并缺少 ID 列列表时给出明确错误 | 已采纳 | V136 |
+| [0137](0137-geotiff-none-path.md) | 互补 GeoTIFF 高度提取缺少路径时给出明确错误 | 已采纳 | V137 |
+| [0138](0138-gpkg-none-path.md) | GeoPackage 加载缺少路径时给出明确错误 | 已采纳 | V138 |
+| [0139](0139-conversion-none-rectangle.md) | 建筑 GeoJSON 转换缺少矩形顶点时给出明确错误 | 已采纳 | V139 |

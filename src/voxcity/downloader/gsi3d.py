@@ -204,7 +204,7 @@ def _read_sheet(path, bbox):
     return gdf[_TEXT_FIELDS + _ELV_FIELDS + ["geometry"]]
 
 
-def load_gdf_from_gsi3d(path, rectangle_vertices, height_stat="max"):
+def load_gdf_from_gsi3d(path, rectangle_vertices, height_stat="max", quiet=False):
     """Load GSI 3D Basic Map buildings inside ``rectangle_vertices``.
 
     Args:
@@ -214,6 +214,7 @@ def load_gdf_from_gsi3d(path, rectangle_vertices, height_stat="max"):
         height_stat: Roof elevation to use: ``"max"`` (default, 最大標高),
             ``"upper_quartile"``, ``"median"``, ``"lower_quartile"``, or
             ``"absolute_max"`` (極大標高, can include trees and power lines).
+        quiet: if True, skip the building-count progress log. Defaults to False.
 
     Returns:
         GeoDataFrame (EPSG:4326) with ``height`` (roof minus ground, NaN when
@@ -271,8 +272,9 @@ def load_gdf_from_gsi3d(path, rectangle_vertices, height_stat="max"):
         geometry=gdf.geometry.to_numpy(),
         crs="EPSG:4326",
     )
-    _logger.info(
-        "GSI 3D Basic Map: %d buildings from %d sheet(s); %d without height (%s - grElv)",
-        len(out), len(files), int(out["height"].isna().sum()), roof_field,
-    )
+    if not quiet:
+        _logger.info(
+            "GSI 3D Basic Map: %d buildings from %d sheet(s); %d without height (%s - grElv)",
+            len(out), len(files), int(out["height"].isna().sum()), roof_field,
+        )
     return out

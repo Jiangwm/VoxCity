@@ -25,7 +25,7 @@ from ..utils.cache import cached_download
 
 __all__ = ["get_mbfp_gdf"]
 
-def get_geojson_links(output_dir):
+def get_geojson_links(output_dir, quiet=False):
     """Download and load the dataset links CSV file containing building footprint URLs.
     
     This function downloads a master CSV file from Microsoft's server that contains
@@ -50,7 +50,7 @@ def get_geojson_links(output_dir):
     filepath = os.path.join(output_dir, "dataset-links.csv")
     
     # Download the CSV file
-    download_file(url, filepath)
+    download_file(url, filepath, quiet=quiet)
 
     # Define data types for CSV columns to ensure proper loading
     data_types = {
@@ -103,7 +103,7 @@ def find_row_for_location(df, lon, lat):
     return None
 
 @cached_download
-def get_mbfp_gdf(output_dir, rectangle_vertices):
+def get_mbfp_gdf(output_dir, rectangle_vertices, quiet=False):
     """Download and process building footprint data for a rectangular region.
     
     This function takes a list of coordinates defining a rectangular region and:
@@ -117,6 +117,8 @@ def get_mbfp_gdf(output_dir, rectangle_vertices):
         rectangle_vertices (list): List of (lon, lat) tuples defining the rectangle corners.
                                  The coordinates should define a bounding box of the
                                  area of interest.
+        quiet (bool): If True, skip the download progress print. Missing-tile
+            messages still print.
         
     Returns:
         geopandas.GeoDataFrame: GeoDataFrame containing building footprints with columns:
@@ -128,8 +130,9 @@ def get_mbfp_gdf(output_dir, rectangle_vertices):
         - Coordinates in the input vertices should be in (longitude, latitude) order
         - The function handles cases where some vertices might not have available data
     """
-    print("Downloading geojson files")
-    df_links = get_geojson_links(output_dir)
+    if not quiet:
+        print("Downloading geojson files")
+    df_links = get_geojson_links(output_dir, quiet=quiet)
 
     # Find and download files for each vertex of the rectangle
     filenames = []
@@ -143,12 +146,18 @@ def get_mbfp_gdf(output_dir, rectangle_vertices):
             filename = os.path.join(output_dir, f"{location}_{quadkey}.gz")
             if filename not in filenames:
                 filenames.append(filename)
-                download_file(row["Url"], filename)
+                download_file(row["Url"], filename, quiet=quiet)
         else:
             print("No matching row found.")
 
     # Load GeoJSON data from downloaded files and fix coordinate ordering
-    gdf = load_gdf_from_multiple_gz(filenames)    
+    gdf = load_gdf_from_multiple_gz(filenames)
+
+    # An empty download used to omit 'height', and building rasterization
+    # then crashed with KeyError (ADR 0074). Loaded features already get
+    # height 0 when the source file has none.
+    if 'height' not in gdf.columns:
+        gdf['height'] = 0
 
     # Replace id column with index numbers
     gdf['id'] = gdf.index

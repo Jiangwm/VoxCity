@@ -10,6 +10,35 @@ from ..utils.lc import get_land_cover_classes
 from ..utils.basemaps import DEFAULT_STATIC_BASEMAP, add_static_basemap
 
 
+def _require_geometry(gdf):
+    """Return *gdf* with an active geometry column, or raise ValueError.
+
+    GeoDataFrame visualizers used to fail later with a GeoPandas
+    AttributeError when the table had no geometry column (ADR 0117).
+    """
+    if gdf is None:
+        raise ValueError("GeoDataFrame must have a geometry column.")
+    try:
+        _ = gdf.geometry
+        return gdf
+    except AttributeError:
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns and hasattr(gdf, "set_geometry"):
+            return gdf.set_geometry("geometry")
+        raise ValueError("GeoDataFrame must have a geometry column.")
+
+
+def _require_value_column(gdf, value_name):
+    """Raise ValueError when *gdf* has no *value_name* column.
+
+    Network value extraction already raises ValueError when the value
+    column is missing. These visualizers used to fail later with KeyError
+    (ADR 0125).
+    """
+    if value_name not in gdf.columns:
+        raise ValueError(f"GeoDataFrame must have a '{value_name}' column.")
+    return gdf
+
+
 def visualize_landcover_grid_on_basemap(landcover_grid, rectangle_vertices, meshsize, source='Standard', alpha=0.6, figsize=(12, 8), basemap=DEFAULT_STATIC_BASEMAP, show_edge=False, edge_color='black', edge_width=0.5):
     land_cover_classes = get_land_cover_classes(source)
     gdf = grid_to_geodataframe(landcover_grid, rectangle_vertices, meshsize)
@@ -43,6 +72,8 @@ def visualize_numerical_grid_on_basemap(grid, rectangle_vertices, meshsize, valu
 def visualize_numerical_gdf_on_basemap(gdf, value_name="value", cmap='viridis', vmin=None, vmax=None,
                                        alpha=0.6, figsize=(12, 8), basemap=DEFAULT_STATIC_BASEMAP,
                                        show_edge=False, edge_color='black', edge_width=0.5, input_crs=None):
+    gdf = _require_geometry(gdf)
+    gdf = _require_value_column(gdf, value_name)
     if gdf.crs is None:
         if input_crs is not None:
             gdf = gdf.set_crs(input_crs, allow_override=True)
@@ -79,6 +110,8 @@ def visualize_point_gdf_on_basemap(point_gdf, value_name='value', **kwargs):
         'zoom': 15
     }
     settings = {**defaults, **kwargs}
+    point_gdf = _require_geometry(point_gdf)
+    point_gdf = _require_value_column(point_gdf, value_name)
     fig, ax = plt.subplots(figsize=settings['figsize'])
     point_gdf_web = point_gdf.to_crs(epsg=3857)
     point_gdf_web.plot(column=value_name, ax=ax, cmap=settings['colormap'], markersize=settings['markersize'], alpha=settings['alpha'], vmin=settings['vmin'], vmax=settings['vmax'], legend=True, legend_kwds={'label': value_name})

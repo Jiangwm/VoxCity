@@ -25,6 +25,74 @@ from .grids import (
 from .voxelizer import Voxelizer
 
 
+def visualize_generation_grids_on_map(
+    land_cover_grid,
+    building_height_grid,
+    canopy_height_grid,
+    dem_grid,
+    rectangle_vertices,
+    meshsize,
+    land_cover_source,
+):
+    """Draw the four generation grids on a basemap.
+
+    ``mapvis=True`` used to do this before voxelization. The pipeline
+    refactor kept the flag on ``PipelineConfig`` but dropped the calls, so
+    the option became a silent no-op (ADR 0055). Parameters match the
+    original generator: alpha 0.7, 12x8 figure, no cell edges. The basemap
+    name ``CartoDB light`` is still accepted and now resolves to the
+    current default static tiles.
+    """
+    from ..visualizer.grids import (
+        visualize_landcover_grid_on_basemap,
+        visualize_numerical_grid_on_basemap,
+    )
+
+    visualize_landcover_grid_on_basemap(
+        land_cover_grid,
+        rectangle_vertices,
+        meshsize,
+        source=land_cover_source,
+        alpha=0.7,
+        figsize=(12, 8),
+        basemap="CartoDB light",
+        show_edge=False,
+    )
+    visualize_numerical_grid_on_basemap(
+        building_height_grid,
+        rectangle_vertices,
+        meshsize,
+        value_name="Building Heights (m)",
+        cmap="viridis",
+        alpha=0.7,
+        figsize=(12, 8),
+        basemap="CartoDB light",
+        show_edge=False,
+    )
+    visualize_numerical_grid_on_basemap(
+        canopy_height_grid,
+        rectangle_vertices,
+        meshsize,
+        value_name="Canopy Heights (m)",
+        cmap="Greens",
+        alpha=0.7,
+        figsize=(12, 8),
+        basemap="CartoDB light",
+        show_edge=False,
+    )
+    visualize_numerical_grid_on_basemap(
+        dem_grid,
+        rectangle_vertices,
+        meshsize,
+        value_name="Terrain Elevation (m)",
+        cmap="terrain",
+        alpha=0.7,
+        figsize=(12, 8),
+        basemap="CartoDB light",
+        show_edge=False,
+    )
+
+
 def mask_canopy_under_buildings(canopy_top, canopy_bottom, building_heights):
     """Zero canopy (top and bottom) on cells that hold a building.
 
@@ -309,6 +377,14 @@ class VoxCityPipeline:
             connectivity=int(water_dem_connectivity),
         )
 
+        # Original generator drew these maps after the grids were final and
+        # before voxelization. Default remains False.
+        if kwargs.get("mapvis", getattr(cfg, "mapvis", False)):
+            visualize_generation_grids_on_map(
+                land_cover_grid, bh, canopy_top, dem,
+                cfg.rectangle_vertices, cfg.meshsize, lc_src_effective,
+            )
+
         voxelizer = Voxelizer(
             voxel_size=cfg.meshsize,
             land_cover_source=lc_src_effective,
@@ -324,6 +400,8 @@ class VoxCityPipeline:
             dem_grid_ori=dem,
             tree_grid_ori=canopy_top,
             canopy_bottom_height_grid_ori=canopy_bottom,
+            print_class_info=kwargs.get("print_class_info", True),
+            quiet=kwargs.get("quiet", False),
         )
         
         # Build extras dict
@@ -436,15 +514,17 @@ class VoxCityPipeline:
         logger = get_logger(__name__)
         
         # Print clean header for parallel mode
-        print("\n" + "="*60)
-        print("Downloading data in parallel mode (4 concurrent downloads)")
-        print("="*60)
-        print(f"  • Land Cover:  {cfg.land_cover_source}")
-        print(f"  • Building:    {cfg.building_source}")
-        print(f"  • Canopy:      {cfg.canopy_height_source}")
-        print(f"  • DEM:         {cfg.dem_source}")
-        print("-"*60)
-        print("Downloading... (this may take a moment)")
+        quiet = bool(kwargs.get("quiet", False))
+        if not quiet:
+            print("\n" + "="*60)
+            print("Downloading data in parallel mode (4 concurrent downloads)")
+            print("="*60)
+            print(f"  • Land Cover:  {cfg.land_cover_source}")
+            print(f"  • Building:    {cfg.building_source}")
+            print(f"  • Canopy:      {cfg.canopy_height_source}")
+            print(f"  • DEM:         {cfg.dem_source}")
+            print("-"*60)
+            print("Downloading... (this may take a moment)")
         
         results = {}
         
@@ -515,7 +595,8 @@ class VoxCityPipeline:
                     key, value = future.result()
                     results[key] = value
                     completed_count += 1
-                    print(f"  ✓ {key.replace('_', ' ').title()} complete ({completed_count}/4)")
+                    if not quiet:
+                        print(f"  ✓ {key.replace('_', ' ').title()} complete ({completed_count}/4)")
                 except Exception as e:
                     logger.error("Parallel download failed: %s", e)
                     httpx_logger.setLevel(original_httpx_level)  # Restore before raising
@@ -524,9 +605,10 @@ class VoxCityPipeline:
         # Restore httpx logging level
         httpx_logger.setLevel(original_httpx_level)
         
-        print("-"*60)
-        print("All downloads complete!")
-        print("="*60 + "\n")
+        if not quiet:
+            print("-"*60)
+            print("All downloads complete!")
+            print("="*60 + "\n")
         
         land_cover_grid, lc_src_effective = results['land_cover']
         bh, bmin, bid, building_gdf_out = results['building']
@@ -540,11 +622,12 @@ class VoxCityPipeline:
         # cover grid exists, recompute static canopy from it so parallel mode
         # degrades exactly like sequential mode.
         if canopy_top.shape != land_cover_grid.shape:
-            logger.info(
-                "Repairing canopy grid from land cover after parallel downloads "
-                "(canopy source %r fell back without a usable land-cover mask).",
-                cfg.canopy_height_source,
-            )
+            if not quiet:
+                logger.info(
+                    "Repairing canopy grid from land cover after parallel downloads "
+                    "(canopy source %r fell back without a usable land-cover mask).",
+                    cfg.canopy_height_source,
+                )
             canopy_top, canopy_bottom = StaticCanopyStrategy(cfg).build_grids(
                 cfg.rectangle_vertices, cfg.meshsize, land_cover_grid, cfg.output_dir,
                 **{**canopy_opts, **parallel_kwargs},
@@ -564,15 +647,17 @@ class VoxCityPipeline:
         logger = get_logger(__name__)
         
         # Print clean header for parallel mode
-        print("\n" + "="*60)
-        print("Downloading data in parallel mode (3 concurrent + 1 deferred)")
-        print("="*60)
-        print(f"  • Land Cover:  {cfg.land_cover_source}")
-        print(f"  • Building:    {cfg.building_source}")
-        print(f"  • DEM:         {cfg.dem_source}")
-        print(f"  • Canopy:      {cfg.canopy_height_source} (deferred)")
-        print("-"*60)
-        print("Downloading... (this may take a moment)")
+        quiet = bool(kwargs.get("quiet", False))
+        if not quiet:
+            print("\n" + "="*60)
+            print("Downloading data in parallel mode (3 concurrent + 1 deferred)")
+            print("="*60)
+            print(f"  • Land Cover:  {cfg.land_cover_source}")
+            print(f"  • Building:    {cfg.building_source}")
+            print(f"  • DEM:         {cfg.dem_source}")
+            print(f"  • Canopy:      {cfg.canopy_height_source} (deferred)")
+            print("-"*60)
+            print("Downloading... (this may take a moment)")
         
         results = {}
         
@@ -627,7 +712,8 @@ class VoxCityPipeline:
                     key, value = future.result()
                     results[key] = value
                     completed_count += 1
-                    print(f"  ✓ {key.replace('_', ' ').title()} complete ({completed_count}/3)")
+                    if not quiet:
+                        print(f"  ✓ {key.replace('_', ' ').title()} complete ({completed_count}/3)")
                 except Exception as e:
                     logger.error("Parallel download failed: %s", e)
                     httpx_logger.setLevel(original_httpx_level)
@@ -636,8 +722,9 @@ class VoxCityPipeline:
         # Restore httpx logging level
         httpx_logger.setLevel(original_httpx_level)
         
-        print("-"*60)
-        print("Parallel downloads complete! Processing canopy...")
+        if not quiet:
+            print("-"*60)
+            print("Parallel downloads complete! Processing canopy...")
         
         land_cover_grid, lc_src_effective = results['land_cover']
         bh, bmin, bid, building_gdf_out = results['building']
@@ -715,7 +802,7 @@ class SourceCanopyStrategy(CanopySourceStrategy):
 
     def build_grids(self, rectangle_vertices, meshsize: float, land_cover_grid: np.ndarray, output_dir: str, **kwargs):
         # Provide land_cover_like for graceful fallback sizing without EE
-        return get_canopy_height_grid(
+        grids = get_canopy_height_grid(
             rectangle_vertices,
             meshsize,
             self.source,
@@ -723,6 +810,11 @@ class SourceCanopyStrategy(CanopySourceStrategy):
             land_cover_like=land_cover_grid,
             **kwargs,
         )
+        # GeoDataFrame canopy used to leave extras without tree_gdf, so the
+        # tree editor opened an empty table (ADR 0067).
+        from .grids import get_last_canopy_tree_gdf
+        self.tree_gdf = get_last_canopy_tree_gdf()
+        return grids
 
 
 class OSMCanopyStrategy(CanopySourceStrategy):
@@ -743,15 +835,19 @@ class OSMCanopyStrategy(CanopySourceStrategy):
         default_crown_ratio = kwargs.get('default_crown_ratio', 0.6)
         
         # Download tree data from OpenStreetMap
-        print("Downloading tree data from OpenStreetMap...")
+        quiet = bool(kwargs.get("quiet", False))
+        if not quiet:
+            print("Downloading tree data from OpenStreetMap...")
         self.tree_gdf = load_tree_gdf_from_osm(
             rectangle_vertices,
             default_top_height=default_top_height,
             default_trunk_height=default_trunk_height,
             default_crown_diameter=default_crown_diameter,
             default_crown_ratio=default_crown_ratio,
+            quiet=quiet,
         )
-        print(f"  Downloaded {len(self.tree_gdf)} trees from OSM")
+        if not quiet:
+            print(f"  Downloaded {len(self.tree_gdf)} trees from OSM")
         
         # Create canopy height grids from tree_gdf
         if len(self.tree_gdf) == 0:
@@ -765,7 +861,8 @@ class OSMCanopyStrategy(CanopySourceStrategy):
         canopy_top, canopy_bottom = create_canopy_grids_from_tree_gdf(
             self.tree_gdf, meshsize, rectangle_vertices
         )
-        print(f"  Created canopy grids: {canopy_top.shape}")
+        if not quiet:
+            print(f"  Created canopy grids: {canopy_top.shape}")
         
         # Visualize canopy height grid (consistent with other sources)
         grid_vis = kwargs.get("gridvis", True)
@@ -814,6 +911,10 @@ class SourceDemStrategy(DemSourceStrategy):
             return create_dem_grid_from_gdf_polygon(terrain_gdf, meshsize, rectangle_vertices)
         try:
             return get_dem_grid(rectangle_vertices, meshsize, self.source, output_dir, **kwargs)
+        except ValueError:
+            # Unknown source names and missing Local file paths are caller
+            # errors. Download failures still fall back to a flat DEM.
+            raise
         except Exception as e:
             # Fallback to flat DEM if source fails or unsupported
             logger = get_logger(__name__)

@@ -20,6 +20,36 @@ from joblib import Parallel, delayed
 from .raster import grid_to_geodataframe
 from ..utils.basemaps import DEFAULT_STATIC_BASEMAP, clamp_zoom, resolve_static_basemap
 
+
+def _require_geometry(gdf):
+    """Return *gdf* with an active geometry column, or raise ValueError.
+
+    Network value extraction used to fail later with a GeoPandas
+    AttributeError when the polygon table had no geometry column (ADR 0119).
+    """
+    if gdf is None:
+        raise ValueError("GeoDataFrame must have a geometry column.")
+    try:
+        _ = gdf.geometry
+        return gdf
+    except AttributeError:
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns and hasattr(gdf, "set_geometry"):
+            return gdf.set_geometry("geometry")
+        raise ValueError("GeoDataFrame must have a geometry column.")
+
+
+def _require_value_column(gdf, value_col):
+    """Raise ValueError when *gdf* has no *value_col*.
+
+    Land-cover rasterization already raises ValueError when `class` is
+    missing. Network value extraction used to fail later with KeyError
+    (ADR 0123).
+    """
+    if value_col not in gdf.columns:
+        raise ValueError(f"GeoDataFrame must have a '{value_col}' column.")
+    return gdf
+
+
 def vectorized_edge_values(G, polygons_gdf, value_col='value'):
     """
     Compute average polygon values along each edge in a network graph using vectorized operations.
@@ -71,6 +101,8 @@ def vectorized_edge_values(G, polygons_gdf, value_col='value'):
         })
 
     edges_gdf = gpd.GeoDataFrame(records, crs="EPSG:4326")
+    polygons_gdf = _require_geometry(polygons_gdf)
+    polygons_gdf = _require_value_column(polygons_gdf, value_col)
     if polygons_gdf.crs != edges_gdf.crs:
         polygons_gdf = polygons_gdf.to_crs(edges_gdf.crs)
 
@@ -209,6 +241,8 @@ def get_network_values(
     # Build polygons GDF if needed
     polygons_gdf = (grid if isinstance(grid, gpd.GeoDataFrame) 
                     else grid_to_geodataframe(grid, rectangle_vertices, meshsize))
+    polygons_gdf = _require_geometry(polygons_gdf)
+    polygons_gdf = _require_value_column(polygons_gdf, "value")
     if polygons_gdf.crs is None:
         polygons_gdf.set_crs(epsg=4326, inplace=True)
 
@@ -450,6 +484,14 @@ def fetch_elevations_for_points(points_gdf_3857, dem_gdf_3857, elevation_col='va
         - elevation: Elevation value from nearest DEM cell
         - dist_to_poly: Distance to nearest DEM cell
     """
+    # vectorized_edge_values already raises ValueError when a polygon table
+    # has no geometry column. This join used to fail later with a GeoPandas
+    # AttributeError or a KeyError (ADR 0122).
+    points_gdf_3857 = _require_geometry(points_gdf_3857)
+    dem_gdf_3857 = _require_geometry(dem_gdf_3857)
+    # Network edge values already raise ValueError when the value column is
+    # missing. This join used to fail later with KeyError (ADR 0124).
+    dem_gdf_3857 = _require_value_column(dem_gdf_3857, elevation_col)
     joined = gpd.sjoin_nearest(
         points_gdf_3857, 
         dem_gdf_3857[[elevation_col, 'geometry']].copy(),

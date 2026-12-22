@@ -18,14 +18,21 @@ from .voxelizer import Voxelizer
 
 
 def _ensure_active_geometry(gdf):
-    """Ensure *gdf* has an active geometry column."""
+    """Ensure *gdf* has an active geometry column.
+
+    Building and tree rasterizers already reject a table without geometry.
+    ``update_voxcity`` used to re-raise the GeoPandas ``AttributeError``
+    before those checks ran (ADR 0108).
+    """
+    if gdf is None:
+        raise ValueError("GeoDataFrame must have a geometry column.")
     try:
         _ = gdf.crs
         return gdf
     except AttributeError:
-        if 'geometry' in gdf.columns:
-            return gdf.set_geometry('geometry')
-        raise
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns:
+            return gdf.set_geometry("geometry")
+        raise ValueError("GeoDataFrame must have a geometry column.")
 
 
 def update_voxcity(
@@ -203,7 +210,10 @@ def update_voxcity(
         )
 
     # --- Auto-generate canopy grids from tree GeoDataFrame if provided ---
-    if tree_gdf is not None and len(tree_gdf) > 0 and tree_canopy is None:
+    # An empty table is a replace-to-zero canopy, not a no-op. Skipping it
+    # left the previous canopy in place while extras stored the empty table
+    # (ADR 0096).
+    if tree_gdf is not None and tree_canopy is None:
         tree_gdf = _ensure_active_geometry(tree_gdf)
         # Validate tree_gdf_mode
         if tree_gdf_mode not in ("replace", "add"):

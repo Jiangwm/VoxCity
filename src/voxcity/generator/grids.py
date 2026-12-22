@@ -1,4 +1,5 @@
 import os
+import geopandas as gpd
 import numpy as np
 import rasterio
 
@@ -39,6 +40,21 @@ def get_last_effective_land_cover_source():
     return _LAST_EFFECTIVE_LC_SOURCE
 
 
+# Last tree table used by get_canopy_height_grid (OpenStreetMap download or
+# a caller-supplied GeoDataFrame). CityGML and SourceCanopyStrategy copy it
+# into extras so the tree editor can see the same trees (ADR 0066, ADR 0067).
+_LAST_CANOPY_TREE_GDF = None
+
+
+def get_last_canopy_tree_gdf():
+    return _LAST_CANOPY_TREE_GDF
+
+
+def reset_last_canopy_tree_gdf():
+    global _LAST_CANOPY_TREE_GDF
+    _LAST_CANOPY_TREE_GDF = None
+
+
 def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_class_info=True, **kwargs):
     from ..downloader.gee import (
         initialize_earth_engine,
@@ -53,6 +69,16 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
         rectangle_vertices = normalize_rectangle_vertices(rectangle_vertices)
 
     quiet = kwargs.get('quiet', False)
+    # Reject unknown names before Earth Engine. Otherwise an offline
+    # initialize_earth_engine() failure falls back to OpenStreetMap and a
+    # misspelled source looks like a successful OSM land-cover grid (ADR 0068).
+    if source not in _KNOWN_LAND_COVER_SOURCES:
+        raise ValueError(
+            f"Unknown land_cover_source: {source!r}. Valid sources are: "
+            "'OpenStreetMap', 'OpenEarthMapJapan', 'ESA WorldCover', "
+            "'ESRI 10m Annual Land Cover', 'Dynamic World V1', 'Urbanwatch'."
+        )
+
     if not quiet:
         _logger.info("Creating Land Use Land Cover grid\n ")
         _logger.info(f"Data source: {source}")
@@ -93,20 +119,23 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
             if not quiet:
                 _logger.info("Urbanwatch coverage not found for AOI; falling back to OpenStreetMap (reason: %s)", e)
             effective_source = 'OpenStreetMap'
-            land_cover_gdf = load_land_cover_gdf_from_osm(rectangle_vertices, **_cache_kwargs)
+            land_cover_gdf = load_land_cover_gdf_from_osm(
+                rectangle_vertices, quiet=quiet, **_cache_kwargs)
     elif source == 'ESA WorldCover':
         # Read from AWS Open Data without Earth Engine or any account.
         from ..downloader.aws_opendata import fetch_esa_worldcover
-        if fetch_esa_worldcover(rectangle_vertices, output_dir) is None:
+        if fetch_esa_worldcover(rectangle_vertices, output_dir, quiet=quiet) is None:
             _logger.warning(
                 "ESA WorldCover could not be read for this area — falling back to OpenStreetMap."
             )
             effective_source = 'OpenStreetMap'
-            land_cover_gdf = load_land_cover_gdf_from_osm(rectangle_vertices, **_cache_kwargs)
+            land_cover_gdf = load_land_cover_gdf_from_osm(
+                rectangle_vertices, quiet=quiet, **_cache_kwargs)
     elif source == 'ESRI 10m Annual Land Cover':
         esri_landcover_year = kwargs.get("esri_landcover_year")
         roi = get_roi(rectangle_vertices)
-        save_geotiff_esri_landcover(roi, geotiff_path, year=esri_landcover_year)
+        save_geotiff_esri_landcover(
+            roi, geotiff_path, year=esri_landcover_year, quiet=quiet)
         if (not os.path.exists(geotiff_path)) or (os.path.getsize(geotiff_path) == 0):
             raise ProcessingError(
                 f"{source} export produced no file at {geotiff_path}. The AOI may "
@@ -115,7 +144,8 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
     elif source == 'Dynamic World V1':
         dynamic_world_date = kwargs.get("dynamic_world_date")
         roi = get_roi(rectangle_vertices)
-        save_geotiff_dynamic_world_v1(roi, geotiff_path, dynamic_world_date)
+        save_geotiff_dynamic_world_v1(
+            roi, geotiff_path, dynamic_world_date, quiet=quiet)
         if (not os.path.exists(geotiff_path)) or (os.path.getsize(geotiff_path) == 0):
             raise ProcessingError(
                 f"{source} export produced no file at {geotiff_path}. The AOI may "
@@ -134,6 +164,7 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
             allow_insecure_ssl=allow_insecure_ssl,
             allow_http_fallback=allow_http_fallback,
             timeout_s=timeout_s,
+            quiet=quiet,
         )
         if not os.path.exists(geotiff_path):
             raise ProcessingError(
@@ -155,7 +186,8 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
                 "at least 3 (RGB)."
             )
     elif source == 'OpenStreetMap':
-        land_cover_gdf = load_land_cover_gdf_from_osm(rectangle_vertices, **_cache_kwargs)
+        land_cover_gdf = load_land_cover_gdf_from_osm(
+            rectangle_vertices, quiet=quiet, **_cache_kwargs)
     else:
         raise ValueError(
             f"Unknown land_cover_source: {source!r}. Valid sources are: "
@@ -170,7 +202,7 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
         detect_ocean = kwargs.get('detect_ocean', True)  # Default True for OSM
         land_cover_grid_str = create_land_cover_grid_from_gdf_polygon(
             land_cover_gdf, meshsize, effective_source, rectangle_vertices, 
-            default_class=default_class, detect_ocean=detect_ocean
+            default_class=default_class, detect_ocean=detect_ocean, quiet=quiet
         )
     else:
         land_cover_grid_str = create_land_cover_grid_from_geotiff_polygon(geotiff_path, meshsize, land_cover_classes, rectangle_vertices)
@@ -190,6 +222,15 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
     return land_cover_grid_int
 
 
+def _empty_building_gdf():
+    """Empty footprints with the columns building rasterization reads."""
+    return gpd.GeoDataFrame(
+        columns=["id", "height", "min_height", "geometry"],
+        geometry="geometry",
+        crs="EPSG:4326",
+    )
+
+
 def _load_gsi3d_buildings(rectangle_vertices, kwargs):
     """Load GSI 3D Basic Map buildings from the user-supplied ``gsi3d_path``."""
     path = kwargs.get("gsi3d_path")
@@ -200,7 +241,11 @@ def _load_gsi3d_buildings(rectangle_vertices, kwargs):
         )
     from ..downloader.gsi3d import load_gdf_from_gsi3d
 
-    return load_gdf_from_gsi3d(path, rectangle_vertices, height_stat=kwargs.get("gsi3d_height_stat", "max"))
+    return load_gdf_from_gsi3d(
+        path, rectangle_vertices,
+        height_stat=kwargs.get("gsi3d_height_stat", "max"),
+        quiet=kwargs.get("quiet", False),
+    )
 
 
 def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, building_gdf=None, **kwargs):
@@ -232,34 +277,57 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
 
     os.makedirs(output_dir, exist_ok=True)
 
+    # Read even when building_gdf is supplied: complementary OSM/Overture
+    # still need it, and the old branch left floor_height unassigned
+    # (ADR 0061).
+    floor_height = kwargs.get("floor_height", 3.0)
+
     if building_gdf is not None:
         gdf = building_gdf
         if not quiet:
             _logger.info("Using provided GeoDataFrame for building data")
     else:
-        floor_height = kwargs.get("floor_height", 3.0)
         if source == 'Microsoft Building Footprints':
-            gdf = get_mbfp_gdf(output_dir, rectangle_vertices, **_cache_kwargs)
+            gdf = get_mbfp_gdf(output_dir, rectangle_vertices, quiet=quiet, **_cache_kwargs)
         elif source == 'OpenStreetMap':
-            gdf = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
+            gdf = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, quiet=quiet, **_cache_kwargs)
         elif source == "Open Building 2.5D Temporal":
             building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_open_building_temporal_polygon(meshsize, rectangle_vertices, output_dir)
         elif source == 'EUBUCCO v0.1':
-            gdf = load_gdf_from_eubucco(rectangle_vertices, output_dir, **_cache_kwargs)
+            gdf = load_gdf_from_eubucco(rectangle_vertices, output_dir, quiet=quiet, **_cache_kwargs)
         elif source == "Overture":
-            gdf = load_gdf_from_overture(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
+            gdf = load_gdf_from_overture(rectangle_vertices, floor_height=floor_height, quiet=quiet, **_cache_kwargs)
         elif source in ("GBA", "Global Building Atlas"):
             clip_gba = kwargs.get("gba_clip", False)
             gba_download_dir = kwargs.get("gba_download_dir")
-            gdf = load_gdf_from_gba(rectangle_vertices, download_dir=gba_download_dir, clip_to_rectangle=clip_gba, **_cache_kwargs)
+            gdf = load_gdf_from_gba(rectangle_vertices, download_dir=gba_download_dir, clip_to_rectangle=clip_gba, quiet=quiet, **_cache_kwargs)
         elif source == "GSI 3D Basic Map":
             gdf = _load_gsi3d_buildings(rectangle_vertices, kwargs)
         elif source == "Local file":
-            _, extension = os.path.splitext(kwargs["building_path"])
-            if extension == ".gpkg":
-                gdf = get_gdf_from_gpkg(kwargs["building_path"], rectangle_vertices)
+            building_path = kwargs.get("building_path")
+            if not building_path:
+                raise ValueError("building_source 'Local file' needs building_path.")
+            _, extension = os.path.splitext(building_path)
+            if extension != ".gpkg":
+                raise ValueError(
+                    f"Unsupported building file format {extension!r}. Use .gpkg."
+                )
+            gdf = get_gdf_from_gpkg(building_path, rectangle_vertices, quiet=quiet)
         elif source == "GeoDataFrame":
             raise ValueError("When source is 'GeoDataFrame', building_gdf parameter must be provided")
+        else:
+            raise ValueError(
+                f"Unknown building_source: {source!r}. Valid sources are: "
+                "'Microsoft Building Footprints', 'OpenStreetMap', "
+                "'Open Building 2.5D Temporal', 'EUBUCCO v0.1', 'Overture', "
+                "'GBA', 'Global Building Atlas', 'GSI 3D Basic Map', "
+                "'Local file', 'GeoDataFrame'."
+            )
+        # EUBUCCO and GBA return None when the rectangle has no coverage
+        # (ADR 0077). Rasterization needs a GeoDataFrame with a geometry
+        # column, so treat that as an empty building table.
+        if source != "Open Building 2.5D Temporal" and gdf is None:
+            gdf = _empty_building_gdf()
 
     building_complementary_source = kwargs.get("building_complementary_source")
     try:
@@ -283,7 +351,7 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
                 building_complementary_source, source,
             )
     elif (building_complementary_source is None) or (building_complementary_source=='None'):
-        building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint)
+        building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint, quiet=quiet)
     else:
         if building_complementary_source == "Open Building 2.5D Temporal":
             try:
@@ -291,44 +359,68 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
                 os.makedirs(output_dir, exist_ok=True)
                 geotiff_path_comp = os.path.join(output_dir, "building_height.tif")
                 save_geotiff_open_buildings_temporal(roi, geotiff_path_comp)
-                building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, geotiff_path_comp=geotiff_path_comp, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint)
+                building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, geotiff_path_comp=geotiff_path_comp, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint, quiet=quiet)
+            except ValueError:
+                # Rasterizer / caller errors must not look like a successful
+                # generation that silently dropped complementary heights (ADR 0069).
+                raise
             except Exception as e:
                 if not quiet:
                     _logger.info("Open Building 2.5D Temporal requires Earth Engine (%s) — proceeding without complementary raster.", e)
-                building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint)
+                building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint, quiet=quiet)
         elif building_complementary_source in ["England 1m DSM - DTM", "Netherlands 0.5m DSM - DTM"]:
             try:
                 roi = get_roi(rectangle_vertices)
                 os.makedirs(output_dir, exist_ok=True)
                 geotiff_path_comp = os.path.join(output_dir, "building_height.tif")
                 save_geotiff_dsm_minus_dtm(roi, geotiff_path_comp, meshsize, building_complementary_source)
-                building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, geotiff_path_comp=geotiff_path_comp, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint)
+                building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, geotiff_path_comp=geotiff_path_comp, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint, quiet=quiet)
+            except ValueError:
+                raise
             except Exception as e:
                 if not quiet:
                     _logger.info("DSM-DTM complementary raster requires Earth Engine (%s) — proceeding without complementary raster.", e)
-                building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint)
+                building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint, quiet=quiet)
         else:
             if building_complementary_source == 'Microsoft Building Footprints':
-                gdf_comp = get_mbfp_gdf(output_dir, rectangle_vertices, **_cache_kwargs)
+                gdf_comp = get_mbfp_gdf(output_dir, rectangle_vertices, quiet=quiet, **_cache_kwargs)
             elif building_complementary_source == 'OpenStreetMap':
-                gdf_comp = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
+                gdf_comp = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, quiet=quiet, **_cache_kwargs)
             elif building_complementary_source == 'EUBUCCO v0.1':
-                gdf_comp = load_gdf_from_eubucco(rectangle_vertices, output_dir, **_cache_kwargs)
+                gdf_comp = load_gdf_from_eubucco(rectangle_vertices, output_dir, quiet=quiet, **_cache_kwargs)
             elif building_complementary_source == "Overture":
-                gdf_comp = load_gdf_from_overture(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
+                gdf_comp = load_gdf_from_overture(rectangle_vertices, floor_height=floor_height, quiet=quiet, **_cache_kwargs)
             elif building_complementary_source in ("GBA", "Global Building Atlas"):
                 clip_gba = kwargs.get("gba_clip", False)
                 gba_download_dir = kwargs.get("gba_download_dir")
-                gdf_comp = load_gdf_from_gba(rectangle_vertices, download_dir=gba_download_dir, clip_to_rectangle=clip_gba, **_cache_kwargs)
+                gdf_comp = load_gdf_from_gba(rectangle_vertices, download_dir=gba_download_dir, clip_to_rectangle=clip_gba, quiet=quiet, **_cache_kwargs)
             elif building_complementary_source == "GSI 3D Basic Map":
                 gdf_comp = _load_gsi3d_buildings(rectangle_vertices, kwargs)
             elif building_complementary_source == "Local file":
-                _, extension = os.path.splitext(kwargs["building_complementary_path"])
-                if extension == ".gpkg":
-                    gdf_comp = get_gdf_from_gpkg(kwargs["building_complementary_path"], rectangle_vertices)
+                comp_path = kwargs.get("building_complementary_path")
+                if not comp_path:
+                    raise ValueError(
+                        "building_complementary_source 'Local file' needs "
+                        "building_complementary_path."
+                    )
+                _, extension = os.path.splitext(comp_path)
+                if extension != ".gpkg":
+                    raise ValueError(
+                        f"Unsupported complementary building file format {extension!r}. Use .gpkg."
+                    )
+                gdf_comp = get_gdf_from_gpkg(comp_path, rectangle_vertices, quiet=quiet)
+            else:
+                raise ValueError(
+                    f"Unknown building_complementary_source: {building_complementary_source!r}. "
+                    "Valid sources are: 'Microsoft Building Footprints', 'OpenStreetMap', "
+                    "'EUBUCCO v0.1', 'Overture', 'GBA', 'Global Building Atlas', "
+                    "'GSI 3D Basic Map', 'Local file', "
+                    "'Open Building 2.5D Temporal', 'England 1m DSM - DTM', "
+                    "'Netherlands 0.5m DSM - DTM'."
+                )
 
             complement_building_footprints = kwargs.get("complement_building_footprints")
-            building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, gdf_comp=gdf_comp, complement_building_footprints=complement_building_footprints, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint)
+            building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, gdf_comp=gdf_comp, complement_building_footprints=complement_building_footprints, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint, quiet=quiet)
 
     grid_vis = kwargs.get("gridvis", True)
     if grid_vis:
@@ -382,6 +474,22 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
 
     os.makedirs(output_dir, exist_ok=True)
 
+    global _LAST_CANOPY_TREE_GDF
+    _LAST_CANOPY_TREE_GDF = None
+
+    # Reject unknown names before Earth Engine. Otherwise an offline
+    # initialize_earth_engine() failure falls back to Static zeros and a
+    # misspelled source looks like a successful empty canopy (ADR 0062).
+    if source not in _KNOWN_CANOPY_SOURCES:
+        raise ValueError(
+            f"Unknown canopy_height_source: {source!r}. Valid sources are: "
+            "'Static', 'OpenStreetMap', 'GeoDataFrame', 'tree_gdf', "
+            "'Tree_GeoDataFrame', 'GDF', "
+            "'High Resolution 1m Global Canopy Height Maps v2', "
+            "'High Resolution 1m Global Canopy Height Maps', "
+            "'ETH Global Sentinel-2 10m Canopy Height (2020)'."
+        )
+
     # Explicit static path (no EE): use land cover mask with static height
     if source == 'Static':
         land_cover_grid = kwargs.get('land_cover_like')
@@ -434,12 +542,13 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
         if tree_gdf is None and tree_gdf_path is not None:
             _, ext = os.path.splitext(tree_gdf_path)
             if ext.lower() == '.gpkg':
-                tree_gdf = get_gdf_from_gpkg(tree_gdf_path, rectangle_vertices)
+                tree_gdf = get_gdf_from_gpkg(tree_gdf_path, rectangle_vertices, quiet=quiet)
             else:
                 raise ValueError("Unsupported tree file format. Use .gpkg or pass a GeoDataFrame.")
         if tree_gdf is None:
             raise ValueError("When source='GeoDataFrame', provide 'tree_gdf' or 'tree_gdf_path'.")
 
+        _LAST_CANOPY_TREE_GDF = tree_gdf
         canopy_top, canopy_bottom = create_canopy_grids_from_tree_gdf(tree_gdf, meshsize, rectangle_vertices)
 
         grid_vis = kwargs.get("gridvis", True)
@@ -451,6 +560,46 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
 
         return canopy_top, canopy_bottom
 
+    # Pipeline handles OpenStreetMap canopy in OSMCanopyStrategy. CityGML and
+    # direct callers reach this function with the same name. Without this
+    # branch the name fell through to Earth Engine and, offline, became
+    # Static zeros (ADR 0065).
+    if source == 'OpenStreetMap':
+        from ..downloader.osm import load_tree_gdf_from_osm
+        default_top_height = kwargs.get('default_top_height', 10.0)
+        default_trunk_height = kwargs.get('default_trunk_height', 4.0)
+        default_crown_diameter = kwargs.get('default_crown_diameter', None)
+        default_crown_ratio = kwargs.get('default_crown_ratio', 0.6)
+        if not quiet:
+            print("Downloading tree data from OpenStreetMap...")
+        tree_gdf = load_tree_gdf_from_osm(
+            rectangle_vertices,
+            default_top_height=default_top_height,
+            default_trunk_height=default_trunk_height,
+            default_crown_diameter=default_crown_diameter,
+            default_crown_ratio=default_crown_ratio,
+            quiet=quiet,
+        )
+        if not quiet:
+            print(f"  Downloaded {len(tree_gdf)} trees from OSM")
+        _LAST_CANOPY_TREE_GDF = tree_gdf
+        if len(tree_gdf) == 0:
+            from ..geoprocessor.raster.core import compute_grid_shape
+            grid_shape = compute_grid_shape(rectangle_vertices, meshsize)
+            return np.zeros(grid_shape, dtype=float), np.zeros(grid_shape, dtype=float)
+        canopy_top, canopy_bottom = create_canopy_grids_from_tree_gdf(
+            tree_gdf, meshsize, rectangle_vertices
+        )
+        if not quiet:
+            print(f"  Created canopy grids: {canopy_top.shape}")
+        grid_vis = kwargs.get("gridvis", True)
+        if grid_vis:
+            vis = canopy_top.copy()
+            vis[vis == 0] = np.nan
+            from ..visualizer.grids import visualize_numerical_grid
+            visualize_numerical_grid(vis, meshsize, "Tree canopy height (top)", cmap='Greens', label='Tree canopy height (m)')
+        return canopy_top, canopy_bottom
+
     # AWS Open Data path (no Earth Engine, no account): Meta/WRI CHMv2 tiles
     # are read over anonymous HTTPS. Must run before initialize_earth_engine()
     # so an EE failure never masks this source.
@@ -460,6 +609,7 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
             rectangle_vertices, output_dir,
             res=kwargs.get('canopy_resample_res'),
             resampling=kwargs.get('canopy_resampling', 'nearest'),
+            quiet=quiet,
         )
         if geotiff_path is None:
             _logger.warning(
@@ -496,6 +646,50 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
     return _finish_canopy_grid(canopy_height_grid, meshsize, **kwargs)
 
 
+# Land-cover sources get_land_cover_grid accepts. Unknown names must not
+# reach the Earth Engine fallback, which downloads OpenStreetMap offline.
+_KNOWN_LAND_COVER_SOURCES = frozenset({
+    "OpenStreetMap",
+    "OpenEarthMapJapan",
+    "ESA WorldCover",
+    "ESRI 10m Annual Land Cover",
+    "Dynamic World V1",
+    "Urbanwatch",
+})
+
+# Canopy sources get_canopy_height_grid accepts. Unknown names must not
+# reach the Earth Engine fallback, which returns Static zeros offline.
+_KNOWN_CANOPY_SOURCES = frozenset({
+    "Static",
+    "OpenStreetMap",
+    "GeoDataFrame",
+    "tree_gdf",
+    "Tree_GeoDataFrame",
+    "GDF",
+    "High Resolution 1m Global Canopy Height Maps v2",
+    "High Resolution 1m Global Canopy Height Maps",
+    "ETH Global Sentinel-2 10m Canopy Height (2020)",
+})
+
+# DEM sources get_dem_grid accepts. "Flat" is handled by the pipeline
+# factory; direct callers still get a zero grid of the right shape.
+_KNOWN_DEM_SOURCES = frozenset({
+    "Local file",
+    "GSI DEM Japan",
+    "COPERNICUS",
+    "FABDEM",
+    "USGS 3DEP 10m",
+    "NASA",
+    "DeltaDTM",
+    "England 1m DTM",
+    "DEM France 1m",
+    "DEM France 5m",
+    "AUSTRALIA 5M DEM",
+    "Netherlands 0.5m DTM",
+    "USGS 3DEP 1m",
+    "Flat",
+})
+
 # DEM sources read without Earth Engine or any account.
 _NOLOGIN_DEM_SOURCES = ("COPERNICUS", "FABDEM", "USGS 3DEP 10m")
 
@@ -507,15 +701,17 @@ _NOLOGIN_DEM_FALLBACKS = {
 }
 
 
-def _fetch_nologin_dem(source, rectangle_vertices, output_dir):
+def _fetch_nologin_dem(source, rectangle_vertices, output_dir, quiet=False):
     """Write output_dir/dem.tif for a login-free DEM source; the path or None."""
     if source == "FABDEM":
         from ..downloader.fabdem import fetch_fabdem
         return fetch_fabdem(rectangle_vertices, output_dir)
     from ..downloader import aws_opendata
     if source == "COPERNICUS":
-        return aws_opendata.fetch_copernicus_dem(rectangle_vertices, output_dir)
-    return aws_opendata.fetch_usgs_3dep_10m(rectangle_vertices, output_dir)
+        return aws_opendata.fetch_copernicus_dem(
+            rectangle_vertices, output_dir, quiet=quiet)
+    return aws_opendata.fetch_usgs_3dep_10m(
+        rectangle_vertices, output_dir, quiet=quiet)
 
 
 def get_dem_grid(rectangle_vertices, meshsize, source, output_dir, **kwargs):
@@ -534,18 +730,39 @@ def get_dem_grid(rectangle_vertices, meshsize, source, output_dir, **kwargs):
         _logger.info("Creating Digital Elevation Model (DEM) grid\n ")
         _logger.info(f"Data source: {source}")
 
+    # Same reason as canopy: an unknown name used to fall through to the
+    # Earth Engine branch and, when EE was unavailable, return a flat
+    # zero DEM (ADR 0062).
+    if source not in _KNOWN_DEM_SOURCES:
+        raise ValueError(
+            f"Unknown dem_source: {source!r}. Valid sources are: "
+            "'Local file', 'GSI DEM Japan', 'COPERNICUS', 'FABDEM', "
+            "'USGS 3DEP 10m', 'NASA', 'DeltaDTM', 'England 1m DTM', "
+            "'DEM France 1m', 'DEM France 5m', 'AUSTRALIA 5M DEM', "
+            "'Netherlands 0.5m DTM', 'USGS 3DEP 1m', 'Flat'."
+        )
+
+    if source == "Flat":
+        from ..geoprocessor.raster.core import compute_grid_shape
+        return np.zeros(compute_grid_shape(rectangle_vertices, meshsize), dtype=float)
+
     if source == "Local file":
-        geotiff_path = kwargs["dem_path"]
+        geotiff_path = kwargs.get("dem_path")
+        if not geotiff_path:
+            raise ValueError("dem_source 'Local file' needs dem_path.")
     elif source == "GSI DEM Japan":
         from ..downloader.gsi import save_gsi_dem_as_geotiff
         geotiff_path = os.path.join(output_dir, "dem.tif")
         save_gsi_dem_as_geotiff(
-            rectangle_vertices, geotiff_path, dem_type=kwargs.get("gsi_dem_type")
+            rectangle_vertices, geotiff_path, dem_type=kwargs.get("gsi_dem_type"),
+            quiet=quiet,
         )
     elif source in _NOLOGIN_DEM_SOURCES:
-        geotiff_path = _fetch_nologin_dem(source, rectangle_vertices, output_dir)
+        geotiff_path = _fetch_nologin_dem(
+            source, rectangle_vertices, output_dir, quiet=quiet)
         for alt in (_NOLOGIN_DEM_FALLBACKS.get(source, ()) if geotiff_path is None else ()):
-            geotiff_path = _fetch_nologin_dem(alt, rectangle_vertices, output_dir)
+            geotiff_path = _fetch_nologin_dem(
+                alt, rectangle_vertices, output_dir, quiet=quiet)
             if geotiff_path is not None:
                 _logger.warning(
                     "%s could not be read for this area — using %s instead.", source, alt

@@ -203,8 +203,7 @@ def _build_index_to_palm_map(land_cover_source):
     try:
         class_names = list(get_land_cover_classes(land_cover_source).values())
     except Exception:
-        # get_land_cover_classes has no else branch: an unrecognised source
-        # raises rather than returning a default (UnboundLocalError today).
+        # get_land_cover_classes raises ValueError for an unrecognised source.
         # Fall back to the OSM class order so raw indices still resolve.
         class_names = list(get_land_cover_classes('OpenStreetMap').values())
 

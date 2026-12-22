@@ -29,6 +29,8 @@ import json
 
 import numpy as np
 
+from ..utils.kwargs_check import warn_unknown_kwargs
+
 try:  # xarray is the preferred backend for NetCDF writing
     import xarray as xr  # type: ignore
     XR_AVAILABLE = True
@@ -40,6 +42,11 @@ __all__ = [
     "save_voxel_netcdf",
     "NetCDFExporter",
 ]
+
+_NETCDF_EXPORTER_KWARGS = frozenset({
+    "engine",
+    "extra_attrs",
+})
 
 
 def _ensure_parent_dir(path: Path) -> None:
@@ -214,6 +221,7 @@ class NetCDFExporter:
     """Exporter adapter to write a VoxCity voxel grid to NetCDF."""
 
     def export(self, obj, output_directory: str, base_filename: str, **kwargs):
+        warn_unknown_kwargs("NetCDFExporter.export", kwargs, _NETCDF_EXPORTER_KWARGS)
         from ..models import VoxCity
         path = Path(output_directory) / f"{base_filename}.nc"
         if not isinstance(obj, VoxCity):

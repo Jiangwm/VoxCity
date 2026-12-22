@@ -49,6 +49,7 @@ from ._common import (
     handle_area_mousemove,
     make_layer_toggle,
     make_status_setter,
+    require_building_geometry,
 )
 
 # Import VoxCity for type checking
@@ -96,6 +97,9 @@ def edit_landcover(voxcity=None, initial_center=None, zoom=17):
 
     if land_cover is None:
         raise ValueError("VoxCity object must contain a land_cover grid.")
+
+    if building_gdf is not None:
+        building_gdf = require_building_geometry(building_gdf)
 
     # --- Class lookup ---
     from ...utils.lc import get_land_cover_classes

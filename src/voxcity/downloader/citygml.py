@@ -156,7 +156,7 @@ def get_tile_polygon_from_filename(filename):
 # Original script logic
 # --------------------------------------------------------------------
 
-def download_and_extract_zip(url, extract_to='.', ssl_verify=True, ca_bundle=None, timeout=60):
+def download_and_extract_zip(url, extract_to='.', ssl_verify=True, ca_bundle=None, timeout=60, quiet=False):
     """
     Download and extract a zip file from a URL to specified directory.
 
@@ -166,6 +166,7 @@ def download_and_extract_zip(url, extract_to='.', ssl_verify=True, ca_bundle=Non
         ssl_verify (bool): Whether to verify SSL certificates (default: True).
         ca_bundle (str|None): Path to a CA bundle file. Overrides verify when provided.
         timeout (int|float): Request timeout in seconds (default: 60).
+        quiet (bool): If True, skip the extraction success print. Failures still print.
 
     Returns:
         tuple: (extraction_path, folder_name) where files were extracted.
@@ -188,7 +189,8 @@ def download_and_extract_zip(url, extract_to='.', ssl_verify=True, ca_bundle=Non
             zip_file = io.BytesIO(response.content)
             with zipfile.ZipFile(zip_file) as z:
                 z.extractall(extraction_path)
-                print(f"Extracted to {extraction_path}")
+                if not quiet:
+                    print(f"Extracted to {extraction_path}")
         else:
             print(f"Failed to download the file. Status code: {response.status_code}")
     except requests.exceptions.SSLError as e:
@@ -239,7 +241,7 @@ def swap_coordinates(polygon):
         return Polygon(swapped_coords)
 
 
-def extract_terrain_info(file_path, namespaces):
+def extract_terrain_info(file_path, namespaces, quiet=False):
     """
     Extract terrain elevation data from CityGML file.
 
@@ -374,7 +376,8 @@ def extract_terrain_info(file_path, namespaces):
                             print(f"Error processing mass point {point_id}: {e}")
                             continue
 
-        print(f"Extracted {len(terrain_elements)} terrain elements from {Path(file_path).name}")
+        if not quiet:
+            print(f"Extracted {len(terrain_elements)} terrain elements from {Path(file_path).name}")
         return terrain_elements
 
     except Exception as e:
@@ -382,7 +385,7 @@ def extract_terrain_info(file_path, namespaces):
         return []
 
 
-def extract_vegetation_info(file_path, namespaces):
+def extract_vegetation_info(file_path, namespaces, quiet=False):
     """
     Extract vegetation features from CityGML file.
 
@@ -591,7 +594,7 @@ def extract_vegetation_info(file_path, namespaces):
                 'source_file': Path(file_path).name
             })
 
-    if vegetation_elements:
+    if vegetation_elements and not quiet:
         print(f"Extracted {len(vegetation_elements)} vegetation objects from {Path(file_path).name}")
     return vegetation_elements
 
@@ -654,7 +657,7 @@ def extract_building_footprint(building, namespaces):
     return None, None
 
 
-def process_citygml_file(file_path):
+def process_citygml_file(file_path, quiet=False):
     """
     Process a CityGML file to extract all relevant features.
 
@@ -760,14 +763,15 @@ def process_citygml_file(file_path):
                     print(f"Error processing building {building_id} footprint in {Path(file_path).name}: {e}")
 
         # Extract Terrain
-        terrain_elements = extract_terrain_info(file_path, namespaces)
+        terrain_elements = extract_terrain_info(file_path, namespaces, quiet=quiet)
 
         # Extract Vegetation
-        vegetation_elements = extract_vegetation_info(file_path, namespaces)
+        vegetation_elements = extract_vegetation_info(file_path, namespaces, quiet=quiet)
 
-        print(f"Processed {Path(file_path).name}: "
-              f"{len(buildings)} buildings, {len(terrain_elements)} terrain elements, "
-              f"{len(vegetation_elements)} vegetation objects")
+        if not quiet:
+            print(f"Processed {Path(file_path).name}: "
+                  f"{len(buildings)} buildings, {len(terrain_elements)} terrain elements, "
+                  f"{len(vegetation_elements)} vegetation objects")
 
     except Exception as e:
         print(f"Error processing file {Path(file_path).name}: {e}")
@@ -775,7 +779,7 @@ def process_citygml_file(file_path):
     return buildings, terrain_elements, vegetation_elements
 
 
-def parse_file(file_path, file_type=None):
+def parse_file(file_path, file_type=None, quiet=False):
     """
     Parse a file based on its type (auto-detected or specified).
 
@@ -814,7 +818,7 @@ def parse_file(file_path, file_type=None):
             return None, None, None
     
     if file_type == 'citygml':
-        return process_citygml_file(file_path)
+        return process_citygml_file(file_path, quiet=quiet)
     elif file_type == 'geojson':
         print(f"GeoJSON processing not implemented for {file_path}")
         return [], [], []
@@ -860,7 +864,8 @@ def load_buid_dem_veg_from_citygml(url=None,
                               rectangle_vertices=None,
                               ssl_verify=True,
                               ca_bundle=None,
-                              timeout=60):
+                              timeout=60,
+                              quiet=False):
     """
     Load and process PLATEAU data from URL or local files.
 
@@ -870,6 +875,8 @@ def load_buid_dem_veg_from_citygml(url=None,
         citygml_path (str, optional): Path to local CityGML files.
         rectangle_vertices (list, optional): List of (lon, lat) tuples defining
             a bounding rectangle for filtering tiles.
+        quiet (bool): If True, skip progress prints and the file progress bar.
+            Warnings and errors still print.
 
     Returns:
         tuple: (gdf_buildings, gdf_terrain, gdf_vegetation) GeoDataFrames
@@ -892,7 +899,8 @@ def load_buid_dem_veg_from_citygml(url=None,
     
     if url:
         citygml_path, foldername = download_and_extract_zip(
-            url, extract_to=base_dir, ssl_verify=ssl_verify, ca_bundle=ca_bundle, timeout=timeout
+            url, extract_to=base_dir, ssl_verify=ssl_verify, ca_bundle=ca_bundle, timeout=timeout,
+            quiet=quiet,
         )
     elif citygml_path:
         foldername = os.path.basename(citygml_path)
@@ -921,9 +929,10 @@ def load_buid_dem_veg_from_citygml(url=None,
                     if f.endswith(('.gml', '.xml'))
                 ]
         
-        print(f"Found {len(citygml_files)} CityGML files to process")
+        if not quiet:
+            print(f"Found {len(citygml_files)} CityGML files to process")
 
-        for file_path in tqdm(citygml_files, desc="Processing files"):
+        for file_path in tqdm(citygml_files, desc="Processing files", disable=quiet):
             filename = os.path.basename(file_path)
 
             # If a rectangle is given, check tile intersection
@@ -941,7 +950,7 @@ def load_buid_dem_veg_from_citygml(url=None,
                     # continue
 
             # Parse the file
-            buildings, terrain_elements, vegetation_elements = parse_file(file_path)
+            buildings, terrain_elements, vegetation_elements = parse_file(file_path, quiet=quiet)
             all_buildings.extend(buildings)
             all_terrain.extend(terrain_elements)
             all_vegetation.extend(vegetation_elements)

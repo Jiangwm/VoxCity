@@ -11,6 +11,45 @@ import pandas as pd
 from shapely.geometry import Polygon, shape
 
 
+def _require_building_geometry(gdf):
+    """Return *gdf* with an active geometry column, or raise ValueError.
+
+    Building GeoJSON conversion used to fail later with a GeoPandas
+    AttributeError when the table had no geometry column (ADR 0118).
+    """
+    if gdf is None:
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+    try:
+        _ = gdf.geometry
+        return gdf
+    except AttributeError:
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns and hasattr(gdf, "set_geometry"):
+            return gdf.set_geometry("geometry")
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+
+
+def _require_rectangle_vertices(rectangle_vertices):
+    """Return *rectangle_vertices*, or raise ValueError when it is missing.
+
+    Drawn-polygon lookup already raises ValueError when vertices are
+    missing. This conversion used to treat a missing rectangle as an
+    empty polygon and return no features (ADR 0139).
+    """
+    if rectangle_vertices is None or not hasattr(rectangle_vertices, "__len__"):
+        raise ValueError("Rectangle vertices must be a list of coordinate pairs.")
+    if len(rectangle_vertices) == 0:
+        raise ValueError("Rectangle vertices must be a list of coordinate pairs.")
+    for vertex in rectangle_vertices:
+        if vertex is None or not hasattr(vertex, "__getitem__"):
+            raise ValueError("Rectangle vertex must be a coordinate pair.")
+        try:
+            _ = vertex[0]
+            _ = vertex[1]
+        except (IndexError, KeyError, TypeError):
+            raise ValueError("Rectangle vertex must be a coordinate pair.")
+    return rectangle_vertices
+
+
 def filter_and_convert_gdf_to_geojson(gdf, rectangle_vertices):
     """
     Filter a GeoDataFrame by a bounding rectangle and convert to GeoJSON format.
@@ -40,6 +79,12 @@ def filter_and_convert_gdf_to_geojson(gdf, rectangle_vertices):
         - Cleans up intermediate data structures
         - Splits MultiPolygons into separate features
     """
+    gdf = _require_building_geometry(gdf)
+    # Vegetation rasterization already raises ValueError when height is
+    # missing. This conversion used to fail later with KeyError (ADR 0121).
+    if "height" not in gdf.columns:
+        raise ValueError("Building GeoDataFrame must have a 'height' column.")
+    rectangle_vertices = _require_rectangle_vertices(rectangle_vertices)
     if gdf.crs != 'EPSG:4326':
         gdf = gdf.to_crs(epsg=4326)
 
@@ -111,7 +156,15 @@ def geojson_to_gdf(geojson_data, id_col='id'):
     geometries = []
     all_props = []
 
+    # Building GeoJSON filtering already raises ValueError for a missing
+    # feature list. This conversion used to fail later with TypeError
+    # (ADR 0130). Missing per-feature geometry stays allowed.
+    if geojson_data is None:
+        raise ValueError("GeoJSON must be a list of features.")
+
     for i, feature in enumerate(geojson_data):
+        if feature is None or not hasattr(feature, "get"):
+            raise ValueError("GeoJSON feature must be a mapping.")
         geom = feature.get('geometry')
         shapely_geom = shape(geom) if geom else None
 
@@ -126,10 +179,29 @@ def geojson_to_gdf(geojson_data, id_col='id'):
     return gdf
 
 
+def _require_geometry(gdf):
+    """Return *gdf* with an active geometry column, or raise ValueError.
+
+    Building GeoJSON conversion already rejects a table without geometry.
+    This generic conversion used to emit features with geometry=None
+    (ADR 0127).
+    """
+    if gdf is None:
+        raise ValueError("GeoDataFrame must have a geometry column.")
+    try:
+        _ = gdf.geometry
+        return gdf
+    except AttributeError:
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns and hasattr(gdf, "set_geometry"):
+            return gdf.set_geometry("geometry")
+        raise ValueError("GeoDataFrame must have a geometry column.")
+
+
 def gdf_to_geojson_dicts(gdf, id_col='id'):
     """
     Convert a GeoDataFrame to a list of dicts similar to GeoJSON features.
     """
+    gdf = _require_geometry(gdf)
     records = gdf.to_dict(orient='records')
     features = []
 

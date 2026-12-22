@@ -51,7 +51,8 @@ OVERPASS_ENDPOINTS = [
 
 
 def _fetch_overpass_with_retry(query, timeout=60, max_retries=5, initial_delay=5.0,
-                                 backoff_factor=2.0, endpoints=None, connect_timeout=8.0):
+                                 backoff_factor=2.0, endpoints=None, connect_timeout=8.0,
+                                 quiet=False):
     """Fetch data from Overpass API with retry logic and exponential backoff.
 
     This function tries multiple Overpass API endpoints and retries on transient
@@ -70,6 +71,8 @@ def _fetch_overpass_with_retry(query, timeout=60, max_retries=5, initial_delay=5
             Defaults to 5.0 seconds.
         backoff_factor (float): Multiplier for delay between retries (exponential backoff).
             Defaults to 2.0 (delays: 5s, 10s, 20s, ...).
+        quiet (bool): If True, skip retry and failed-attempt progress logs.
+            Defaults to False.
         endpoints (list, optional): List of Overpass API endpoint URLs to try.
             Defaults to OVERPASS_ENDPOINTS.
         connect_timeout (float): TCP connect timeout in seconds, kept short so a
@@ -92,10 +95,11 @@ def _fetch_overpass_with_retry(query, timeout=60, max_retries=5, initial_delay=5
     for retry in range(max_retries):
         if retry > 0:
             delay = initial_delay * (backoff_factor ** (retry - 1))
-            _logger.info(
-                "Retry %d/%d: waiting %.1fs before next attempt...",
-                retry, max_retries - 1, delay,
-            )
+            if not quiet:
+                _logger.info(
+                    "Retry %d/%d: waiting %.1fs before next attempt...",
+                    retry, max_retries - 1, delay,
+                )
             time.sleep(delay)
 
         for overpass_url in endpoints:
@@ -112,20 +116,23 @@ def _fetch_overpass_with_retry(query, timeout=60, max_retries=5, initial_delay=5
                 # Check for rate limiting (HTTP 429) or server errors (5xx)
                 if response.status_code == 429:
                     last_error = Exception(f"Rate limited (HTTP 429) from {overpass_url}")
-                    _logger.info("Overpass attempt failed: rate limited (HTTP 429) from %s", overpass_url)
+                    if not quiet:
+                        _logger.info("Overpass attempt failed: rate limited (HTTP 429) from %s", overpass_url)
                     continue
                 if response.status_code >= 500:
                     last_error = Exception(f"Server error (HTTP {response.status_code}) from {overpass_url}")
-                    _logger.info(
-                        "Overpass attempt failed: server error (HTTP %s) from %s",
-                        response.status_code, overpass_url,
-                    )
+                    if not quiet:
+                        _logger.info(
+                            "Overpass attempt failed: server error (HTTP %s) from %s",
+                            response.status_code, overpass_url,
+                        )
                     continue
                 if response.status_code != 200:
                     last_error = Exception(f"HTTP {response.status_code} from {overpass_url}")
-                    _logger.info(
-                        "Overpass attempt failed: HTTP %s from %s", response.status_code, overpass_url
-                    )
+                    if not quiet:
+                        _logger.info(
+                            "Overpass attempt failed: HTTP %s from %s", response.status_code, overpass_url
+                        )
                     continue
 
                 # Some servers return HTML/plain text on rate-limit; guard JSON parsing
@@ -136,9 +143,10 @@ def _fetch_overpass_with_retry(query, timeout=60, max_retries=5, initial_delay=5
                         data = response.json()
                     except Exception as e:
                         last_error = e
-                        _logger.info(
-                            "Overpass attempt failed: non-JSON response from %s (%s)", overpass_url, e
-                        )
+                        if not quiet:
+                            _logger.info(
+                                "Overpass attempt failed: non-JSON response from %s (%s)", overpass_url, e
+                            )
                         continue
                 else:
                     data = response.json()
@@ -146,7 +154,8 @@ def _fetch_overpass_with_retry(query, timeout=60, max_retries=5, initial_delay=5
                 # Validate structure
                 if not isinstance(data, dict) or "elements" not in data:
                     last_error = Exception(f"Malformed Overpass response from {overpass_url}")
-                    _logger.info("Overpass attempt failed: malformed response from %s", overpass_url)
+                    if not quiet:
+                        _logger.info("Overpass attempt failed: malformed response from %s", overpass_url)
                     continue
 
                 # Success!
@@ -162,24 +171,28 @@ def _fetch_overpass_with_retry(query, timeout=60, max_retries=5, initial_delay=5
                 # on every retry cycle.
                 last_error = Exception(f"Connection error from {overpass_url}: {e}")
                 dead_endpoints.add(overpass_url)
-                _logger.info(
-                    "Overpass endpoint unreachable, marking dead for this call: %s (%s)",
-                    overpass_url, e,
-                )
+                if not quiet:
+                    _logger.info(
+                        "Overpass endpoint unreachable, marking dead for this call: %s (%s)",
+                        overpass_url, e,
+                    )
                 continue
             except requests.exceptions.Timeout:
                 # A read timeout (connection succeeded, server was slow) is
                 # transient - the endpoint stays eligible for later retries.
                 last_error = Exception(f"Timeout after {timeout}s from {overpass_url}")
-                _logger.info("Overpass attempt failed: timeout after %ss from %s", timeout, overpass_url)
+                if not quiet:
+                    _logger.info("Overpass attempt failed: timeout after %ss from %s", timeout, overpass_url)
                 continue
             except Exception as e:
                 last_error = e
-                _logger.info("Overpass attempt failed: %s from %s", e, overpass_url)
+                if not quiet:
+                    _logger.info("Overpass attempt failed: %s from %s", e, overpass_url)
                 continue
 
         if endpoints and all(ep in dead_endpoints for ep in endpoints):
-            _logger.info("All Overpass endpoints are dead; aborting early without further backoff.")
+            if not quiet:
+                _logger.info("All Overpass endpoints are dead; aborting early without further backoff.")
             break
 
     raise DownloaderError(
@@ -532,7 +545,7 @@ def create_rings_from_ways(way_ids, ways, nodes):
     return rings
 
 @cached_download
-def load_gdf_from_openstreetmap(rectangle_vertices, floor_height=3.0):
+def load_gdf_from_openstreetmap(rectangle_vertices, floor_height=3.0, quiet=False):
     """Download and process building footprint data from OpenStreetMap.
     
     This function:
@@ -543,6 +556,9 @@ def load_gdf_from_openstreetmap(rectangle_vertices, floor_height=3.0):
     
     Args:
         rectangle_vertices (list): List of (lon, lat) coordinates defining the bounding box
+        floor_height (float): Height in meters assigned per building level when
+            the source has no explicit height.
+        quiet (bool): If True, skip download-cache progress logs. Defaults to False.
         
     Returns:
         geopandas.GeoDataFrame: GeoDataFrame containing building footprints with properties:
@@ -574,7 +590,7 @@ def load_gdf_from_openstreetmap(rectangle_vertices, floor_height=3.0):
     """
     
     # Fetch data from Overpass API with retry logic
-    data = _fetch_overpass_with_retry(overpass_query, timeout=60)
+    data = _fetch_overpass_with_retry(overpass_query, timeout=60, quiet=quiet)
     
     # Build a mapping from (type, id) to element
     id_map = {}
@@ -832,9 +848,15 @@ def load_gdf_from_openstreetmap(rectangle_vertices, floor_height=3.0):
                             feature['properties']['role'] = member['role']
                             features.append(feature)
     
-    # Convert features list to GeoDataFrame
+    # Convert features list to GeoDataFrame. An empty Overpass result used
+    # to return a frame with no geometry column, and building rasterization
+    # then crashed (ADR 0075).
     if not features:
-        return gpd.GeoDataFrame()
+        return gpd.GeoDataFrame(
+            columns=['id', 'height', 'min_height', 'geometry'],
+            geometry='geometry',
+            crs="EPSG:4326",
+        )
         
     geometries = []
     properties_list = []
@@ -1015,7 +1037,7 @@ def get_classification(tags):
     return None, None
 
 @cached_download
-def load_land_cover_gdf_from_osm(rectangle_vertices_ori):
+def load_land_cover_gdf_from_osm(rectangle_vertices_ori, quiet=False):
     """Load and classify land cover data from OpenStreetMap.
     
     This function:
@@ -1027,6 +1049,7 @@ def load_land_cover_gdf_from_osm(rectangle_vertices_ori):
     
     Args:
         rectangle_vertices_ori (list): List of (lon, lat) coordinates defining the area
+        quiet (bool): If True, skip the Overpass fetch and GeoJSON conversion prints.
         
     Returns:
         geopandas.GeoDataFrame: GeoDataFrame with:
@@ -1089,11 +1112,13 @@ def load_land_cover_gdf_from_osm(rectangle_vertices_ori):
     )
 
     # Fetch data from Overpass API with retry logic
-    print("Fetching data from Overpass API...")
-    data = _fetch_overpass_with_retry(query, timeout=60)
+    if not quiet:
+        print("Fetching data from Overpass API...")
+    data = _fetch_overpass_with_retry(query, timeout=60, quiet=quiet)
 
     # Convert OSM data to GeoJSON format using our custom converter instead of json2geojson
-    print("Converting data to GeoJSON format...")
+    if not quiet:
+        print("Converting data to GeoJSON format...")
     geojson_data = osm_json_to_geojson(data)
 
     # Create shapely polygon from rectangle vertices (in lon,lat order)
@@ -1253,14 +1278,19 @@ def load_land_cover_gdf_from_osm(rectangle_vertices_ori):
                 geometries.append(poly)
                 properties.append({'class': classification_name})
 
-    # Create GeoDataFrame
+    # Create GeoDataFrame. An empty Overpass result used to omit the
+    # 'class' column, and land-cover rasterization then crashed with
+    # KeyError (ADR 0072).
+    if not properties:
+        return gpd.GeoDataFrame(
+            columns=['class', 'geometry'], geometry='geometry', crs="EPSG:4326")
     gdf = gpd.GeoDataFrame(properties, geometry=geometries, crs="EPSG:4326")
     return gdf
 
 
 def load_tree_gdf_from_osm(rectangle_vertices, default_top_height=10.0, default_trunk_height=4.0,
                             default_crown_diameter=None, default_crown_ratio=0.6,
-                            include_polygons=True):
+                            include_polygons=True, quiet=False):
     """Download and process individual tree data and tree land cover polygons from OpenStreetMap.
     
     This function downloads tree point data (natural=tree) and optionally tree land cover
@@ -1302,6 +1332,7 @@ def load_tree_gdf_from_osm(rectangle_vertices, default_top_height=10.0, default_
             Defaults to 0.6 (e.g., a 10m tall tree would have a 6m crown diameter).
         include_polygons (bool): If True, also download tree land cover polygons (forests,
             woods, tree_rows). Defaults to True. Set to False to only get individual trees.
+        quiet (bool): If True, skip the downloaded-tree count print. Defaults to False.
             
     Returns:
         geopandas.GeoDataFrame: GeoDataFrame containing tree features with columns:
@@ -1369,7 +1400,7 @@ def load_tree_gdf_from_osm(rectangle_vertices, default_top_height=10.0, default_
         """
     
     # Fetch data from Overpass API with retry logic
-    data = _fetch_overpass_with_retry(overpass_query, timeout=60)
+    data = _fetch_overpass_with_retry(overpass_query, timeout=60, quiet=quiet)
     
     # Build index of nodes and ways for polygon reconstruction
     nodes = {}
@@ -1641,6 +1672,7 @@ def load_tree_gdf_from_osm(rectangle_vertices, default_top_height=10.0, default_
     # Report counts
     point_count = len(gdf[gdf['geometry_type'] == 'point'])
     polygon_count = len(gdf[gdf['geometry_type'] == 'polygon'])
-    print(f"  Downloaded {point_count} individual trees and {polygon_count} tree polygons from OSM")
+    if not quiet:
+        print(f"  Downloaded {point_count} individual trees and {polygon_count} tree polygons from OSM")
     
     return gdf

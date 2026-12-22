@@ -35,14 +35,21 @@ def _validate_meshsize(meshsize: float) -> None:
 
 
 def _ensure_active_geometry(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
-    """Ensure *gdf* has an active geometry column, returning the (possibly fixed) GeoDataFrame."""
+    """Ensure *gdf* has an active geometry column, returning the (possibly fixed) GeoDataFrame.
+
+    Building and land-cover rasterizers already reject a table without
+    geometry. Vegetation and DEM rasterization used to fail later with a
+    GeoPandas AttributeError (ADR 0107).
+    """
+    if gdf is None:
+        raise ValueError("GeoDataFrame must have a geometry column.")
     try:
         _ = gdf.crs  # fast check – succeeds when geometry column is active
         return gdf
     except AttributeError:
-        if 'geometry' in gdf.columns:
+        if hasattr(gdf, "columns") and 'geometry' in gdf.columns:
             return gdf.set_geometry('geometry')
-        raise
+        raise ValueError("GeoDataFrame must have a geometry column.")
 
 
 def create_vegetation_height_grid_from_gdf_polygon(
@@ -119,9 +126,12 @@ def create_dem_grid_from_gdf_polygon(
 
     Uses :func:`compute_cell_center_coords` so rotated rectangles are handled
     correctly.
+
+    ``None`` and an empty table mean there is no terrain to sample. CityGML
+    returns ``None`` when a tile has no relief, and interpolating that used to
+    crash generation (ADR 0097).
     """
     _validate_meshsize(mesh_size)
-    terrain_gdf = normalize_gdf_crs(_ensure_active_geometry(terrain_gdf))
 
     if isinstance(polygon, Polygon):
         rectangle_vertices = list(polygon.exterior.coords[:-1])
@@ -140,6 +150,13 @@ def create_dem_grid_from_gdf_polygon(
     if nx <= 1 and ny <= 1 and dx < mesh_size and dy < mesh_size:
         warnings.warn("Rectangle is smaller than mesh_size; returning empty array.")
         return np.array([])
+
+    # No samples: a flat DEM of the model shape. Empty interpolation used to
+    # fill the grid with NaN, and voxelization then failed on that NaN.
+    if terrain_gdf is None or len(terrain_gdf) == 0:
+        return np.zeros((nx, ny), dtype=float)
+
+    terrain_gdf = normalize_gdf_crs(_ensure_active_geometry(terrain_gdf))
 
     center_lons = cc["lons"].ravel()
     center_lats = cc["lats"].ravel()
@@ -184,6 +201,10 @@ def create_dem_grid_from_gdf_polygon(
     dem_grid[elev.index.to_numpy()] = elev.to_numpy()
 
     dem_grid = dem_grid.reshape(nx, ny)
+    # Points with only NaN elevations still interpolate to an all-NaN grid.
+    # Voxelization cannot turn that into a height, so reject it here.
+    if dem_grid.size and not np.isfinite(dem_grid).any():
+        raise ValueError("terrain_gdf has no finite elevation values.")
     return dem_grid
 
 
@@ -289,7 +310,13 @@ def create_canopy_grids_from_tree_gdf(
         tuple: (canopy_height_grid, canopy_bottom_height_grid)
     """
     if tree_gdf is None or len(tree_gdf) == 0:
-        return np.array([]), np.array([])
+        # Empty 1-D arrays used to escape here. Sequential get_voxcity then
+        # failed the voxel shape check, and parallel mode treated the mismatch
+        # as a Static canopy fallback (ADR 0093).
+        _validate_meshsize(meshsize)
+        grid_shape = require_grid_geometry(rectangle_vertices, meshsize)["grid_size"]
+        zeros = np.zeros(grid_shape, dtype=float)
+        return zeros, zeros.copy()
 
     _validate_meshsize(meshsize)
     required_cols = ['top_height', 'bottom_height', 'crown_diameter', 'geometry']

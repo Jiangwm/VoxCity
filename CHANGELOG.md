@@ -24,6 +24,12 @@
   chain reads. Internal forwarding (global -> direct/diffuse, cumulative ->
   instantaneous) stays silent; the known-key sets are drift-tested against an
   AST harvest of the chain (ADR 0043).
+- The ENVI-met entry points (`export_inx`, `create_xml_content`,
+  `generate_edb_file`, `EnvimetExporter.export`) warn the same way about
+  keywords they do not read (ADR 0044).
+- The remaining exporters (`export_cityles`, `export_geotiffs`, and the
+  CityLES / GeoTIFF / NetCDF / MagicaVoxel / OBJ adapters) warn the same way
+  about keywords they do not read (ADR 0045).
 
 ### Fixed
 
@@ -74,6 +80,313 @@
   invalidates the field caches of every GPU module. Previously the solar ray
   tracer kept fields from the destroyed runtime and the next direct/global
   call segfaulted the interpreter (ADR 0042).
+- ENVI-met export now writes the documented `model_description` into the INX
+  file. Previously it only read the misspelled `model_desctiption`, so the
+  README example left the default placeholder in place. The misspelling is
+  still accepted as an alias (ADR 0044).
+- `MagicaVoxelExporter.export` and `OBJExporter.export` no longer swallow
+  write failures and re-raise a misleading `TypeError`. The original
+  exception is propagated (ADR 0046).
+- `max_voxel_ram_mb` now raises `MemoryError` when the estimated voxel grid
+  exceeds the limit, as documented. Previously the raise was swallowed and
+  the grid was allocated anyway (ADR 0047).
+- `get_voxcity_CityGML` no longer swallows CRS conversion failures. A failed
+  `to_crs` used to leave `extras['building_gdf']` in the loader CRS
+  (EPSG:6697), so lon/lat landmark queries missed projected footprints
+  (ADR 0048).
+- `get_voxcity_CityGML` now honours `voxel_dtype`, `max_voxel_ram_mb` and
+  `print_class_info`, matching `get_voxcity`. Previously those known keywords
+  were ignored, so a CityGML run could not enforce the voxel RAM limit or
+  change the voxel dtype (ADR 0049).
+- `get_voxcity_CityGML` now masks canopy under buildings by default and
+  honours `target_voxel_shape`, matching `get_voxcity`. Previously both known
+  keywords were ignored (ADR 0050).
+- CityLES `under_tree_cityles_code` now raises `ValueError` when the value is
+  not an integer code. Previously an invalid override was swallowed and the
+  exporter silently fell back to the class-name mapping (ADR 0051).
+- `get_voxcity` now writes `extras['selected_sources']` before the default
+  HDF5 save. Previously the default file omitted those sources, so a reload
+  lost `building_complement_height` (ADR 0052).
+- `get_voxcity` and `get_voxcity_CityGML` now raise when `target_voxel_shape`
+  cannot be applied. Previously the error was logged and the un-normalized
+  city was returned (ADR 0053).
+- `get_voxcity_CityGML` now writes `extras['selected_sources']` before the
+  default HDF5 save, matching `get_voxcity`. Previously a CityGML reload
+  lost `building_complement_height` (ADR 0054).
+- `mapvis=True` again draws land cover, building height, canopy height and
+  DEM on a basemap. The pipeline refactor kept the flag and dropped the
+  plots, so the option had become a silent no-op (ADR 0055).
+- `get_land_cover_classes` raises `ValueError` for an unknown source, and
+  CityLES export no longer swallows that failure. Previously an unknown
+  source made `export_landuse` write CityLES code 4 for every cell
+  (ADR 0056).
+- `get_voxcity_CityGML` now stores `building_source`, `canopy_height_source`
+  and `dem_source` on `city.extras`, matching the raster pipeline. Previously
+  NetCDF export wrote empty `building_source` and `dem_source` attributes
+  for CityGML models (ADR 0057).
+- `get_class_priority` raises `ValueError` for sources without a priority
+  table. Previously it returned `None`, and GDF land-cover rasterization
+  crashed with `AttributeError` (ADR 0058).
+- `voxcity generate` no longer opens grid plots (`gridvis`/`mapvis` stay
+  off). `-q` now also silences generator progress prints and the CLI
+  success lines (ADR 0059).
+- `get_voxcity` and `get_voxcity_CityGML` honour `quiet` and
+  `print_class_info` through voxelization. Previously the pipeline dropped
+  both flags, and CityGML ignored `quiet` for its own logs (ADR 0060).
+- Unknown `building_source` / `building_complementary_source` values raise
+  `ValueError`. Previously the raster path crashed with `UnboundLocalError`,
+  and CityGML silently skipped the complementary buildings. Supplying
+  `building_gdf` together with an OSM/Overture complement no longer fails
+  on an unassigned `floor_height` (ADR 0061).
+- Unknown `canopy_height_source` / `dem_source` values raise `ValueError`.
+  Previously an unavailable Earth Engine turned a misspelled name into
+  Static canopy zeros or a flat DEM. `SourceDemStrategy` still falls back
+  to a flat DEM when a known source fails to download (ADR 0062).
+- `get_voxcity` and `get_voxcity_CityGML` pass `quiet` through to the
+  default HDF5 save. Previously `quiet=True` still printed
+  `VoxCity results saved to ...` (ADR 0063).
+- Country lookup now calls `reverse_geocoder.search` with `verbose=False`.
+  Previously the first lookup printed `Loading formatted geocoded file...`,
+  including during `get_voxcity(..., quiet=True)` (ADR 0064).
+- `get_canopy_height_grid` and `get_voxcity_CityGML` now download
+  OpenStreetMap trees when `canopy_height_source="OpenStreetMap"`.
+  Previously that name fell through to Earth Engine and, offline, became
+  an all-zero canopy (ADR 0065).
+- `get_voxcity_CityGML` now stores the downloaded OpenStreetMap tree
+  table on `city.extras['tree_gdf']`, matching the raster pipeline.
+  Previously the tree editor opened an empty table for those models
+  (ADR 0066).
+- `get_voxcity` and `get_voxcity_CityGML` now store a GeoDataFrame
+  canopy's tree table on `city.extras['tree_gdf']`. Previously the
+  canopy grid was built from those trees, but the tree editor opened
+  an empty table (ADR 0067).
+- Unknown `land_cover_source` values raise `ValueError` before any
+  download. Previously an unavailable Earth Engine turned a misspelled
+  name into an OpenStreetMap land-cover grid (ADR 0068).
+- Complementary Open Building / DSM-DTM raster `ValueError`s now
+  propagate. Previously a failed complementary rasterize was swallowed
+  and the model kept only the base building heights (ADR 0069).
+- `quiet=True` now silences OpenStreetMap land-cover and tree
+  downloader progress prints. Previously `get_land_cover_grid` and
+  `get_canopy_height_grid` still printed Overpass fetch, GeoJSON
+  conversion, and downloaded-tree counts (ADR 0070).
+- `get_voxcity_CityGML(..., quiet=True)` now silences CityGML loader
+  progress prints and the file progress bar. Previously the loader
+  still printed how many CityGML files it found (ADR 0071).
+- An empty OpenStreetMap land-cover download now returns a GeoDataFrame
+  with a `class` column. Previously rasterization crashed with
+  `KeyError: 'class'` (ADR 0072).
+- `quiet=True` now silences Microsoft Building Footprints and
+  OpenEarthMapJapan download progress prints. Previously those
+  generators still printed `Downloading geojson files` and
+  `Downloading tiles` (ADR 0073).
+- An empty Microsoft Building Footprints download now returns a
+  GeoDataFrame with a `height` column. Previously building
+  rasterization crashed with `KeyError: 'height'` (ADR 0074).
+- An empty OpenStreetMap building download now returns a GeoDataFrame
+  with a geometry column. Previously building rasterization crashed
+  because the empty frame had no active geometry (ADR 0075).
+- `quiet=True` now silences Overture building-join diagnostic prints.
+  Previously `get_building_height_grid(..., "Overture", quiet=True)`
+  still printed column names and the combined row count (ADR 0076).
+- EUBUCCO and GBA building loads that return `None` for an uncovered
+  rectangle now produce an empty building grid. Previously
+  `get_building_height_grid` crashed with `AttributeError` (ADR 0077).
+- `get_voxcity_CityGML` stores CityGML vegetation on
+  `city.extras['tree_gdf']` in the tree-editor schema. Previously the
+  canopy grid used those objects, but the tree editor opened an empty
+  table (ADR 0078).
+- `get_voxcity_CityGML` complementary building downloads now write to
+  the requested `output_dir`. Previously `output_dir` was popped before
+  those downloads, so they always used the default `output` directory
+  (ADR 0079).
+- Importing the EUBUCCO downloader no longer calls `logging.basicConfig`.
+  `quiet=True` also silences the uncovered-area EUBUCCO error. Previously
+  importing the generator reconfigured the root logger, and
+  `get_building_height_grid(..., "EUBUCCO v0.1", quiet=True)` still logged
+  that the target area had no EUBUCCO data (ADR 0080).
+- `quiet=True` now silences Dynamic World and ESRI land-cover export
+  progress prints. Previously `get_land_cover_grid(..., quiet=True)`
+  still printed the selected image date and the saved GeoTIFF path
+  (ADR 0081).
+- `quiet=True` now silences GSI DEM product-choice progress logs.
+  Previously `get_dem_grid(..., "GSI DEM Japan", quiet=True)` still
+  logged which GSI resolution was written (ADR 0082).
+- `quiet=True` now silences the building rasterizer's missing-height
+  count. Previously `get_building_height_grid(..., quiet=True)` still
+  logged how many footprints had no height (ADR 0083).
+- `quiet=True` now silences ocean-detection progress logs. Previously
+  `get_land_cover_grid(..., "OpenStreetMap", quiet=True)` still logged
+  how many cells were classified as water (ADR 0084).
+- `quiet=True` now silences the GeoPackage opening log. Previously
+  `get_building_height_grid(..., "Local file", quiet=True)` still logged
+  `Opening GPKG file` (ADR 0085).
+- `quiet=True` now silences complementary building-height assignment logs.
+  Previously `get_building_height_grid(..., quiet=True)` still logged how
+  many missing heights were filled from the complementary source (ADR 0086).
+- `quiet=True` now silences the GSI 3D Basic Map building-count log.
+  Previously `get_building_height_grid(..., "GSI 3D Basic Map", quiet=True)`
+  still logged how many buildings were loaded (ADR 0087).
+- `quiet=True` now silences file-download success and retry logs.
+  Previously `get_building_height_grid(..., "Microsoft Building Footprints",
+  quiet=True)` still logged `File downloaded successfully` (ADR 0088).
+- `quiet=True` now silences download-cache progress logs. Previously a
+  second `get_building_height_grid(..., "OpenStreetMap", quiet=True)` still
+  logged `Using cached` (ADR 0089).
+- `quiet=True` now silences Overpass retry and failed-attempt logs.
+  Previously `get_building_height_grid(..., "OpenStreetMap", quiet=True)`
+  still logged `Overpass attempt failed` after an HTTP 500 (ADR 0090).
+- `quiet=True` now silences AWS Open Data no-tile progress logs.
+  Previously `get_land_cover_grid(..., "ESA WorldCover", quiet=True)`
+  still logged `no tiles cover this area` (ADR 0091).
+- Building footprints without a `height` column now rasterize as missing
+  height. Previously a Local file GeoPackage or `building_gdf` with only
+  geometry raised `KeyError: 'height'` (ADR 0092).
+- An empty tree GeoDataFrame now produces zero canopy grids of the model
+  shape. Previously sequential `get_voxcity` failed the voxel shape check,
+  and parallel generation replaced the empty canopy with Static tree
+  heights from land cover (ADR 0093).
+- `quiet=True` now silences the auto-select country-detection log.
+  Previously `get_voxcity(..., quiet=True)` still logged
+  `Detected country for ROI center` when a data source was omitted
+  (ADR 0094).
+- `quiet=True` now silences the parallel canopy-repair progress log.
+  Previously a quiet parallel generation still logged
+  `Repairing canopy grid from land cover after parallel downloads`
+  (ADR 0095).
+- `update_voxcity(..., tree_gdf=empty, tree_gdf_mode="replace")` now
+  clears the canopy. Previously the empty table was stored on extras
+  while the previous canopy heights stayed in place (ADR 0096).
+- Missing terrain now produces a flat DEM of the model shape. Previously
+  CityGML with no relief crashed on `terrain_gdf=None`, and an empty
+  terrain table interpolated to all-NaN elevations that failed
+  voxelization (ADR 0097).
+- CityGML tiles with no buildings now produce an empty building grid.
+  Previously `get_voxcity_CityGML` crashed with `AttributeError` when the
+  loader returned `building_gdf=None` (ADR 0098).
+- GeoPackage loads now keep an existing `id` column. Previously
+  `building_source="Local file"` replaced those ids with row numbers, so
+  landmark lookup disagreed with the same footprints passed as a
+  GeoDataFrame (ADR 0099).
+- Landmark lookup now selects `MultiPolygon` building footprints. Previously
+  point and drawn-polygon queries skipped those buildings even though
+  rasterization wrote them into the id grid (ADR 0100).
+- Complementary GeoTIFF heights now fill `MultiPolygon` footprints that have
+  no height. Previously those buildings stayed at height 0 even when the
+  raster covered them (ADR 0101).
+- The building editor's area removal now deletes `MultiPolygon` footprints.
+  Previously those buildings were drawn on the map but skipped by the
+  removal polygon (ADR 0102).
+- `display_buildings_and_draw_polygon` now draws `MultiPolygon` building
+  footprints. Previously those buildings were omitted from the map even
+  though a plain `Polygon` in the same table was drawn (ADR 0103).
+- `create_land_cover_grid_from_gdf_polygon` now raises `ValueError` when the
+  input table has no `class` column. Previously it failed with
+  `KeyError: 'class'` (ADR 0104).
+- `create_building_height_grid_from_gdf_polygon` now raises `ValueError` when
+  the building table has no geometry column. Previously it failed with a
+  GeoPandas `AttributeError` (ADR 0105).
+- `create_land_cover_grid_from_gdf_polygon` now raises `ValueError` when the
+  input table has no geometry column. Previously a table with `class` but no
+  geometry failed with `AttributeError` (ADR 0106).
+- Vegetation and DEM GeoDataFrame rasterization now raise `ValueError` when
+  the input table has no geometry column. Previously those calls failed with
+  a GeoPandas `AttributeError` (ADR 0107).
+- `update_voxcity` now raises `ValueError` when a building or tree table has
+  no geometry column. Previously those updates failed with a GeoPandas
+  `AttributeError` (ADR 0108).
+- `get_voxcity_CityGML` now raises `ValueError` when a building, terrain or
+  vegetation table has no geometry column. Previously those runs failed with
+  a GeoPandas `AttributeError` (ADR 0109).
+- Landmark lookup now raises `ValueError` when the building table has no
+  geometry column. Previously those queries failed with a GeoPandas
+  `AttributeError` (ADR 0110).
+- `display_buildings_and_draw_polygon` and `edit_building` now raise
+  `ValueError` when the building table has no geometry column. Previously
+  those calls failed with a GeoPandas `AttributeError` (ADR 0111).
+- `create_tree_editor` now opens the tree editor. Previously every call
+  raised `TypeError` because it passed the tree table as the VoxCity
+  argument (ADR 0112).
+- `edit_tree` now raises `ValueError` when a tree or building table has no
+  geometry column. Previously those calls failed with a GeoPandas
+  `AttributeError` (ADR 0113).
+- `edit_landcover` and `build_building_geojson` now raise `ValueError` when
+  a building table has no geometry column. Previously those calls failed
+  with `AttributeError` (ADR 0114).
+- Complementary building-height extraction now raises `ValueError` when a
+  building table has no geometry column. Previously those calls failed with
+  a GeoPandas `AttributeError` (ADR 0115).
+- `process_building_footprints_by_overlap` now raises `ValueError` when a
+  building table has no geometry column. Previously that call failed with a
+  GeoPandas `AttributeError` (ADR 0116).
+- `visualize_numerical_gdf_on_basemap` and `visualize_point_gdf_on_basemap`
+  now raise `ValueError` when a table has no geometry column. Previously
+  those calls failed with a GeoPandas `AttributeError` (ADR 0117).
+- `filter_and_convert_gdf_to_geojson` now raises `ValueError` when a
+  building table has no geometry column. Previously that call failed with a
+  GeoPandas `AttributeError` (ADR 0118).
+- `vectorized_edge_values` and `get_network_values` now raise `ValueError`
+  when a polygon table has no geometry column. Previously those calls failed
+  with a GeoPandas `AttributeError` (ADR 0119).
+- Landmark lookup now returns row positions when a building table has no
+  `id` column. Previously those queries returned `None` even though
+  rasterization wrote row positions into the building id grid (ADR 0120).
+- `filter_and_convert_gdf_to_geojson` now raises `ValueError` when a
+  building table has no `height` column. Previously that call failed with
+  `KeyError: 'height'` (ADR 0121).
+- `fetch_elevations_for_points` now raises `ValueError` when a point or DEM
+  table has no geometry column. Previously those calls failed with a
+  GeoPandas `AttributeError` or `KeyError` (ADR 0122).
+- `vectorized_edge_values` and `get_network_values` now raise `ValueError`
+  when a polygon table has no value column. Previously those calls failed
+  with `KeyError` (ADR 0123).
+- `fetch_elevations_for_points` now raises `ValueError` when a DEM table
+  has no elevation column. Previously that call failed with `KeyError`
+  (ADR 0124).
+- `visualize_numerical_gdf_on_basemap` and `visualize_point_gdf_on_basemap`
+  now raise `ValueError` when a table has no value column. Previously
+  those calls failed with `KeyError` (ADR 0125).
+- `merge_gdfs_with_id_conflict_resolution` now raises `ValueError` when a
+  table has no geometry column. Previously merging two tables without
+  geometry returned a plain `DataFrame` (ADR 0126).
+- `gdf_to_geojson_dicts` now raises `ValueError` when a table has no
+  geometry column. Previously those calls returned features with
+  `geometry=None` (ADR 0127).
+- `create_land_cover_polygons` now raises `ValueError` when a land-cover
+  GeoJSON feature has no geometry or `class`. Previously those calls
+  failed with `KeyError` or `TypeError` (ADR 0128).
+- `filter_buildings` now raises `ValueError` when a building GeoJSON
+  feature has no geometry. Previously those calls failed with `KeyError`
+  or `TypeError` (ADR 0129).
+- `geojson_to_gdf` now raises `ValueError` when the input is `None` or a
+  feature is not a mapping. Previously those calls failed with
+  `TypeError` or `AttributeError` (ADR 0130).
+- `get_buildings_in_drawn_polygon` now raises `ValueError` when a drawn
+  polygon has no `vertices`. Previously those calls failed with
+  `KeyError` or `TypeError` (ADR 0131).
+- `find_building_containing_point` now raises `ValueError` when the
+  target point is missing or incomplete. Previously those calls failed
+  with `TypeError` or `IndexError` (ADR 0132).
+- `load_gdf_from_multiple_gz` now raises `ValueError` when the path
+  list is `None` or a path is `None`. Previously those calls failed
+  with `TypeError` (ADR 0133).
+- `filter_buildings` now raises `ValueError` when the plotting box is
+  missing. Previously those calls failed with `AttributeError` (ADR 0134).
+- `get_polygon_vertices` now raises `ValueError` when a drawn polygon
+  has no `vertices`, or when an id lookup has no `id`. Previously those
+  calls failed with `KeyError` or `TypeError` (ADR 0135).
+- `merge_gdfs_with_id_conflict_resolution` now raises `ValueError` when
+  `id_columns` is `None`. Previously that call failed with `TypeError`
+  (ADR 0136).
+- `extract_building_heights_from_geotiff` now raises `ValueError` when
+  the GeoTIFF path is `None`. Previously that call failed with
+  `TypeError` (ADR 0137).
+- `get_gdf_from_gpkg` now raises `ValueError` when the GeoPackage path
+  is `None`. Previously that call failed with `DataSourceError`
+  (ADR 0138).
+- `filter_and_convert_gdf_to_geojson` now raises `ValueError` when the
+  rectangle vertices are missing, empty, or incomplete. Previously a
+  missing rectangle returned an empty list (ADR 0139).
 
 ### Performance
 

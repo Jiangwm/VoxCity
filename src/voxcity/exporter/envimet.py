@@ -31,6 +31,7 @@ from ..geoprocessor.raster import apply_operation, translate_array, group_and_la
 from ..geoprocessor.utils import get_city_country_name_from_rectangle, get_timezone_info
 from ..utils.lc import convert_land_cover
 from ..models import VoxCity
+from ..utils.kwargs_check import warn_unknown_kwargs
 from ..utils.logging import get_logger
 
 _logger = get_logger(__name__)
@@ -225,6 +226,56 @@ def prepare_grids(building_height_grid_ori, building_id_grid_ori, canopy_height_
 
     return building_height_grid, building_id_grid, land_cover_veg_grid, land_cover_mat_grid, canopy_height_grid, dem_grid
 
+# Keys create_xml_content() may read. Filled from the AST harvest (ADR 0044).
+_CREATE_XML_CONTENT_KWARGS = frozenset({
+    'author_name',
+    'common_roof_material',
+    'common_wall_material',
+    'domain_building_max_height_ratio',
+    'min_grids_Z',
+    'model_description',
+    'model_desctiption',
+    'rooftop_vegetation',
+    'startStretch',
+    'useTelescoping_grid',
+    'verticalStretch',
+})
+
+# Keys export_inx() and the functions it forwards **kwargs to may read.
+# Includes create_xml_content's named parameters: **kwargs can bind them
+# (ADR 0043 prefers a wide known set over false positives).
+_EXPORT_INX_KWARGS = frozenset({
+    'author_name',
+    'building_height_grid',
+    'building_id_grid',
+    'canopy_height_grid',
+    'common_roof_material',
+    'common_wall_material',
+    'dem_grid',
+    'domain_building_max_height_ratio',
+    'envimet_mapping',
+    'generate_plant_db',
+    'lad',
+    'land_cover_mat_grid',
+    'land_cover_veg_grid',
+    'meshsize',
+    'min_grids_Z',
+    'model_description',
+    'model_desctiption',
+    'rectangle_vertices',
+    'rooftop_vegetation',
+    'startStretch',
+    'trunk_height_ratio',
+    'useTelescoping_grid',
+    'verticalStretch',
+})
+
+_GENERATE_EDB_FILE_KWARGS = frozenset({
+    'lad',
+    'output_dir',
+    'trunk_height_ratio',
+})
+
 def create_xml_content(building_height_grid, building_id_grid, land_cover_veg_grid, land_cover_mat_grid, canopy_height_grid, dem_grid, meshsize, rectangle_vertices, **kwargs):
     """Create XML content for ENVI-met INX file.
     
@@ -242,7 +293,9 @@ def create_xml_content(building_height_grid, building_id_grid, land_cover_veg_gr
         rectangle_vertices (list): Vertices defining model area as [(lon, lat), ...]
         **kwargs: Additional keyword arguments:
             - author_name (str): Name of model author
-            - model_description (str): Description of model
+            - model_description (str): Description of model. The historical
+              misspelling ``model_desctiption`` is still accepted.
+
             - domain_building_max_height_ratio (float): Ratio of domain height to max building height
             - useTelescoping_grid (bool): Whether to use telescoping grid
             - verticalStretch (float): Vertical stretch factor
@@ -263,6 +316,7 @@ def create_xml_content(building_height_grid, building_id_grid, land_cover_veg_gr
         - Sets appropriate defaults for optional parameters
         - Includes all required ENVI-met model settings
     """
+    warn_unknown_kwargs("create_xml_content", kwargs, _CREATE_XML_CONTENT_KWARGS)
     # XML template defining the structure of an ENVI-met INX file
     xml_template = """<ENVI-MET_Datafile>
     <Header>
@@ -366,13 +420,19 @@ def create_xml_content(building_height_grid, building_id_grid, land_cover_veg_gr
     author_name = kwargs.get('author_name')
     if author_name is None:
         author_name = "[Enter model author name]"
-    model_desctiption = kwargs.get('model_desctiption')
-    if model_desctiption is None:
-        model_desctiption = "[Enter model desctription]"
+    # README, the docstring and callers use ``model_description``. The original
+    # implementation read the misspelling ``model_desctiption``, so the
+    # documented keyword never reached the INX file (ADR 0044). Prefer the
+    # documented name; keep the misspelling as a silent alias.
+    model_description = kwargs.get('model_description')
+    if model_description is None:
+        model_description = kwargs.get('model_desctiption')
+    if model_description is None:
+        model_description = "[Enter model description]"
 
     # Replace location-related placeholders in template
     placeholders = {
-        "$modelDescription$": model_desctiption,
+        "$modelDescription$": model_description,
         "$modelAuthor$": author_name,
         "$modelRotation$": "0",
         "$projectionSystem$": "GCS_WGS_1984",
@@ -567,6 +627,8 @@ def export_inx(city: VoxCity, output_directory: str, file_basename: str = 'voxci
               projectdatabase.edb next to the INX so 3D-plant IDs resolve in
               ENVI-met. Register it as the project plant database in ENVI-met
               Spaces.
+            - model_description (str): Description written into the INX file.
+              The historical misspelling ``model_desctiption`` is still accepted.
             - Other kwargs are passed to create_xml_content().
 
     Notes:
@@ -575,6 +637,7 @@ def export_inx(city: VoxCity, output_directory: str, file_basename: str = 'voxci
         - Generates complete INX file with all required data
         - Uses standardized file naming convention
     """
+    warn_unknown_kwargs("export_inx", kwargs, _EXPORT_INX_KWARGS)
     # Resolve inputs from VoxCity
     meshsize = float(city.voxels.meta.meshsize)
     rectangle_vertices = city.extras.get("rectangle_vertices") or [(0.0, 0.0)] * 4
@@ -619,6 +682,7 @@ class EnvimetExporter:
     """Exporter adapter to write a VoxCity model to ENVI-met INX format."""
 
     def export(self, obj, output_directory: str, base_filename: str, **kwargs):
+        warn_unknown_kwargs("EnvimetExporter.export", kwargs, _EXPORT_INX_KWARGS)
         if not isinstance(obj, VoxCity):
             raise TypeError("EnvimetExporter expects a VoxCity instance")
         city: VoxCity = obj
@@ -650,7 +714,8 @@ def generate_edb_file(**kwargs):
         - Sets seasonal variation profiles
         - Creates complete ENVI-met plant database format
     """
-    
+    warn_unknown_kwargs("generate_edb_file", kwargs, _GENERATE_EDB_FILE_KWARGS)
+
     lad = kwargs.get('lad')
     if lad is None:
         lad=1.0

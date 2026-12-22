@@ -12,6 +12,7 @@ import rasterio
 from affine import Affine
 
 from ..geoprocessor.raster.core import compute_grid_geometry, compute_cell_center_coords
+from ..utils.kwargs_check import warn_unknown_kwargs
 from ..utils.orientation import grid_to_rotated_raster
 
 __all__ = [
@@ -19,6 +20,15 @@ __all__ = [
     "export_geotiffs",
     "GeoTIFFExporter",
 ]
+
+# export_geotiffs currently reads no **kwargs keys (ADR 0045).
+_EXPORT_GEOTIFFS_KWARGS = frozenset()
+
+# GeoTIFFExporter.export forwards **kwargs onto export_geotiffs.
+_GEOTIFF_EXPORTER_KWARGS = frozenset({
+    "layers",
+    "write_readme",
+})
 
 
 def _north_up_affine_and_array(grid, rectangle_vertices, meshsize):
@@ -359,6 +369,7 @@ def export_geotiffs(city, output_directory, base_filename="voxcity", *,
     Returns a dict mapping written layer name -> path. When a README is written
     its path is included under the ``"readme"`` key.
     """
+    warn_unknown_kwargs("export_geotiffs", kwargs, _EXPORT_GEOTIFFS_KWARGS)
     from ..models import VoxCity
     if not isinstance(city, VoxCity):
         raise TypeError("export_geotiffs expects a VoxCity instance")
@@ -417,6 +428,7 @@ class GeoTIFFExporter:
     """Exporter adapter to write a VoxCity object's 2D layers to GeoTIFF files."""
 
     def export(self, obj, output_directory, base_filename, **kwargs):
+        warn_unknown_kwargs("GeoTIFFExporter.export", kwargs, _GEOTIFF_EXPORTER_KWARGS)
         from ..models import VoxCity
         if not isinstance(obj, VoxCity):
             raise TypeError("GeoTIFFExporter expects a VoxCity instance")

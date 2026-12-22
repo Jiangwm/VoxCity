@@ -10,13 +10,21 @@ from ..utils.logging import get_logger
 
 _logger = get_logger(__name__)
 
-def get_gdf_from_gpkg(gpkg_path, rectangle_vertices):
+def get_gdf_from_gpkg(gpkg_path, rectangle_vertices, quiet=False):
     """
     Read a GeoPackage file and convert it to a GeoDataFrame with consistent CRS.
 
     Note: rectangle_vertices is currently unused but kept for signature compatibility.
+
+    quiet: if True, skip the opening-file progress log. Defaults to False.
     """
-    _logger.info("Opening GPKG file: %s", gpkg_path)
+    # Complementary GeoTIFF extraction already raises ValueError when a
+    # required path is missing. This loader used to fail later with
+    # DataSourceError (ADR 0138).
+    if gpkg_path is None:
+        raise ValueError("GeoPackage path must be a path.")
+    if not quiet:
+        _logger.info("Opening GPKG file: %s", gpkg_path)
     gdf = gpd.read_file(gpkg_path)
 
     if gdf.crs is None:
@@ -24,7 +32,11 @@ def get_gdf_from_gpkg(gpkg_path, rectangle_vertices):
     elif gdf.crs != "EPSG:4326":
         gdf = gdf.to_crs(epsg=4326)
 
-    gdf['id'] = gdf.index
+    # Landmark lookup and the building id grid read this column. Overwriting a
+    # GeoPackage id with the row index made Local file models disagree with the
+    # same footprints passed as a GeoDataFrame (ADR 0099).
+    if "id" not in gdf.columns:
+        gdf["id"] = gdf.index
     return gdf
 
 
@@ -35,7 +47,14 @@ def load_gdf_from_multiple_gz(file_paths):
     """
     geojson_objects = []
 
+    # GeoJSON conversion already raises ValueError when the feature list
+    # is missing. This loader used to fail later with TypeError (ADR 0133).
+    if file_paths is None:
+        raise ValueError("Gzipped GeoJSON file paths must be a list.")
+
     for gz_file_path in file_paths:
+        if gz_file_path is None:
+            raise ValueError("Gzipped GeoJSON file path must be a path.")
         with gzip.open(gz_file_path, 'rt', encoding='utf-8') as file:
             for line in file:
                 try:

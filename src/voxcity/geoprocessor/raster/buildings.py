@@ -71,6 +71,23 @@ def _to_wgs84_if_projected(gdf):
     return gdf
 
 
+def _require_building_geometry(gdf):
+    """Return *gdf* with an active geometry column, or raise ValueError.
+
+    Tree rasterization already rejects a table without `geometry`. Building
+    rasterization used to fail later with a GeoPandas AttributeError (ADR 0105).
+    """
+    if gdf is None:
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+    try:
+        _ = gdf.geometry
+        return gdf
+    except AttributeError:
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns and hasattr(gdf, "set_geometry"):
+            return gdf.set_geometry("geometry")
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+
+
 def create_building_height_grid_from_gdf_polygon(
     gdf: gpd.GeoDataFrame,
     meshsize: float,
@@ -79,17 +96,22 @@ def create_building_height_grid_from_gdf_polygon(
     gdf_comp: Optional[gpd.GeoDataFrame] = None,
     geotiff_path_comp: Optional[str] = None,
     complement_building_footprints: Optional[bool] = None,
-    complement_height: Optional[float] = None
+    complement_height: Optional[float] = None,
+    quiet: bool = False,
 ):
     """
     Create a building height grid from GeoDataFrame data within a polygon boundary.
     Returns: (building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings)
+
+    quiet: if True, skip the missing-height progress log. Defaults to False.
     """
     _validate_meshsize(meshsize)
+    gdf = _require_building_geometry(gdf)
     # rectangle_vertices are lon/lat; footprints in a projected CRS (e.g. EPSG:3857)
     # used to miss the bbox test and yield an all-zero grid silently (ADR 0021).
     gdf = _to_wgs84_if_projected(gdf)
     if gdf_comp is not None:
+        gdf_comp = _require_building_geometry(gdf_comp)
         gdf_comp = _to_wgs84_if_projected(gdf_comp)
     geom = require_grid_geometry(rectangle_vertices, meshsize)
     origin = geom["origin"]
@@ -99,19 +121,24 @@ def create_building_height_grid_from_gdf_polygon(
 
     plotting_box = bbox_from_vertices(rectangle_vertices)
     filtered_gdf = gdf[gdf.geometry.intersects(plotting_box)].copy()
+    # Local-file and GeoDataFrame footprints may omit height. The missing-height
+    # count and later complement_height fill both read this column (ADR 0092).
+    if "height" not in filtered_gdf.columns:
+        filtered_gdf["height"] = 0
 
     zero_height_count = len(filtered_gdf[filtered_gdf['height'] == 0])
     nan_height_count = len(filtered_gdf[filtered_gdf['height'].isna()])
-    _logger.info(f"{zero_height_count+nan_height_count} of the total {len(filtered_gdf)} building footprint from the base data source did not have height data.")
+    if not quiet:
+        _logger.info(f"{zero_height_count+nan_height_count} of the total {len(filtered_gdf)} building footprint from the base data source did not have height data.")
 
     if gdf_comp is not None:
         filtered_gdf_comp = gdf_comp[gdf_comp.geometry.intersects(plotting_box)].copy()
         if complement_building_footprints:
-            filtered_gdf = complement_building_heights_from_gdf(filtered_gdf, filtered_gdf_comp)
+            filtered_gdf = complement_building_heights_from_gdf(filtered_gdf, filtered_gdf_comp, quiet=quiet)
         else:
-            filtered_gdf = extract_building_heights_from_gdf(filtered_gdf, filtered_gdf_comp)
+            filtered_gdf = extract_building_heights_from_gdf(filtered_gdf, filtered_gdf_comp, quiet=quiet)
     elif geotiff_path_comp:
-        filtered_gdf = extract_building_heights_from_geotiff(geotiff_path_comp, filtered_gdf)
+        filtered_gdf = extract_building_heights_from_geotiff(geotiff_path_comp, filtered_gdf, quiet=quiet)
 
     filtered_gdf = process_building_footprints_by_overlap(filtered_gdf, overlap_threshold=0.5)
 

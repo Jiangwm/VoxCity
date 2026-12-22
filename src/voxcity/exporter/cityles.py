@@ -15,11 +15,26 @@ import os
 import numpy as np
 from pathlib import Path
 from ..models import VoxCity
+from ..utils.kwargs_check import warn_unknown_kwargs
 from ..utils.logging import get_logger
 
 _logger = get_logger(__name__)
 
 __all__ = ["CityLesExporter", "export_cityles"]
+
+# export_cityles currently reads no **kwargs keys (ADR 0045).
+_EXPORT_CITYLES_KWARGS = frozenset()
+
+# CityLesExporter.export forwards **kwargs onto export_cityles named parameters.
+_CITYLES_EXPORTER_KWARGS = frozenset({
+    "building_material",
+    "canopy_bottom_height_grid",
+    "land_cover_source",
+    "tree_type",
+    "trunk_height_ratio",
+    "under_tree_cityles_code",
+    "under_tree_class_name",
+})
 
 # VoxCity standard land cover classes after conversion
 # Based on convert_land_cover function output (1-based indices)
@@ -179,13 +194,11 @@ def _get_source_name_mapping(land_cover_source):
 
 def _build_index_to_cityles_map(land_cover_source):
     """Build mapping: raw per-source index -> CityLES code, using source class order."""
-    try:
-        from voxcity.utils.lc import get_land_cover_classes
-        class_dict = get_land_cover_classes(land_cover_source)
-        class_names = list(class_dict.values())
-    except Exception:
-        # Fallback: no class list; return empty so default is used
-        class_names = []
+    from voxcity.utils.lc import get_land_cover_classes
+    # Unknown sources used to be swallowed here, leaving an empty map so
+    # export_landuse wrote CityLES code 4 for every cell (ADR 0056).
+    class_dict = get_land_cover_classes(land_cover_source)
+    class_names = list(class_dict.values())
 
     name_to_code = _get_source_name_mapping(land_cover_source)
     index_to_code = {}
@@ -204,10 +217,32 @@ def _resolve_under_tree_code(under_tree_class_name, under_tree_cityles_code, lan
     4) Default to 9 (Bare Land)
     """
     if under_tree_cityles_code is not None:
-        try:
+        # Documented as an explicit CityLES land-use code that takes precedence
+        # over the class name. Invalid values used to be swallowed and silently
+        # fell back to the class-name mapping (ADR 0051).
+        if isinstance(under_tree_cityles_code, bool):
+            raise ValueError(
+                "under_tree_cityles_code must be an integer CityLES land-use code, "
+                f"got {under_tree_cityles_code!r}"
+            )
+        if isinstance(under_tree_cityles_code, (int, np.integer)):
             return int(under_tree_cityles_code)
-        except Exception:
-            pass
+        if isinstance(under_tree_cityles_code, str):
+            try:
+                return int(under_tree_cityles_code.strip())
+            except ValueError as exc:
+                raise ValueError(
+                    "under_tree_cityles_code must be an integer CityLES land-use code, "
+                    f"got {under_tree_cityles_code!r}"
+                ) from exc
+        if isinstance(under_tree_cityles_code, (float, np.floating)):
+            as_float = float(under_tree_cityles_code)
+            if as_float.is_integer():
+                return int(as_float)
+        raise ValueError(
+            "under_tree_cityles_code must be an integer CityLES land-use code, "
+            f"got {under_tree_cityles_code!r}"
+        )
     name_to_code = _get_source_name_mapping(land_cover_source)
     code = name_to_code.get(under_tree_class_name)
     if code is None:
@@ -515,12 +550,14 @@ def export_cityles(city: VoxCity,
         Source of land cover data.  Auto-detected from VoxCity extras when
         omitted.
     **kwargs : dict
-        Additional parameters (for compatibility).
+        Additional parameters (for compatibility). Currently unused; unknown
+        keys emit a warning (ADR 0045).
     
     Returns:
     --------
     str : Path to output directory
     """
+    warn_unknown_kwargs("export_cityles", kwargs, _EXPORT_CITYLES_KWARGS)
     # Create output directory
     output_path = create_cityles_directories(output_directory)
     
@@ -618,6 +655,7 @@ class CityLesExporter:
     """Exporter adapter to write a VoxCity model to CityLES text files."""
 
     def export(self, obj, output_directory: str, base_filename: str, **kwargs):
+        warn_unknown_kwargs("CityLesExporter.export", kwargs, _CITYLES_EXPORTER_KWARGS)
         if not isinstance(obj, VoxCity):
             raise TypeError("CityLesExporter expects a VoxCity instance")
         city: VoxCity = obj

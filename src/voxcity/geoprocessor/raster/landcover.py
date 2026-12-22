@@ -103,7 +103,8 @@ def create_land_cover_grid_from_gdf_polygon(
     rectangle_vertices: List[Tuple[float, float]],
     default_class: str = 'Developed space',
     detect_ocean: bool = True,
-    land_polygon = "NOT_PROVIDED"
+    land_polygon = "NOT_PROVIDED",
+    quiet: bool = False,
 ) -> np.ndarray:
     """
     Create a grid of land cover classes from GeoDataFrame polygon data.
@@ -124,6 +125,7 @@ def create_land_cover_grid_from_gdf_polygon(
         land_polygon: Optional pre-computed land polygon from OSM coastlines.
                      If provided (including None), this is used directly.
                      If "NOT_PROVIDED", coastlines will be queried when detect_ocean=True.
+        quiet: If True, skip the ocean-detection progress logs. Defaults to False.
     
     Returns:
         2D numpy array of land cover class names
@@ -133,6 +135,23 @@ def create_land_cover_grid_from_gdf_polygon(
     import geopandas as gpd
     from rasterio import features
     from shapely.geometry import box, Polygon as ShapelyPolygon
+
+    # Vegetation and DEM GDF rasterizers already raise ValueError when the
+    # required value column is missing. A land-cover table without `class`
+    # used to fail later with KeyError (ADR 0104).
+    if gdf is None or "class" not in getattr(gdf, "columns", []):
+        raise ValueError("Land cover GeoDataFrame must have a 'class' column.")
+    # Building rasterization already rejects a table without geometry.
+    # A land-cover table with `class` but no geometry used to fail later
+    # with AttributeError (ADR 0106).
+    try:
+        _ = gdf.geometry
+    except AttributeError:
+        if "geometry" in gdf.columns and hasattr(gdf, "set_geometry"):
+            gdf = gdf.set_geometry("geometry")
+        else:
+            raise ValueError(
+                "Land cover GeoDataFrame must have a geometry column.")
 
     class_priority = get_class_priority(source)
 
@@ -285,7 +304,8 @@ def create_land_cover_grid_from_gdf_polygon(
                     if ocean_count > 0:
                         bb_grid[ocean_cells] = ocean_code
                         pct = 100 * ocean_count / bb_grid.size
-                        _logger.info(f"  Ocean detection: {ocean_count:,} cells ({pct:.1f}%) classified as '{ocean_class}'")
+                        if not quiet:
+                            _logger.info(f"  Ocean detection: {ocean_count:,} cells ({pct:.1f}%) classified as '{ocean_class}'")
                         
                 except Exception as e:
                     _logger.warning(f"  Warning: Ocean rasterization failed: {e}")
@@ -298,7 +318,8 @@ def create_land_cover_grid_from_gdf_polygon(
                     if ocean_count > 0:
                         bb_grid[ocean_cells] = ocean_code
                         pct = 100 * ocean_count / bb_grid.size
-                        _logger.info(f"  Ocean detection: {ocean_count:,} cells ({pct:.1f}%) classified as '{ocean_class}' (open ocean)")
+                        if not quiet:
+                            _logger.info(f"  Ocean detection: {ocean_count:,} cells ({pct:.1f}%) classified as '{ocean_class}' (open ocean)")
                         
         except Exception as e:
             _logger.warning(f"  Warning: Ocean detection failed: {e}")

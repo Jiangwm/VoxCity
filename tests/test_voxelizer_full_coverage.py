@@ -85,9 +85,10 @@ class TestVoxelizerGenerateCombined:
         bh, bmin, bid, lc, dem, tree = self._make_grids()
         bh[2, 2] = 100.0
         bmin[2, 2] = [[0.0, 100.0]]
-        # Should print warning but not crash (exception is caught)
-        vg = voxelizer.generate_combined(bh, bmin, bid, lc, dem, tree, print_class_info=False)
-        assert vg.ndim == 3
+        # Documented behaviour: exceeding max_voxel_ram_mb raises MemoryError
+        # (ADR 0047). The previous assertion accepted the swallowed raise.
+        with pytest.raises(MemoryError, match="exceeds limit"):
+            voxelizer.generate_combined(bh, bmin, bid, lc, dem, tree, print_class_info=False)
 
 
 class TestVoxelizerGenerateComponents:

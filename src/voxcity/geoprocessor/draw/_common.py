@@ -40,6 +40,49 @@ from ..geojson import (  # noqa: F401
 _LC_COLORS_BY_NAME = LC_COLORS_BY_NAME
 
 
+def require_building_geometry(building_gdf):
+    """Return *building_gdf* with an active geometry column, or raise ValueError.
+
+    Landmark lookup and building rasterization already reject a table without
+    geometry. The building map and editor used to fail later with a GeoPandas
+    AttributeError (ADR 0111).
+    """
+    if building_gdf is None:
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+    try:
+        _ = building_gdf.geometry
+        return building_gdf
+    except AttributeError:
+        if (
+            hasattr(building_gdf, "columns")
+            and "geometry" in building_gdf.columns
+            and hasattr(building_gdf, "set_geometry")
+        ):
+            return building_gdf.set_geometry("geometry")
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+
+
+def require_tree_geometry(tree_gdf):
+    """Return *tree_gdf* with an active geometry column, or raise ValueError.
+
+    Tree rasterization already rejects a table without geometry. The tree
+    editor used to fail later with a GeoPandas AttributeError (ADR 0113).
+    """
+    if tree_gdf is None:
+        raise ValueError("Tree GeoDataFrame must have a geometry column.")
+    try:
+        _ = tree_gdf.geometry
+        return tree_gdf
+    except AttributeError:
+        if (
+            hasattr(tree_gdf, "columns")
+            and "geometry" in tree_gdf.columns
+            and hasattr(tree_gdf, "set_geometry")
+        ):
+            return tree_gdf.set_geometry("geometry")
+        raise ValueError("Tree GeoDataFrame must have a geometry column.")
+
+
 # ─────────────────────────────────────────────────────────────
 # Basemap tile layers
 # ─────────────────────────────────────────────────────────────

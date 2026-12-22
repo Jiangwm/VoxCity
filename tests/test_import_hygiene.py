@@ -93,8 +93,9 @@ def test_reverse_geocoder_uses_single_process_mode(monkeypatch):
 
     calls = {}
 
-    def fake_search(coords, mode=2):
+    def fake_search(coords, mode=2, verbose=True):
         calls["mode"] = mode
+        calls["verbose"] = verbose
         return [{"cc": "JP", "name": "Tokyo"}]
 
     monkeypatch.setitem(
@@ -105,4 +106,5 @@ def test_reverse_geocoder_uses_single_process_mode(monkeypatch):
     utils._country_name_cache.clear()
     name = utils.get_country_name(139.6503, 35.6762)
     assert calls["mode"] == 1
+    assert calls["verbose"] is False
     assert name == "Japan"

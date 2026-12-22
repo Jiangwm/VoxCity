@@ -99,6 +99,11 @@ class TestGetLandCoverClasses:
             assert len(key) == 3
             assert all(isinstance(v, int) for v in key)
 
+    def test_unknown_source_raises(self):
+        """Unknown sources raise ValueError instead of UnboundLocalError."""
+        with pytest.raises(ValueError, match="Unknown land cover source"):
+            get_land_cover_classes("NotASource")
+
 
 class TestGetNearestClass:
     """Tests for get_nearest_class function."""
@@ -208,6 +213,11 @@ class TestGetClassPriority:
         # Should be highest number (lowest priority)
         max_priority = max(priorities.values())
         assert priorities['No Data'] == max_priority
+
+    def test_unsupported_source_raises(self):
+        """Sources without a priority table raise ValueError, not return None."""
+        with pytest.raises(ValueError, match="No land cover class priority"):
+            get_class_priority("Urbanwatch")
 
     def test_all_standard_classes_covered(self):
         """Test all standard land cover classes have priorities."""

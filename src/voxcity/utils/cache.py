@@ -3,10 +3,11 @@
 Downloads are keyed by the wrapped function's fully-qualified name plus ALL of
 its bound arguments (positional and keyword, matched against the function's
 signature so equivalent calls hash the same regardless of calling
-convention). Parameters named ``output_dir`` or ``download_dir`` are excluded
-from the key, since they only control where files are staged on disk and do
-not affect the downloaded data itself -- two calls that differ only in
-``output_dir`` should hit the same cache entry. Results are stored as pickles
+convention). Parameters named ``output_dir``, ``download_dir``, or ``quiet``
+are excluded from the key, since they only control where files are staged
+on disk or whether progress is printed and do not affect the downloaded
+data itself -- two calls that differ only in ``output_dir`` or ``quiet``
+should hit the same cache entry. Results are stored as pickles
 under a per-user cache directory. The cache is best-effort: any read/write
 failure falls back to a fresh download. Layout:
 
@@ -35,10 +36,11 @@ from .logging import get_logger
 
 _logger = get_logger(__name__)
 
-# Parameters that only control where files are staged on disk, not what data
-# is downloaded -- excluded from the cache key so a different output_dir
-# still hits the same cache entry.
-_EXCLUDED_PARAMS = {"output_dir", "download_dir"}
+# Parameters that only control where files are staged on disk, or whether
+# progress is printed, not what data is downloaded -- excluded from the
+# cache key so a different output_dir or quiet flag still hits the same
+# cache entry.
+_EXCLUDED_PARAMS = {"output_dir", "download_dir", "quiet"}
 
 
 def get_cache_dir() -> Path:
@@ -102,21 +104,25 @@ def cached_download(func):
 
         key = _cache_key(func, args, kwargs)
         path = get_cache_dir() / f"{key}.pkl"
+        quiet = bool(kwargs.get("quiet", False))
 
         if path.exists() and not force_refresh:
             try:
                 with open(path, "rb") as f:
                     value = pickle.load(f)
-                _logger.info("Using cached %s result (%s)", func.__name__, path.name)
+                if not quiet:
+                    _logger.info("Using cached %s result (%s)", func.__name__, path.name)
                 return value
             except Exception as e:  # corrupt cache: fall through to refresh
-                _logger.info("Cache read failed for %s (%s); re-downloading", func.__name__, e)
+                if not quiet:
+                    _logger.info("Cache read failed for %s (%s); re-downloading", func.__name__, e)
 
         value = func(*args, **kwargs)
         if _is_empty_result(value):
             # A stressed server can return a valid-but-empty payload; caching
             # it would silently pin "no data" for this rectangle forever.
-            _logger.info("Not caching empty %s result", func.__name__)
+            if not quiet:
+                _logger.info("Not caching empty %s result", func.__name__)
             return value
         try:
             # Write via a temp file + atomic replace so a concurrent reader or
@@ -129,7 +135,8 @@ def cached_download(func):
             with open(path.with_suffix(".meta.json"), "w") as f:
                 json.dump(meta, f)
         except Exception as e:  # cache write is best-effort
-            _logger.info("Cache write failed for %s: %s", func.__name__, e)
+            if not quiet:
+                _logger.info("Cache write failed for %s: %s", func.__name__, e)
         return value
 
     return wrapper

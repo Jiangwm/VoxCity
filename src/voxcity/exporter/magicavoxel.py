@@ -24,6 +24,7 @@ from pyvox.models import Vox
 from pyvox.writer import VoxWriter
 import os
 from ..visualizer import get_voxel_color_map
+from ..utils.kwargs_check import warn_unknown_kwargs
 from ..utils.logging import get_logger
 from ..utils.orientation import voxels_to_magicavoxel_axes
 
@@ -34,6 +35,10 @@ __all__ = [
     "export_magicavoxel_vox",
     "export_large_voxel_model",
 ]
+
+_MAGICAVOXEL_EXPORTER_KWARGS = frozenset({
+    "voxel_color_map",
+})
 
 def convert_colormap_and_array(original_map, original_array):
     """
@@ -304,10 +309,10 @@ def export_magicavoxel_vox(array, output_dir, base_filename='chunk', voxel_color
     # Accept VoxCity instance as first argument
     try:
         from ..models import VoxCity as _VoxCity
-        if isinstance(array, _VoxCity):
-            array = array.voxels.classes
-    except Exception:
-        pass
+    except ImportError:  # pragma: no cover - models is a hard dependency
+        _VoxCity = None
+    if _VoxCity is not None and isinstance(array, _VoxCity):
+        array = array.voxels.classes
 
     # Use default color map if none provided
     if voxel_color_map is None:
@@ -328,20 +333,18 @@ class MagicaVoxelExporter:
     """
 
     def export(self, obj, output_directory: str, base_filename: str, **kwargs):
+        warn_unknown_kwargs("MagicaVoxelExporter.export", kwargs, _MAGICAVOXEL_EXPORTER_KWARGS)
         import numpy as _np
         os.makedirs(output_directory, exist_ok=True)
-        try:
-            from ..models import VoxCity as _VoxCity
-            if isinstance(obj, _VoxCity):
-                export_magicavoxel_vox(
-                    obj.voxels.classes,
-                    output_directory,
-                    base_filename,
-                    voxel_color_map=kwargs.get("voxel_color_map"),
-                )
-                return output_directory
-        except Exception:
-            pass
+        from ..models import VoxCity as _VoxCity
+        if isinstance(obj, _VoxCity):
+            export_magicavoxel_vox(
+                obj.voxels.classes,
+                output_directory,
+                base_filename,
+                voxel_color_map=kwargs.get("voxel_color_map"),
+            )
+            return output_directory
 
         if isinstance(obj, _np.ndarray) and obj.ndim == 3:
             export_magicavoxel_vox(obj, output_directory, base_filename, voxel_color_map=kwargs.get("voxel_color_map"))

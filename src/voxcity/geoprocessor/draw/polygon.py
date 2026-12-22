@@ -8,14 +8,29 @@ Provides:
 
 from __future__ import annotations
 
-import shapely.geometry as geom
 from ipyleaflet import (
     Map,
     DrawControl,
     Polygon as LeafletPolygon,
 )
 
-from ._common import default_basemap_layer
+from ._common import default_basemap_layer, require_building_geometry
+
+# The map used to skip MultiPolygon footprints even though rasterization
+# and the building editor already treat them as buildings (ADR 0103).
+_FOOTPRINT_TYPES = frozenset({"Polygon", "MultiPolygon"})
+
+
+def _footprint_parts(geometry):
+    """Return the Polygon parts of a building footprint, or an empty list."""
+    if geometry is None:
+        return []
+    geom_type = getattr(geometry, "geom_type", None)
+    if geom_type not in _FOOTPRINT_TYPES or geometry.is_empty:
+        return []
+    if geom_type == "Polygon":
+        return [geometry]
+    return [part for part in geometry.geoms if part is not None and not part.is_empty]
 
 # Import VoxCity for type checking (avoid circular import with TYPE_CHECKING)
 try:
@@ -52,6 +67,9 @@ def display_buildings_and_draw_polygon(
         if rectangle_vertices is None:
             rectangle_vertices = voxcity.extras.get("rectangle_vertices", None)
 
+    if building_gdf is not None:
+        building_gdf = require_building_geometry(building_gdf)
+
     # Determine map center
     if rectangle_vertices is not None:
         lons = [v[0] for v in rectangle_vertices]
@@ -71,8 +89,8 @@ def display_buildings_and_draw_polygon(
     # Add building footprints
     if building_gdf is not None:
         for _idx, row in building_gdf.iterrows():
-            if isinstance(row.geometry, geom.Polygon):
-                coords = list(row.geometry.exterior.coords)
+            for part in _footprint_parts(row.geometry):
+                coords = list(part.exterior.coords)
                 lat_lon_coords = [(c[1], c[0]) for c in coords[:-1]]
                 bldg_layer = LeafletPolygon(
                     locations=lat_lon_coords,
@@ -138,6 +156,16 @@ def get_polygon_vertices(drawn_polygons, polygon_id=None):
     """
     if not drawn_polygons:
         return []
+    # Drawn-polygon building lookup already raises ValueError when vertices
+    # are missing. This extractor used to fail later with KeyError or
+    # TypeError (ADR 0135).
+    for polygon in drawn_polygons:
+        if polygon is None or not hasattr(polygon, "get"):
+            raise ValueError("Drawn polygon must have vertices.")
+        if polygon_id is not None and "id" not in polygon:
+            raise ValueError("Drawn polygon must have an id.")
+        if "vertices" not in polygon:
+            raise ValueError("Drawn polygon must have vertices.")
     if polygon_id is not None:
         for polygon in drawn_polygons:
             if polygon["id"] == polygon_id:

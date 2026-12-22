@@ -25,8 +25,9 @@ voxcity generate --bbox 2.33 48.86 2.35 48.87 --dem-source FABDEM --land-cover-s
 ```
 
 Downloaded rasters go to a temporary folder that is removed afterwards; pass
-`--work-dir DIR` to keep them. Add `-q` before the command to print only
-warnings.
+`--work-dir DIR` to keep them. `generate` does not open plots. Add `-q`
+before the command to print only warnings; `info` and `examples list` still
+print their results.
 
 ## Export
 

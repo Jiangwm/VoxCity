@@ -53,6 +53,8 @@ from ._common import (
     handle_area_mousemove,
     make_layer_toggle,
     make_status_setter,
+    require_building_geometry,
+    require_tree_geometry,
 )
 
 # Import VoxCity for type checking
@@ -65,7 +67,13 @@ except ImportError:
     pass
 
 
-def edit_tree(voxcity=None, initial_center=None, zoom=17):
+def edit_tree(
+    voxcity=None,
+    initial_center=None,
+    zoom=17,
+    tree_gdf=None,
+    rectangle_vertices=None,
+):
     """
     Interactive map editor for trees.
 
@@ -76,21 +84,24 @@ def edit_tree(voxcity=None, initial_center=None, zoom=17):
         voxcity (VoxCity, optional): VoxCity object for data extraction.
         initial_center (tuple, optional): (lon, lat) for initial map center.
         zoom (int): Initial zoom level. Default=17.
+        tree_gdf (GeoDataFrame, optional): Existing trees. Used when *voxcity*
+            is omitted, matching ``create_tree_editor``.
+        rectangle_vertices (list, optional): Rectangle corner coordinates.
 
     Returns:
         tuple: (map_object, updated_tree_gdf, canopy_top, canopy_bottom)
     """
     # --- Data extraction ---
-    tree_gdf = None
-    rectangle_vertices = None
     building_gdf = None
     canopy_top = None
     canopy_bottom = None
     land_cover_t = None
     land_cover_source_t = None
     if voxcity is not None:
-        tree_gdf = voxcity.extras.get("tree_gdf", None)
-        rectangle_vertices = voxcity.extras.get("rectangle_vertices", None)
+        if tree_gdf is None:
+            tree_gdf = voxcity.extras.get("tree_gdf", None)
+        if rectangle_vertices is None:
+            rectangle_vertices = voxcity.extras.get("rectangle_vertices", None)
         building_gdf = voxcity.extras.get("building_gdf", None)
         if voxcity.tree_canopy is not None and voxcity.tree_canopy.top is not None:
             canopy_top = voxcity.tree_canopy.top.copy()
@@ -102,6 +113,11 @@ def edit_tree(voxcity=None, initial_center=None, zoom=17):
         if land_cover_source_t is None:
             selected = voxcity.extras.get("selected_sources", {})
             land_cover_source_t = selected.get("land_cover_source", "OpenStreetMap")
+
+    if tree_gdf is not None:
+        tree_gdf = require_tree_geometry(tree_gdf)
+    if building_gdf is not None:
+        building_gdf = require_building_geometry(building_gdf)
 
     # Initialize or copy tree GeoDataFrame
     if tree_gdf is None:
@@ -733,6 +749,13 @@ def edit_tree(voxcity=None, initial_center=None, zoom=17):
 
 def create_tree_editor(tree_gdf=None, initial_center=None, zoom=17, rectangle_vertices=None):
     """Convenience wrapper to display the tree editor map."""
-    result = edit_tree(tree_gdf, initial_center, zoom, rectangle_vertices)
+    # The wrapper used to pass tree_gdf as the VoxCity argument and a fourth
+    # positional rectangle, so every call raised TypeError (ADR 0112).
+    result = edit_tree(
+        tree_gdf=tree_gdf,
+        initial_center=initial_center,
+        zoom=zoom,
+        rectangle_vertices=rectangle_vertices,
+    )
     display(result[0])
     return result[1]

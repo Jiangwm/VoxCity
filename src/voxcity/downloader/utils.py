@@ -9,7 +9,7 @@ _logger = get_logger(__name__)
 
 
 def download_file(url, filename, *, timeout=60, max_retries=3, initial_delay=2.0,
-                  backoff_factor=2.0, chunk_size=8192):
+                  backoff_factor=2.0, chunk_size=8192, quiet=False):
     """Download a file from a URL and save it locally with retry and streaming.
 
     Uses streaming to avoid loading large files entirely into memory and retries
@@ -23,6 +23,8 @@ def download_file(url, filename, *, timeout=60, max_retries=3, initial_delay=2.0
         initial_delay (float): Seconds to wait before the first retry (default 2.0).
         backoff_factor (float): Multiplier for delay between retries (default 2.0).
         chunk_size (int): Bytes per chunk when streaming (default 8192).
+        quiet (bool): If True, skip retry and success progress logs. Download
+            failure warnings still log. Defaults to False.
 
     Raises:
         requests.HTTPError: If download fails after all retries.
@@ -34,7 +36,8 @@ def download_file(url, filename, *, timeout=60, max_retries=3, initial_delay=2.0
     for attempt in range(max_retries):
         if attempt > 0:
             delay = initial_delay * (backoff_factor ** (attempt - 1))
-            _logger.info("Retry %d/%d: waiting %.1fs...", attempt, max_retries - 1, delay)
+            if not quiet:
+                _logger.info("Retry %d/%d: waiting %.1fs...", attempt, max_retries - 1, delay)
             time.sleep(delay)
         try:
             with requests.get(url, stream=True, timeout=timeout) as response:
@@ -42,7 +45,8 @@ def download_file(url, filename, *, timeout=60, max_retries=3, initial_delay=2.0
                 with open(filename, 'wb') as file:
                     for chunk in response.iter_content(chunk_size=chunk_size):
                         file.write(chunk)
-            _logger.info("File downloaded successfully and saved as %s", filename)
+            if not quiet:
+                _logger.info("File downloaded successfully and saved as %s", filename)
             return
         except (requests.RequestException, OSError) as exc:
             last_error = exc

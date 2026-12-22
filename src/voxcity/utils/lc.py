@@ -172,6 +172,14 @@ def get_land_cover_classes(source):
             (222, 31, 7): 'Building',
             (0, 0, 0): 'No Data'
         }
+    else:
+        # Unknown sources used to fall through and raise UnboundLocalError.
+        # CityLES then swallowed that and wrote every cell as code 4 (ADR 0056).
+        raise ValueError(
+            f"Unknown land cover source {source!r}. Supported sources: "
+            "Urbanwatch, OpenEarthMapJapan, ESRI 10m Annual Land Cover, "
+            "ESA WorldCover, Dynamic World V1, Standard, OpenStreetMap."
+        )
     return land_cover_classes
 
 
@@ -283,10 +291,14 @@ def get_class_priority(source):
     classes that should override lower priority classes.
     
     Args:
-        source (str): Name of the land cover data source
+        source (str): Name of the land cover data source. Supported sources:
+                     "Standard", "OpenStreetMap".
         
     Returns:
         dict: Dictionary mapping class names to priority values (higher = more priority)
+
+    Raises:
+        ValueError: If *source* has no priority table.
         
     Priority Logic for OpenStreetMap:
         - Built Environment: Highest priority (most definitive structures)
@@ -340,6 +352,13 @@ def get_class_priority(source):
         #     'Agriculture land': 5, 
         #     'Building': 2 
         # }
+    # Other sources used to fall through and return None. The GDF
+    # rasterizer then crashed with AttributeError on class_priority.get
+    # (ADR 0058).
+    raise ValueError(
+        f"No land cover class priority for source {source!r}. "
+        "Supported sources: Standard, OpenStreetMap."
+    )
 
 def create_land_cover_polygons(land_cover_geojson):
     """
@@ -362,14 +381,26 @@ def create_land_cover_polygons(land_cover_geojson):
         - geometry.coordinates[0]: List of coordinate pairs defining the polygon
         - properties.class: String indicating the land cover class
     """
+    # Land-cover GeoDataFrame rasterization already raises ValueError when
+    # class or geometry is missing. This GeoJSON helper used to fail later
+    # with KeyError (ADR 0128).
+    if land_cover_geojson is None:
+        raise ValueError("Land cover GeoJSON must be a list of features.")
+
     land_cover_polygons = []
     idx = index.Index()
     count = 0
     for i, land_cover in enumerate(land_cover_geojson):
+        geometry = land_cover.get("geometry") if hasattr(land_cover, "get") else None
+        if not geometry or "coordinates" not in geometry:
+            raise ValueError("Land cover GeoJSON feature must have a geometry.")
+        properties = land_cover.get("properties") if hasattr(land_cover, "get") else None
+        if not properties or "class" not in properties:
+            raise ValueError("Land cover GeoJSON feature must have a 'class' property.")
         # print(land_cover['geometry']['coordinates'][0])
-        polygon = Polygon(land_cover['geometry']['coordinates'][0])
+        polygon = Polygon(geometry["coordinates"][0])
         # land_cover_index = class_mapping[land_cover['properties']['class']]
-        land_cover_class = land_cover['properties']['class']
+        land_cover_class = properties["class"]
         # if (height <= 0) or (height == None):
         #     # print("A building with a height of 0 meters was found. A height of 10 meters was set instead.")
         #     count += 1
@@ -380,6 +411,7 @@ def create_land_cover_polygons(land_cover_geojson):
     
     # print(f"{count} of the total {len(filtered_buildings)} buildings did not have height data. A height of 10 meters was set instead.")
     return land_cover_polygons, idx
+
 
 def get_nearest_class(pixel, land_cover_classes):
     """
