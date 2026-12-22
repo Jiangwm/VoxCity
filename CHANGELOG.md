@@ -352,6 +352,9 @@
 - `gdf_to_geojson_dicts` now raises `ValueError` when a table has no
   geometry column. Previously those calls returned features with
   `geometry=None` (ADR 0127).
+- `create_land_cover_polygons` now raises `ValueError` when a land-cover
+  GeoJSON feature has no geometry or `class`. Previously those calls
+  failed with `KeyError` or `TypeError` (ADR 0128).
 
 ### Performance
 

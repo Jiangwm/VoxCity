@@ -132,3 +132,4 @@
 | [0125](0125-visualizer-gdf-missing-value.md) | 底图可视化缺少取值列时给出明确错误 | 已采纳 | V125 |
 | [0126](0126-merge-gdf-missing-geometry.md) | 建筑表合并缺少几何列时给出明确错误 | 已采纳 | V126 |
 | [0127](0127-conversion-gdf-missing-geometry.md) | 通用 GeoJSON 转换缺少几何列时给出明确错误 | 已采纳 | V127 |
+| [0128](0128-land-cover-polygons-missing-fields.md) | 土地覆盖 GeoJSON 缺少几何或 class 时给出明确错误 | 已采纳 | V128 |
