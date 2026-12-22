@@ -257,6 +257,10 @@
 - `update_voxcity(..., tree_gdf=empty, tree_gdf_mode="replace")` now
   clears the canopy. Previously the empty table was stored on extras
   while the previous canopy heights stayed in place (ADR 0096).
+- Missing terrain now produces a flat DEM of the model shape. Previously
+  CityGML with no relief crashed on `terrain_gdf=None`, and an empty
+  terrain table interpolated to all-NaN elevations that failed
+  voxelization (ADR 0097).
 
 ### Performance
 
