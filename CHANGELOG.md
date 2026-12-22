@@ -160,6 +160,9 @@
   canopy's tree table on `city.extras['tree_gdf']`. Previously the
   canopy grid was built from those trees, but the tree editor opened
   an empty table (ADR 0067).
+- Unknown `land_cover_source` values raise `ValueError` before any
+  download. Previously an unavailable Earth Engine turned a misspelled
+  name into an OpenStreetMap land-cover grid (ADR 0068).
 
 ### Performance
 
