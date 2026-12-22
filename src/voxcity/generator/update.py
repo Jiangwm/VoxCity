@@ -18,14 +18,21 @@ from .voxelizer import Voxelizer
 
 
 def _ensure_active_geometry(gdf):
-    """Ensure *gdf* has an active geometry column."""
+    """Ensure *gdf* has an active geometry column.
+
+    Building and tree rasterizers already reject a table without geometry.
+    ``update_voxcity`` used to re-raise the GeoPandas ``AttributeError``
+    before those checks ran (ADR 0108).
+    """
+    if gdf is None:
+        raise ValueError("GeoDataFrame must have a geometry column.")
     try:
         _ = gdf.crs
         return gdf
     except AttributeError:
-        if 'geometry' in gdf.columns:
-            return gdf.set_geometry('geometry')
-        raise
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns:
+            return gdf.set_geometry("geometry")
+        raise ValueError("GeoDataFrame must have a geometry column.")
 
 
 def update_voxcity(
