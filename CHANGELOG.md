@@ -230,6 +230,9 @@
 - `quiet=True` now silences file-download success and retry logs.
   Previously `get_building_height_grid(..., "Microsoft Building Footprints",
   quiet=True)` still logged `File downloaded successfully` (ADR 0088).
+- `quiet=True` now silences download-cache progress logs. Previously a
+  second `get_building_height_grid(..., "OpenStreetMap", quiet=True)` still
+  logged `Using cached` (ADR 0089).
 
 ### Performance
 
