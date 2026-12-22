@@ -308,7 +308,7 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
                 raise ValueError(
                     f"Unsupported building file format {extension!r}. Use .gpkg."
                 )
-            gdf = get_gdf_from_gpkg(building_path, rectangle_vertices)
+            gdf = get_gdf_from_gpkg(building_path, rectangle_vertices, quiet=quiet)
         elif source == "GeoDataFrame":
             raise ValueError("When source is 'GeoDataFrame', building_gdf parameter must be provided")
         else:
@@ -404,7 +404,7 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
                     raise ValueError(
                         f"Unsupported complementary building file format {extension!r}. Use .gpkg."
                     )
-                gdf_comp = get_gdf_from_gpkg(comp_path, rectangle_vertices)
+                gdf_comp = get_gdf_from_gpkg(comp_path, rectangle_vertices, quiet=quiet)
             else:
                 raise ValueError(
                     f"Unknown building_complementary_source: {building_complementary_source!r}. "
@@ -538,7 +538,7 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
         if tree_gdf is None and tree_gdf_path is not None:
             _, ext = os.path.splitext(tree_gdf_path)
             if ext.lower() == '.gpkg':
-                tree_gdf = get_gdf_from_gpkg(tree_gdf_path, rectangle_vertices)
+                tree_gdf = get_gdf_from_gpkg(tree_gdf_path, rectangle_vertices, quiet=quiet)
             else:
                 raise ValueError("Unsupported tree file format. Use .gpkg or pass a GeoDataFrame.")
         if tree_gdf is None:

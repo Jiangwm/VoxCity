@@ -992,7 +992,7 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
                 raise ValueError(
                     f"Unsupported complementary building file format {extension!r}. Use .gpkg."
                 )
-            gdf_comp = get_gdf_from_gpkg(comp_path, rectangle_vertices)
+            gdf_comp = get_gdf_from_gpkg(comp_path, rectangle_vertices, quiet=quiet)
         elif building_complementary_source == "Open Building 2.5D Temporal":
             roi = get_roi(rectangle_vertices)
             os.makedirs(output_dir, exist_ok=True)

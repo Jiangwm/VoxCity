@@ -10,13 +10,16 @@ from ..utils.logging import get_logger
 
 _logger = get_logger(__name__)
 
-def get_gdf_from_gpkg(gpkg_path, rectangle_vertices):
+def get_gdf_from_gpkg(gpkg_path, rectangle_vertices, quiet=False):
     """
     Read a GeoPackage file and convert it to a GeoDataFrame with consistent CRS.
 
     Note: rectangle_vertices is currently unused but kept for signature compatibility.
+
+    quiet: if True, skip the opening-file progress log. Defaults to False.
     """
-    _logger.info("Opening GPKG file: %s", gpkg_path)
+    if not quiet:
+        _logger.info("Opening GPKG file: %s", gpkg_path)
     gdf = gpd.read_file(gpkg_path)
 
     if gdf.crs is None:
