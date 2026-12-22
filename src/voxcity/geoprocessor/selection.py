@@ -20,6 +20,27 @@ def _is_building_footprint(geom):
     return geom is not None and getattr(geom, "geom_type", None) in _FOOTPRINT_TYPES
 
 
+def _require_building_geometry(building_gdf):
+    """Return *building_gdf* with an active geometry column, or raise ValueError.
+
+    Building rasterization already rejects a table without geometry. Landmark
+    lookup used to fail later with a GeoPandas AttributeError (ADR 0110).
+    """
+    if building_gdf is None:
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+    try:
+        _ = building_gdf.geometry
+        return building_gdf
+    except AttributeError:
+        if (
+            hasattr(building_gdf, "columns")
+            and "geometry" in building_gdf.columns
+            and hasattr(building_gdf, "set_geometry")
+        ):
+            return building_gdf.set_geometry("geometry")
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+
+
 def filter_buildings(geojson_data, plotting_box):
     """
     Filter building features that intersect with a given bounding box.
@@ -51,6 +72,7 @@ def find_building_containing_point(building_gdf, target_point):
     """
     Find building IDs that contain a given point in their footprint.
     """
+    building_gdf = _require_building_geometry(building_gdf)
     point = Point(target_point[0], target_point[1])
 
     id_list = []
@@ -67,6 +89,7 @@ def get_buildings_in_drawn_polygon(building_gdf, drawn_polygons, operation='with
     """
     Find buildings that intersect with or are contained within user-drawn polygons.
     """
+    building_gdf = _require_building_geometry(building_gdf)
     if not drawn_polygons:
         return []
 
