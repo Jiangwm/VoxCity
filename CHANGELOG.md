@@ -145,6 +145,9 @@
 - `get_voxcity` and `get_voxcity_CityGML` pass `quiet` through to the
   default HDF5 save. Previously `quiet=True` still printed
   `VoxCity results saved to ...` (ADR 0063).
+- Country lookup now calls `reverse_geocoder.search` with `verbose=False`.
+  Previously the first lookup printed `Loading formatted geocoded file...`,
+  including during `get_voxcity(..., quiet=True)` (ADR 0064).
 
 ### Performance
 
