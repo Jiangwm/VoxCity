@@ -35,14 +35,21 @@ def _validate_meshsize(meshsize: float) -> None:
 
 
 def _ensure_active_geometry(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
-    """Ensure *gdf* has an active geometry column, returning the (possibly fixed) GeoDataFrame."""
+    """Ensure *gdf* has an active geometry column, returning the (possibly fixed) GeoDataFrame.
+
+    Building and land-cover rasterizers already reject a table without
+    geometry. Vegetation and DEM rasterization used to fail later with a
+    GeoPandas AttributeError (ADR 0107).
+    """
+    if gdf is None:
+        raise ValueError("GeoDataFrame must have a geometry column.")
     try:
         _ = gdf.crs  # fast check – succeeds when geometry column is active
         return gdf
     except AttributeError:
-        if 'geometry' in gdf.columns:
+        if hasattr(gdf, "columns") and 'geometry' in gdf.columns:
             return gdf.set_geometry('geometry')
-        raise
+        raise ValueError("GeoDataFrame must have a geometry column.")
 
 
 def create_vegetation_height_grid_from_gdf_polygon(
