@@ -73,3 +73,4 @@
 | [0066](0066-citygml-osm-tree-gdf-extras.md) | CityGML 的 OpenStreetMap 树冠把树木表写入 extras | 已采纳 | V66 |
 | [0067](0067-geodataframe-canopy-tree-gdf-extras.md) | GeoDataFrame 树冠把树木表写入 extras | 已采纳 | V67 |
 | [0068](0068-unknown-land-cover-source-raises.md) | 未知地表覆盖来源在回退 OSM 之前抛出 ValueError | 已采纳 | V68 |
+| [0069](0069-complementary-raster-valueerror-propagates.md) | 互补建筑栅格的 ValueError 不再被吞掉 | 已采纳 | V69 |

@@ -163,6 +163,9 @@
 - Unknown `land_cover_source` values raise `ValueError` before any
   download. Previously an unavailable Earth Engine turned a misspelled
   name into an OpenStreetMap land-cover grid (ADR 0068).
+- Complementary Open Building / DSM-DTM raster `ValueError`s now
+  propagate. Previously a failed complementary rasterize was swallowed
+  and the model kept only the base building heights (ADR 0069).
 
 ### Performance
 
