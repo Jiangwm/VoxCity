@@ -82,7 +82,17 @@ def find_building_containing_point(building_gdf, target_point):
     Find building IDs that contain a given point in their footprint.
     """
     building_gdf = _require_building_geometry(building_gdf)
-    point = Point(target_point[0], target_point[1])
+    # Drawn-polygon lookup already raises ValueError when vertices are
+    # missing. This query used to fail later with TypeError or IndexError
+    # (ADR 0132).
+    if target_point is None or not hasattr(target_point, "__getitem__"):
+        raise ValueError("Target point must be a coordinate pair.")
+    try:
+        x = target_point[0]
+        y = target_point[1]
+    except (IndexError, KeyError, TypeError):
+        raise ValueError("Target point must be a coordinate pair.")
+    point = Point(x, y)
 
     # Rasterization fills a missing id column with row positions. Landmark
     # lookup used to return None for those same footprints (ADR 0120).
