@@ -295,6 +295,9 @@
 - `update_voxcity` now raises `ValueError` when a building or tree table has
   no geometry column. Previously those updates failed with a GeoPandas
   `AttributeError` (ADR 0108).
+- `get_voxcity_CityGML` now raises `ValueError` when a building, terrain or
+  vegetation table has no geometry column. Previously those runs failed with
+  a GeoPandas `AttributeError` (ADR 0109).
 
 ### Performance
 
