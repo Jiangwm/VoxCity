@@ -289,7 +289,13 @@ def create_canopy_grids_from_tree_gdf(
         tuple: (canopy_height_grid, canopy_bottom_height_grid)
     """
     if tree_gdf is None or len(tree_gdf) == 0:
-        return np.array([]), np.array([])
+        # Empty 1-D arrays used to escape here. Sequential get_voxcity then
+        # failed the voxel shape check, and parallel mode treated the mismatch
+        # as a Static canopy fallback (ADR 0093).
+        _validate_meshsize(meshsize)
+        grid_shape = require_grid_geometry(rectangle_vertices, meshsize)["grid_size"]
+        zeros = np.zeros(grid_shape, dtype=float)
+        return zeros, zeros.copy()
 
     _validate_meshsize(meshsize)
     required_cols = ['top_height', 'bottom_height', 'crown_diameter', 'geometry']

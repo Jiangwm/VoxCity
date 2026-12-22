@@ -194,18 +194,24 @@ class TestCreateCanopyGridsFromTreeGdf:
 
     def test_none_input(self, rect_verts):
         from voxcity.geoprocessor.raster.canopy import create_canopy_grids_from_tree_gdf
+        from voxcity.geoprocessor.raster.core import compute_grid_shape
         top, bot = create_canopy_grids_from_tree_gdf(None, 10, rect_verts)
-        assert top.size == 0
+        assert top.shape == compute_grid_shape(rect_verts, 10)
+        assert bot.shape == top.shape
+        assert float(np.max(top)) == 0.0
 
     def test_empty_gdf(self, rect_verts):
         from voxcity.geoprocessor.raster.canopy import create_canopy_grids_from_tree_gdf
+        from voxcity.geoprocessor.raster.core import compute_grid_shape
         gdf = gpd.GeoDataFrame(
             {"top_height": [], "bottom_height": [], "crown_diameter": [], "geometry_type": []},
             geometry=[],
             crs="EPSG:4326",
         )
         top, bot = create_canopy_grids_from_tree_gdf(gdf, 10, rect_verts)
-        assert top.size == 0
+        assert top.shape == compute_grid_shape(rect_verts, 10)
+        assert bot.shape == top.shape
+        assert float(np.max(top)) == 0.0
 
     def test_missing_column(self, rect_verts):
         from voxcity.geoprocessor.raster.canopy import create_canopy_grids_from_tree_gdf
