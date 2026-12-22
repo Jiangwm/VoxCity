@@ -250,7 +250,7 @@ def _warn_source_coverage(rectangle_vertices, building_source, building_compleme
             _logger.warning(msg)
 
 
-def auto_select_data_sources(rectangle_vertices):
+def auto_select_data_sources(rectangle_vertices, quiet=False):
     """
     Automatically choose data sources for buildings, land cover, canopy height, and DEM
     based on the target area's location.
@@ -290,16 +290,18 @@ def auto_select_data_sources(rectangle_vertices):
         except Exception:
             country = None
 
-    # Report detected country (best-effort)
-    try:
-        _logger.info(
-            "Detected country for ROI center (%.4f, %.4f): %s",
-            center_lon,
-            center_lat,
-            country or "Unknown",
-        )
-    except Exception:
-        pass
+    # Report detected country (best-effort). This is progress, so quiet
+    # generation must not emit it (ADR 0094).
+    if not quiet:
+        try:
+            _logger.info(
+                "Detected country for ROI center (%.4f, %.4f): %s",
+                center_lon,
+                center_lat,
+                country or "Unknown",
+            )
+        except Exception:
+            pass
 
     # Region helpers
     eu_countries = {
@@ -591,7 +593,7 @@ def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_s
     if sources_to_select:
         if not quiet:
             _logger.info("Auto-selecting data sources for: %s", ", ".join(sources_to_select))
-        auto_sources = auto_select_data_sources(rectangle_vertices)
+        auto_sources = auto_select_data_sources(rectangle_vertices, quiet=quiet)
         
         # Check Earth Engine availability for auto-selected sources
         ee_available = True
