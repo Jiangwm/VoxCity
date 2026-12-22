@@ -75,3 +75,4 @@
 | [0068](0068-unknown-land-cover-source-raises.md) | 未知地表覆盖来源在回退 OSM 之前抛出 ValueError | 已采纳 | V68 |
 | [0069](0069-complementary-raster-valueerror-propagates.md) | 互补建筑栅格的 ValueError 不再被吞掉 | 已采纳 | V69 |
 | [0070](0070-osm-downloader-quiet.md) | OpenStreetMap 下载器兑现 quiet | 已采纳 | V70 |
+| [0071](0071-citygml-loader-quiet.md) | CityGML 加载器兑现 quiet | 已采纳 | V71 |

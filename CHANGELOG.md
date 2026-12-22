@@ -170,6 +170,9 @@
   downloader progress prints. Previously `get_land_cover_grid` and
   `get_canopy_height_grid` still printed Overpass fetch, GeoJSON
   conversion, and downloaded-tree counts (ADR 0070).
+- `get_voxcity_CityGML(..., quiet=True)` now silences CityGML loader
+  progress prints and the file progress bar. Previously the loader
+  still printed how many CityGML files it found (ADR 0071).
 
 ### Performance
 
