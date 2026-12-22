@@ -450,6 +450,40 @@ _KNOWN_GENERATOR_KWARGS = frozenset({
 })
 
 
+def _apply_target_voxel_shape(city, kwargs):
+    """Pad/crop *city* to ``target_voxel_shape`` when that option is set.
+
+    Failures propagate. Both generators used to log a warning and return the
+    un-normalized city, so a bad shape silently produced a model of the wrong
+    size (ADR 0053).
+    """
+    target_voxel_shape = kwargs.get("target_voxel_shape", None)
+    if target_voxel_shape is None:
+        return city
+    from ..utils.shape import normalize_voxcity_shape
+    align_xy = kwargs.get("pad_align_xy", "center")
+    allow_crop_xy = bool(kwargs.get("allow_crop_xy", True))
+    allow_crop_z = bool(kwargs.get("allow_crop_z", False))
+    pad_values = kwargs.get("pad_values", None)
+    city = normalize_voxcity_shape(
+        city,
+        tuple(target_voxel_shape),
+        align_xy=align_xy,
+        pad_values=pad_values,
+        allow_crop_xy=allow_crop_xy,
+        allow_crop_z=allow_crop_z,
+    )
+    try:
+        _logger.info(
+            "Applied target voxel shape %s -> final voxel shape %s",
+            tuple(target_voxel_shape),
+            tuple(city.voxels.classes.shape),
+        )
+    except Exception:
+        pass
+    return city
+
+
 def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_source=None, canopy_height_source=None, dem_source=None, building_complementary_source=None, building_gdf=None, terrain_gdf=None, **kwargs):
     """
     Generate a VoxCity model with automatic or custom data source selection.
@@ -707,31 +741,7 @@ def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_s
     city = VoxCityPipeline(meshsize=cfg.meshsize, rectangle_vertices=cfg.rectangle_vertices).run(cfg, building_gdf=building_gdf, terrain_gdf=terrain_gdf, **{k: v for k, v in kwargs.items() if k != 'output_dir'})
 
     # Optional shape normalization (pad/crop) to a target (x, y, z)
-    target_voxel_shape = kwargs.get("target_voxel_shape", None)
-    if target_voxel_shape is not None:
-        try:
-            from ..utils.shape import normalize_voxcity_shape  # late import to avoid cycles
-            align_xy = kwargs.get("pad_align_xy", "center")
-            allow_crop_xy = bool(kwargs.get("allow_crop_xy", True))
-            allow_crop_z = bool(kwargs.get("allow_crop_z", False))
-            pad_values = kwargs.get("pad_values", None)
-            city = normalize_voxcity_shape(
-                city,
-                tuple(target_voxel_shape),
-                align_xy=align_xy,
-                pad_values=pad_values,
-                allow_crop_xy=allow_crop_xy,
-                allow_crop_z=allow_crop_z,
-            )
-            try:
-                _logger.info("Applied target voxel shape %s -> final voxel shape %s", tuple(target_voxel_shape), tuple(city.voxels.classes.shape))
-            except Exception:
-                pass
-        except Exception as e:
-            try:
-                _logger.warning("Shape normalization skipped due to error: %s", str(e))
-            except Exception:
-                pass
+    city = _apply_target_voxel_shape(city, kwargs)
 
     # Attach selected sources before save so the HDF5 extras match the returned
     # object. They used to be written after save_voxcity, so a default
@@ -1132,31 +1142,7 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
     )
 
     # Optional shape normalization (pad/crop) to a target (x, y, z), same as get_voxcity.
-    target_voxel_shape = kwargs.get("target_voxel_shape", None)
-    if target_voxel_shape is not None:
-        try:
-            from ..utils.shape import normalize_voxcity_shape
-            align_xy = kwargs.get("pad_align_xy", "center")
-            allow_crop_xy = bool(kwargs.get("allow_crop_xy", True))
-            allow_crop_z = bool(kwargs.get("allow_crop_z", False))
-            pad_values = kwargs.get("pad_values", None)
-            city = normalize_voxcity_shape(
-                city,
-                tuple(target_voxel_shape),
-                align_xy=align_xy,
-                pad_values=pad_values,
-                allow_crop_xy=allow_crop_xy,
-                allow_crop_z=allow_crop_z,
-            )
-            try:
-                _logger.info("Applied target voxel shape %s -> final voxel shape %s", tuple(target_voxel_shape), tuple(city.voxels.classes.shape))
-            except Exception:
-                pass
-        except Exception as e:
-            try:
-                _logger.warning("Shape normalization skipped due to error: %s", str(e))
-            except Exception:
-                pass
+    city = _apply_target_voxel_shape(city, kwargs)
 
     # Backwards compatible save flag: prefer correct key, fallback to legacy misspelling
     _save_flag = kwargs.get("save_voxcity_data", kwargs.get("save_voxctiy_data", True))
