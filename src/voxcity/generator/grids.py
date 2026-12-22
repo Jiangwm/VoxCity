@@ -39,14 +39,19 @@ def get_last_effective_land_cover_source():
     return _LAST_EFFECTIVE_LC_SOURCE
 
 
-# Last tree table downloaded by get_canopy_height_grid for OpenStreetMap.
-# CityGML copies it into extras so the tree editor can see the same trees
-# the raster pipeline already stores (ADR 0066).
+# Last tree table used by get_canopy_height_grid (OpenStreetMap download or
+# a caller-supplied GeoDataFrame). CityGML and SourceCanopyStrategy copy it
+# into extras so the tree editor can see the same trees (ADR 0066, ADR 0067).
 _LAST_CANOPY_TREE_GDF = None
 
 
 def get_last_canopy_tree_gdf():
     return _LAST_CANOPY_TREE_GDF
+
+
+def reset_last_canopy_tree_gdf():
+    global _LAST_CANOPY_TREE_GDF
+    _LAST_CANOPY_TREE_GDF = None
 
 
 def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_class_info=True, **kwargs):
@@ -502,6 +507,7 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
         if tree_gdf is None:
             raise ValueError("When source='GeoDataFrame', provide 'tree_gdf' or 'tree_gdf_path'.")
 
+        _LAST_CANOPY_TREE_GDF = tree_gdf
         canopy_top, canopy_bottom = create_canopy_grids_from_tree_gdf(tree_gdf, meshsize, rectangle_vertices)
 
         grid_vis = kwargs.get("gridvis", True)

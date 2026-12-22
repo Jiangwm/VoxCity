@@ -801,7 +801,7 @@ class SourceCanopyStrategy(CanopySourceStrategy):
 
     def build_grids(self, rectangle_vertices, meshsize: float, land_cover_grid: np.ndarray, output_dir: str, **kwargs):
         # Provide land_cover_like for graceful fallback sizing without EE
-        return get_canopy_height_grid(
+        grids = get_canopy_height_grid(
             rectangle_vertices,
             meshsize,
             self.source,
@@ -809,6 +809,11 @@ class SourceCanopyStrategy(CanopySourceStrategy):
             land_cover_like=land_cover_grid,
             **kwargs,
         )
+        # GeoDataFrame canopy used to leave extras without tree_gdf, so the
+        # tree editor opened an empty table (ADR 0067).
+        from .grids import get_last_canopy_tree_gdf
+        self.tree_gdf = get_last_canopy_tree_gdf()
+        return grids
 
 
 class OSMCanopyStrategy(CanopySourceStrategy):

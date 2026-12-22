@@ -891,6 +891,11 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
     os.makedirs(output_dir, exist_ok=True)
     kwargs.pop('output_dir', None)
 
+    # Static CityGML canopy does not call get_canopy_height_grid, so clear
+    # any table left by an earlier generation before this run starts.
+    from .grids import reset_last_canopy_tree_gdf
+    reset_last_canopy_tree_gdf()
+
     ssl_verify = kwargs.pop('ssl_verify', kwargs.pop('verify', True))
     ca_bundle = kwargs.pop('ca_bundle', None)
     timeout = kwargs.pop('timeout', 60)
@@ -1176,14 +1181,15 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
             **water_dem_extras,
         },
     )
-    # Pipeline stores OSM trees on extras. CityGML used to drop them, so the
-    # tree editor opened an empty table even after an OpenStreetMap canopy
-    # download (ADR 0066).
-    if canopy_height_source == "OpenStreetMap":
-        from .grids import get_last_canopy_tree_gdf
-        _citygml_tree_gdf = get_last_canopy_tree_gdf()
-        if _citygml_tree_gdf is not None:
-            city.extras["tree_gdf"] = _citygml_tree_gdf
+    # Pipeline stores OSM and GeoDataFrame trees on extras. CityGML copies
+    # the table get_canopy_height_grid just used, so the tree editor does
+    # not open empty (ADR 0066, ADR 0067). Static CityGML canopy does not
+    # call that function, so a leftover table from an earlier run is ignored
+    # unless this generation actually built canopy from trees.
+    from .grids import get_last_canopy_tree_gdf
+    _citygml_tree_gdf = get_last_canopy_tree_gdf()
+    if _citygml_tree_gdf is not None and canopy_height_source != "Static":
+        city.extras["tree_gdf"] = _citygml_tree_gdf
 
     # Optional shape normalization (pad/crop) to a target (x, y, z), same as get_voxcity.
     city = _apply_target_voxel_shape(city, kwargs)
