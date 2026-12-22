@@ -185,17 +185,32 @@ def extract_building_heights_from_geotiff(geotiff_path, gdf, quiet=False):
     with rasterio.open(geotiff_path) as src:
         transformer = Transformer.from_crs(CRS.from_epsg(4326), src.crs, always_xy=True)
 
-        mask_condition = (gdf.geometry.geom_type == 'Polygon') & ((gdf.get('height', 0) <= 0) | gdf.get('height').isna())
+        # Complementary rasters fill missing heights. MultiPolygon footprints
+        # used to be skipped here, so those buildings kept height 0 even when
+        # the raster covered them (ADR 0101).
+        footprint = gdf.geometry.geom_type.isin(['Polygon', 'MultiPolygon'])
+        mask_condition = footprint & ((gdf.get('height', 0) <= 0) | gdf.get('height').isna())
         buildings_to_process = gdf[mask_condition]
         count_0 = len(buildings_to_process)
 
         for idx, row in buildings_to_process.iterrows():
-            coords = list(row.geometry.exterior.coords)
-            transformed_coords = [transformer.transform(lon, lat) for lon, lat in coords]
-            polygon = shape({"type": "Polygon", "coordinates": [transformed_coords]})
+            geom = row.geometry
+            if geom.geom_type == 'Polygon':
+                coords = list(geom.exterior.coords)
+                transformed_coords = [transformer.transform(lon, lat) for lon, lat in coords]
+                mask_geom = shape({"type": "Polygon", "coordinates": [transformed_coords]})
+            else:
+                parts = []
+                for part in geom.geoms:
+                    coords = list(part.exterior.coords)
+                    transformed_coords = [
+                        transformer.transform(lon, lat) for lon, lat in coords
+                    ]
+                    parts.append([transformed_coords])
+                mask_geom = shape({"type": "MultiPolygon", "coordinates": parts})
 
             try:
-                masked_data, _ = rasterio.mask.mask(src, [polygon], crop=True, all_touched=True)
+                masked_data, _ = rasterio.mask.mask(src, [mask_geom], crop=True, all_touched=True)
                 heights = masked_data[0][masked_data[0] != src.nodata]
                 if len(heights) > 0:
                     count_1 += 1
