@@ -316,6 +316,9 @@
 - Complementary building-height extraction now raises `ValueError` when a
   building table has no geometry column. Previously those calls failed with
   a GeoPandas `AttributeError` (ADR 0115).
+- `process_building_footprints_by_overlap` now raises `ValueError` when a
+  building table has no geometry column. Previously that call failed with a
+  GeoPandas `AttributeError` (ADR 0116).
 
 ### Performance
 
