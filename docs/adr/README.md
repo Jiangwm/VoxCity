@@ -129,3 +129,4 @@
 | [0122](0122-fetch-elevations-missing-geometry.md) | 高程空间连接缺少几何列时给出明确错误 | 已采纳 | V122 |
 | [0123](0123-network-gdf-missing-value.md) | 路网取值缺少 value 列时给出明确错误 | 已采纳 | V123 |
 | [0124](0124-fetch-elevations-missing-value.md) | 高程空间连接缺少高程列时给出明确错误 | 已采纳 | V124 |
+| [0125](0125-visualizer-gdf-missing-value.md) | 底图可视化缺少取值列时给出明确错误 | 已采纳 | V125 |

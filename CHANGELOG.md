@@ -343,6 +343,9 @@
 - `fetch_elevations_for_points` now raises `ValueError` when a DEM table
   has no elevation column. Previously that call failed with `KeyError`
   (ADR 0124).
+- `visualize_numerical_gdf_on_basemap` and `visualize_point_gdf_on_basemap`
+  now raise `ValueError` when a table has no value column. Previously
+  those calls failed with `KeyError` (ADR 0125).
 
 ### Performance
 
