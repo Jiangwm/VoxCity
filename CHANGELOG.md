@@ -124,6 +124,9 @@
   and `dem_source` on `city.extras`, matching the raster pipeline. Previously
   NetCDF export wrote empty `building_source` and `dem_source` attributes
   for CityGML models (ADR 0057).
+- `get_class_priority` raises `ValueError` for sources without a priority
+  table. Previously it returned `None`, and GDF land-cover rasterization
+  crashed with `AttributeError` (ADR 0058).
 
 ### Performance
 

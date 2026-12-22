@@ -62,3 +62,4 @@
 | [0055](0055-mapvis-draws-grids-on-map.md) | mapvis 重新把生成网格画到底图上 | 已采纳 | V55 |
 | [0056](0056-unknown-land-cover-source-raises.md) | 未知地表覆盖来源不再让 CityLES 把整图写成代码 4 | 已采纳 | V56 |
 | [0057](0057-citygml-source-extras.md) | CityGML extras 补上与 pipeline 相同的来源字段 | 已采纳 | V57 |
+| [0058](0058-class-priority-unknown-source-raises.md) | get_class_priority 对未支持来源不再返回 None | 已采纳 | V58 |
