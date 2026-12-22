@@ -152,6 +152,10 @@
   OpenStreetMap trees when `canopy_height_source="OpenStreetMap"`.
   Previously that name fell through to Earth Engine and, offline, became
   an all-zero canopy (ADR 0065).
+- `get_voxcity_CityGML` now stores the downloaded OpenStreetMap tree
+  table on `city.extras['tree_gdf']`, matching the raster pipeline.
+  Previously the tree editor opened an empty table for those models
+  (ADR 0066).
 
 ### Performance
 
