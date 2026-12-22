@@ -138,16 +138,19 @@ class Voxelizer:
         self.max_voxel_ram_mb = max_voxel_ram_mb
 
     def _estimate_and_allocate(self, rows: int, cols: int, max_height: int) -> np.ndarray:
+        bytes_per_elem = np.dtype(self.voxel_dtype).itemsize
+        est_mb = rows * cols * max_height * bytes_per_elem / (1024 ** 2)
         try:
-            bytes_per_elem = np.dtype(self.voxel_dtype).itemsize
-            est_mb = rows * cols * max_height * bytes_per_elem / (1024 ** 2)
             _logger.info("Voxel grid shape: (%d, %d, %d), dtype: %s, ~%.1f MB", rows, cols, max_height, self.voxel_dtype, est_mb)
-            if (self.max_voxel_ram_mb is not None) and (est_mb > self.max_voxel_ram_mb):
-                raise MemoryError(
-                    f"Estimated voxel grid memory {est_mb:.1f} MB exceeds limit {self.max_voxel_ram_mb} MB. Increase mesh size or restrict ROI."
-                )
         except Exception:
             pass
+        # update.py documents that exceeding max_voxel_ram_mb raises MemoryError.
+        # The previous broad except swallowed that raise, so the limit never fired
+        # (ADR 0047).
+        if (self.max_voxel_ram_mb is not None) and (est_mb > self.max_voxel_ram_mb):
+            raise MemoryError(
+                f"Estimated voxel grid memory {est_mb:.1f} MB exceeds limit {self.max_voxel_ram_mb} MB. Increase mesh size or restrict ROI."
+            )
         return np.zeros((rows, cols, max_height), dtype=self.voxel_dtype)
 
     def _convert_land_cover(self, land_cover_grid_ori: np.ndarray) -> np.ndarray:

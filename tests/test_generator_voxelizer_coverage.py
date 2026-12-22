@@ -147,6 +147,18 @@ class TestVoxelizerEstimateAndAllocate:
         assert 'Voxel grid shape' in caplog.text
         assert grid.shape == (5, 5, 5)
 
+    def test_limit_raises_memory_error(self):
+        v = Voxelizer(voxel_size=1.0, land_cover_source='OpenStreetMap',
+                      max_voxel_ram_mb=0.0001)
+        with pytest.raises(MemoryError, match="exceeds limit"):
+            v._estimate_and_allocate(100, 100, 100)
+
+    def test_limit_allows_small_grid(self):
+        v = Voxelizer(voxel_size=1.0, land_cover_source='OpenStreetMap',
+                      max_voxel_ram_mb=100.0)
+        grid = v._estimate_and_allocate(10, 10, 20)
+        assert grid.shape == (10, 10, 20)
+
 
 class TestVoxelizerConvertLandCover:
     def test_osm_source(self):
