@@ -274,6 +274,9 @@
 - Complementary GeoTIFF heights now fill `MultiPolygon` footprints that have
   no height. Previously those buildings stayed at height 0 even when the
   raster covered them (ADR 0101).
+- The building editor's area removal now deletes `MultiPolygon` footprints.
+  Previously those buildings were drawn on the map but skipped by the
+  removal polygon (ADR 0102).
 
 ### Performance
 

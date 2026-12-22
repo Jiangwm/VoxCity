@@ -106,3 +106,4 @@
 | [0099](0099-gpkg-preserve-building-id.md) | GeoPackage 已有建筑 id 时予以保留 | 已采纳 | V99 |
 | [0100](0100-multipolygon-landmark-lookup.md) | 多部件建筑轮廓可以选为地标 | 已采纳 | V100 |
 | [0101](0101-multipolygon-geotiff-complement-height.md) | 互补栅格为多部件建筑补高度 | 已采纳 | V101 |
+| [0102](0102-multipolygon-building-editor-removal.md) | 建筑编辑器框选删除包含多部件轮廓 | 已采纳 | V102 |
