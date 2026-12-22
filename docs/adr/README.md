@@ -50,3 +50,4 @@
 | [0043](0043-solar-unknown-kwargs-warning.md) | 太阳辐射入口函数对未知关键字参数发出警告 | 已采纳 | V43 |
 | [0044](0044-envimet-model-description-and-unknown-kwargs.md) | ENVI-met 导出兑现 model_description，并对未知关键字参数发出警告 | 已采纳 | V44 |
 | [0045](0045-exporter-unknown-kwargs-warning.md) | 其余导出器对未知关键字参数发出警告 | 已采纳 | V45 |
+| [0046](0046-exporter-adapters-propagate-failures.md) | MagicaVoxel / OBJ 适配器不再吞掉导出失败 | 已采纳 | V46 |

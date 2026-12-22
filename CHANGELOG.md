@@ -84,6 +84,9 @@
   file. Previously it only read the misspelled `model_desctiption`, so the
   README example left the default placeholder in place. The misspelling is
   still accepted as an alias (ADR 0044).
+- `MagicaVoxelExporter.export` and `OBJExporter.export` no longer swallow
+  write failures and re-raise a misleading `TypeError`. The original
+  exception is propagated (ADR 0046).
 
 ### Performance
 
