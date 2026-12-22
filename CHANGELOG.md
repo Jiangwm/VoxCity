@@ -215,6 +215,9 @@
 - `quiet=True` now silences the building rasterizer's missing-height
   count. Previously `get_building_height_grid(..., quiet=True)` still
   logged how many footprints had no height (ADR 0083).
+- `quiet=True` now silences ocean-detection progress logs. Previously
+  `get_land_cover_grid(..., "OpenStreetMap", quiet=True)` still logged
+  how many cells were classified as water (ADR 0084).
 
 ### Performance
 
