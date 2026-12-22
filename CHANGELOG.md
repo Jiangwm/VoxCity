@@ -196,6 +196,10 @@
   `city.extras['tree_gdf']` in the tree-editor schema. Previously the
   canopy grid used those objects, but the tree editor opened an empty
   table (ADR 0078).
+- `get_voxcity_CityGML` complementary building downloads now write to
+  the requested `output_dir`. Previously `output_dir` was popped before
+  those downloads, so they always used the default `output` directory
+  (ADR 0079).
 
 ### Performance
 
