@@ -53,6 +53,12 @@ def merge_gdfs_with_id_conflict_resolution(gdf_1, gdf_2, id_columns=['id', 'buil
     gdf_primary = _require_geometry(gdf_1).copy()
     gdf_secondary = _require_geometry(gdf_2).copy()
 
+    # Gzipped GeoJSON loading already raises ValueError when a required
+    # list is missing. This merge used to fail later with TypeError
+    # (ADR 0136).
+    if id_columns is None:
+        raise ValueError("ID columns must be a list.")
+
     missing_columns = []
     for col in id_columns:
         if col not in gdf_primary.columns:
