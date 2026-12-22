@@ -859,6 +859,32 @@ def _ensure_gdf_geometry(gdf):
         raise
 
 
+def _citygml_vegetation_as_tree_gdf(vegetation_gdf, trunk_height_ratio):
+    """Map CityGML vegetation rows onto the tree-editor column schema.
+
+    The editor reads ``tree_id``, ``top_height``, ``bottom_height`` and
+    ``crown_diameter``. CityGML vegetation only has ``height`` and
+    ``vegetation_id``. ``tree_id`` must be an integer: the editor casts it.
+    """
+    if vegetation_gdf is None or len(vegetation_gdf) == 0:
+        return None
+    trees = vegetation_gdf.copy()
+    if "height" in trees.columns:
+        heights = trees["height"].fillna(0.0).astype(float)
+    else:
+        heights = 0.0
+    trees["top_height"] = heights
+    trees["bottom_height"] = trees["top_height"] * float(trunk_height_ratio)
+    geom_types = trees.geometry.geom_type
+    trees["crown_diameter"] = np.where(
+        geom_types.isin(["Polygon", "MultiPolygon"]),
+        0.0,
+        trees["top_height"] * 0.6,
+    )
+    trees["tree_id"] = np.arange(1, len(trees) + 1)
+    return trees
+
+
 def _reproject_gdf_to_epsg4326(gdf):
     """Label missing CRS as EPSG:4326, otherwise reproject to EPSG:4326.
 
@@ -1191,6 +1217,21 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
     _citygml_tree_gdf = get_last_canopy_tree_gdf()
     if _citygml_tree_gdf is not None and canopy_height_source != "Static":
         city.extras["tree_gdf"] = _citygml_tree_gdf
+    # Static CityGML canopy is built from vegetation_gdf, which the tree
+    # editor cannot read. Store a converted table so the editor is not empty
+    # (ADR 0078). Complementary OSM/GeoDataFrame trees stay in extras too.
+    _veg_ratio = kwargs.get("trunk_height_ratio")
+    if _veg_ratio is None:
+        _veg_ratio = 11.76 / 19.98
+    _veg_trees = _citygml_vegetation_as_tree_gdf(vegetation_gdf, _veg_ratio)
+    if _veg_trees is not None:
+        existing = city.extras.get("tree_gdf")
+        if existing is None:
+            city.extras["tree_gdf"] = _veg_trees
+        else:
+            import pandas as pd
+            city.extras["tree_gdf"] = pd.concat(
+                [_veg_trees, existing], ignore_index=True)
 
     # Optional shape normalization (pad/crop) to a target (x, y, z), same as get_voxcity.
     city = _apply_target_voxel_shape(city, kwargs)
