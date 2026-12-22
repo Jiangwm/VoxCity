@@ -58,6 +58,10 @@ def filter_and_convert_gdf_to_geojson(gdf, rectangle_vertices):
         - Splits MultiPolygons into separate features
     """
     gdf = _require_building_geometry(gdf)
+    # Vegetation rasterization already raises ValueError when height is
+    # missing. This conversion used to fail later with KeyError (ADR 0121).
+    if "height" not in gdf.columns:
+        raise ValueError("Building GeoDataFrame must have a 'height' column.")
     if gdf.crs != 'EPSG:4326':
         gdf = gdf.to_crs(epsg=4326)
 
