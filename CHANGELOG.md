@@ -307,6 +307,9 @@
 - `create_tree_editor` now opens the tree editor. Previously every call
   raised `TypeError` because it passed the tree table as the VoxCity
   argument (ADR 0112).
+- `edit_tree` now raises `ValueError` when a tree or building table has no
+  geometry column. Previously those calls failed with a GeoPandas
+  `AttributeError` (ADR 0113).
 
 ### Performance
 

@@ -117,3 +117,4 @@
 | [0110](0110-landmark-gdf-missing-geometry.md) | 地标查询缺少几何列时给出明确错误 | 已采纳 | V110 |
 | [0111](0111-building-map-gdf-missing-geometry.md) | 建筑地图和编辑器缺少几何列时给出明确错误 | 已采纳 | V111 |
 | [0112](0112-create-tree-editor-kwargs.md) | 树木编辑器便捷入口按关键字打开编辑器 | 已采纳 | V112 |
+| [0113](0113-tree-editor-gdf-missing-geometry.md) | 树木编辑器缺少几何列时给出明确错误 | 已采纳 | V113 |
