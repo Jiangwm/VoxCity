@@ -1166,6 +1166,12 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
         'dem_source': dem_source,
         'building_complement_height': kwargs.get('building_complement_height'),
     }
+    # Pipeline extras also store these at the top level. NetCDFExporter reads
+    # extras['building_source'] and extras['dem_source'] directly, so a CityGML
+    # model used to export those attributes as empty strings (ADR 0057).
+    city.extras['building_source'] = 'CityGML'
+    city.extras['canopy_height_source'] = canopy_height_source
+    city.extras['dem_source'] = dem_source
 
     # Backwards compatible save flag: prefer correct key, fallback to legacy misspelling
     _save_flag = kwargs.get("save_voxcity_data", kwargs.get("save_voxctiy_data", True))
