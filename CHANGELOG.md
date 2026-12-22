@@ -319,6 +319,9 @@
 - `process_building_footprints_by_overlap` now raises `ValueError` when a
   building table has no geometry column. Previously that call failed with a
   GeoPandas `AttributeError` (ADR 0116).
+- `visualize_numerical_gdf_on_basemap` and `visualize_point_gdf_on_basemap`
+  now raise `ValueError` when a table has no geometry column. Previously
+  those calls failed with a GeoPandas `AttributeError` (ADR 0117).
 
 ### Performance
 

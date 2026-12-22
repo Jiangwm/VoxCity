@@ -121,3 +121,4 @@
 | [0114](0114-landcover-editor-gdf-missing-geometry.md) | 土地覆盖编辑器和建筑 GeoJSON 缺少几何列时给出明确错误 | 已采纳 | V114 |
 | [0115](0115-complement-height-gdf-missing-geometry.md) | 互补高度提取缺少几何列时给出明确错误 | 已采纳 | V115 |
 | [0116](0116-overlap-gdf-missing-geometry.md) | 建筑重叠合并缺少几何列时给出明确错误 | 已采纳 | V116 |
+| [0117](0117-visualizer-gdf-missing-geometry.md) | 底图可视化缺少几何列时给出明确错误 | 已采纳 | V117 |
