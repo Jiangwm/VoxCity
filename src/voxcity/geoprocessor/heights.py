@@ -16,9 +16,11 @@ from ..utils.logging import get_logger
 _logger = get_logger(__name__)
 
 
-def extract_building_heights_from_gdf(gdf_0: gpd.GeoDataFrame, gdf_1: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+def extract_building_heights_from_gdf(gdf_0: gpd.GeoDataFrame, gdf_1: gpd.GeoDataFrame, quiet=False) -> gpd.GeoDataFrame:
     """
     Extract building heights from one GeoDataFrame and apply them to another based on spatial overlap.
+
+    quiet: if True, skip the complementary-height assignment logs. Defaults to False.
     """
     gdf_primary = gdf_0.copy()
     gdf_ref = gdf_1.copy()
@@ -86,17 +88,19 @@ def extract_building_heights_from_gdf(gdf_0: gpd.GeoDataFrame, gdf_1: gpd.GeoDat
                 count_2 += 1
                 gdf_primary.at[idx_primary, 'height'] = np.nan
 
-    if count_0 > 0:
+    if count_0 > 0 and not quiet:
         _logger.info("For %d of these building footprints without height, values from the complementary source were assigned.", count_1)
         _logger.info("For %d of these building footprints without height, no data exist in complementary data.", count_2)
 
     return gdf_primary
 
 
-def complement_building_heights_from_gdf(gdf_0, gdf_1, primary_id='id', ref_id='id'):
+def complement_building_heights_from_gdf(gdf_0, gdf_1, primary_id='id', ref_id='id', quiet=False):
     """
     Vectorized approach with GeoPandas to compute weighted heights and add non-intersecting buildings.
     Returns a single combined GeoDataFrame.
+
+    quiet: if True, skip the complementary-height assignment logs. Defaults to False.
     """
     gdf_primary = gdf_0.copy()
     gdf_ref = gdf_1.copy()
@@ -155,7 +159,7 @@ def complement_building_heights_from_gdf(gdf_0, gdf_1, primary_id='id', ref_id='
     count_7 = len(final_gdf[final_height_mask])
     count_8 = len(final_gdf)
 
-    if count_0 > 0:
+    if count_0 > 0 and not quiet:
         _logger.info("%d of the total %d building footprints from base data source did not have height data.", count_0, count_total)
         _logger.info("For %d of these building footprints without height, values from complementary data were assigned.", count_1)
         _logger.info("For the rest %d, no data exists in complementary data.", count_2)
@@ -166,9 +170,11 @@ def complement_building_heights_from_gdf(gdf_0, gdf_1, primary_id='id', ref_id='
     return final_gdf
 
 
-def extract_building_heights_from_geotiff(geotiff_path, gdf):
+def extract_building_heights_from_geotiff(geotiff_path, gdf, quiet=False):
     """
     Extract building heights from a GeoTIFF raster for building footprints in a GeoDataFrame.
+
+    quiet: if True, skip the complementary-height assignment logs. Defaults to False.
     """
     gdf = gdf.copy()
 
@@ -201,7 +207,7 @@ def extract_building_heights_from_geotiff(geotiff_path, gdf):
                 _logger.warning("Error processing building at index %s: %s", idx, e)
                 gdf.at[idx, 'height'] = None
 
-    if count_0 > 0:
+    if count_0 > 0 and not quiet:
         _logger.info("%d of the total %d building footprint from OSM did not have height data.", count_0, len(gdf))
         _logger.info("For %d of these building footprints without height, values from complementary data were assigned.", count_1)
         _logger.info("For %d of these building footprints without height, no data exist in complementary data.", count_2)

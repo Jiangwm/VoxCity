@@ -111,11 +111,11 @@ def create_building_height_grid_from_gdf_polygon(
     if gdf_comp is not None:
         filtered_gdf_comp = gdf_comp[gdf_comp.geometry.intersects(plotting_box)].copy()
         if complement_building_footprints:
-            filtered_gdf = complement_building_heights_from_gdf(filtered_gdf, filtered_gdf_comp)
+            filtered_gdf = complement_building_heights_from_gdf(filtered_gdf, filtered_gdf_comp, quiet=quiet)
         else:
-            filtered_gdf = extract_building_heights_from_gdf(filtered_gdf, filtered_gdf_comp)
+            filtered_gdf = extract_building_heights_from_gdf(filtered_gdf, filtered_gdf_comp, quiet=quiet)
     elif geotiff_path_comp:
-        filtered_gdf = extract_building_heights_from_geotiff(geotiff_path_comp, filtered_gdf)
+        filtered_gdf = extract_building_heights_from_geotiff(geotiff_path_comp, filtered_gdf, quiet=quiet)
 
     filtered_gdf = process_building_footprints_by_overlap(filtered_gdf, overlap_threshold=0.5)
 
