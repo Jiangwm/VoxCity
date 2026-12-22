@@ -310,6 +310,9 @@
 - `edit_tree` now raises `ValueError` when a tree or building table has no
   geometry column. Previously those calls failed with a GeoPandas
   `AttributeError` (ADR 0113).
+- `edit_landcover` and `build_building_geojson` now raise `ValueError` when
+  a building table has no geometry column. Previously those calls failed
+  with `AttributeError` (ADR 0114).
 
 ### Performance
 
