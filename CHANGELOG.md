@@ -254,6 +254,9 @@
   Previously a quiet parallel generation still logged
   `Repairing canopy grid from land cover after parallel downloads`
   (ADR 0095).
+- `update_voxcity(..., tree_gdf=empty, tree_gdf_mode="replace")` now
+  clears the canopy. Previously the empty table was stored on extras
+  while the previous canopy heights stayed in place (ADR 0096).
 
 ### Performance
 

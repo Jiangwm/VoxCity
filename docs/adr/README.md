@@ -100,3 +100,4 @@
 | [0093](0093-empty-tree-gdf-canopy-shape.md) | 空树木表返回与模型同形状的零冠层 | 已采纳 | V93 |
 | [0094](0094-auto-select-country-quiet.md) | 自动选源的国家检测日志兑现 quiet | 已采纳 | V94 |
 | [0095](0095-parallel-canopy-repair-quiet.md) | 并行冠层修复进度日志兑现 quiet | 已采纳 | V95 |
+| [0096](0096-update-empty-tree-gdf-clears-canopy.md) | 用空树木表替换时清空冠层 | 已采纳 | V96 |
