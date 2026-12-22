@@ -346,6 +346,9 @@
 - `visualize_numerical_gdf_on_basemap` and `visualize_point_gdf_on_basemap`
   now raise `ValueError` when a table has no value column. Previously
   those calls failed with `KeyError` (ADR 0125).
+- `merge_gdfs_with_id_conflict_resolution` now raises `ValueError` when a
+  table has no geometry column. Previously merging two tables without
+  geometry returned a plain `DataFrame` (ADR 0126).
 
 ### Performance
 
