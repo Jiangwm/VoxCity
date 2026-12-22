@@ -1021,6 +1021,7 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
         "geotiff_path_comp",
         "complement_building_footprints",
         "complement_height",
+        "quiet",
     }
     _building_kwargs = {k: v for k, v in kwargs.items() if k in _allowed_building_kwargs}
     if gdf_comp is not None:

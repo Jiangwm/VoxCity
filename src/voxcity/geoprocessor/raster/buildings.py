@@ -79,11 +79,14 @@ def create_building_height_grid_from_gdf_polygon(
     gdf_comp: Optional[gpd.GeoDataFrame] = None,
     geotiff_path_comp: Optional[str] = None,
     complement_building_footprints: Optional[bool] = None,
-    complement_height: Optional[float] = None
+    complement_height: Optional[float] = None,
+    quiet: bool = False,
 ):
     """
     Create a building height grid from GeoDataFrame data within a polygon boundary.
     Returns: (building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings)
+
+    quiet: if True, skip the missing-height progress log. Defaults to False.
     """
     _validate_meshsize(meshsize)
     # rectangle_vertices are lon/lat; footprints in a projected CRS (e.g. EPSG:3857)
@@ -102,7 +105,8 @@ def create_building_height_grid_from_gdf_polygon(
 
     zero_height_count = len(filtered_gdf[filtered_gdf['height'] == 0])
     nan_height_count = len(filtered_gdf[filtered_gdf['height'].isna()])
-    _logger.info(f"{zero_height_count+nan_height_count} of the total {len(filtered_gdf)} building footprint from the base data source did not have height data.")
+    if not quiet:
+        _logger.info(f"{zero_height_count+nan_height_count} of the total {len(filtered_gdf)} building footprint from the base data source did not have height data.")
 
     if gdf_comp is not None:
         filtered_gdf_comp = gdf_comp[gdf_comp.geometry.intersects(plotting_box)].copy()
