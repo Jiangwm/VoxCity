@@ -195,6 +195,11 @@ def extract_building_heights_from_geotiff(geotiff_path, gdf, quiet=False):
     quiet: if True, skip the complementary-height assignment logs. Defaults to False.
     """
     gdf = _require_building_geometry(gdf).copy()
+    # Gzipped GeoJSON loading already raises ValueError when a required
+    # path is missing. This extractor used to fail later with TypeError
+    # (ADR 0137).
+    if geotiff_path is None:
+        raise ValueError("GeoTIFF path must be a path.")
 
     count_0 = 0
     count_1 = 0
