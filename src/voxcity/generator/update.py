@@ -203,7 +203,10 @@ def update_voxcity(
         )
 
     # --- Auto-generate canopy grids from tree GeoDataFrame if provided ---
-    if tree_gdf is not None and len(tree_gdf) > 0 and tree_canopy is None:
+    # An empty table is a replace-to-zero canopy, not a no-op. Skipping it
+    # left the previous canopy in place while extras stored the empty table
+    # (ADR 0096).
+    if tree_gdf is not None and tree_canopy is None:
         tree_gdf = _ensure_active_geometry(tree_gdf)
         # Validate tree_gdf_mode
         if tree_gdf_mode not in ("replace", "add"):
