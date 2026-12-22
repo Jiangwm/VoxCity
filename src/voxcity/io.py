@@ -107,7 +107,7 @@ def load_voxcity(input_path, *, trusted: bool = False):
     return VoxCity(voxels=voxels, buildings=buildings, land_cover=land, dem=dem, tree_canopy=canopy, extras=extras)
 
 
-def save_voxcity(output_path, city):
+def save_voxcity(output_path, city, quiet=False):
     """Save a VoxCity instance to disk.
 
     The format is chosen automatically based on the file extension:
@@ -121,6 +121,8 @@ def save_voxcity(output_path, city):
         Destination file path.
     city : VoxCity
         The model to save.
+    quiet : bool, optional
+        If True, skip the save confirmation print (ADR 0059).
     """
     import os
     from .models import VoxCity as _VoxCity
@@ -131,7 +133,7 @@ def save_voxcity(output_path, city):
 
     ext = os.path.splitext(str(output_path))[1].lower()
     if ext in ('.h5', '.hdf5'):
-        save_h5(output_path, city)
+        save_h5(output_path, city, quiet=quiet)
         return
 
     # Legacy pickle path
@@ -152,7 +154,7 @@ def save_voxcity(output_path, city):
 # HDF5 save/load for plain VoxCity models (no simulation results)
 # =============================================================================
 
-def save_h5(output_path, city):
+def save_h5(output_path, city, quiet=False):
     """Save a VoxCity model to an HDF5 file (no simulation results).
 
     This is the recommended alternative to :func:`save_voxcity` (pickle-based)
@@ -170,7 +172,7 @@ def save_h5(output_path, city):
     load_h5 : Load a VoxCity model from an HDF5 file.
     save_results_h5 : Save a VoxCity model together with simulation results.
     """
-    save_results_h5(output_path, city, ground_results=None, building_results=None)
+    save_results_h5(output_path, city, ground_results=None, building_results=None, quiet=quiet)
 
 
 def load_h5(input_path):
@@ -401,6 +403,7 @@ def save_results_h5(
     ground_results=None,
     building_results=None,
     simulation_results=None,
+    quiet=False,
 ):
     """Save a VoxCity model and simulation results to an HDF5 file.
 
@@ -648,7 +651,8 @@ def save_results_h5(
                     result_group = network_root.create_group(_validate_h5_result_name(result_name))
                     _write_network_result_group(result_group, result)
 
-    print(f"VoxCity results saved to {output_path}")
+    if not quiet:
+        print(f"VoxCity results saved to {output_path}")
 
 
 def load_results_h5(input_path):

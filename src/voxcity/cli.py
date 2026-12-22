@@ -89,12 +89,13 @@ def _formats(text):
     return list(dict.fromkeys(names))
 
 
-def export_city(city, formats, output_dir, basename="voxcity"):
+def export_city(city, formats, output_dir, basename="voxcity", quiet=False):
     """Write ``city`` in each of ``formats`` under ``output_dir``; returns the dir."""
     os.makedirs(output_dir, exist_ok=True)
     for fmt in formats:
         FORMATS[fmt](city, output_dir, basename)
-        print(f"exported {fmt} -> {output_dir}", flush=True)
+        if not quiet:
+            print(f"exported {fmt} -> {output_dir}", flush=True)
     return output_dir
 
 
@@ -198,15 +199,31 @@ def _cmd_generate(args):
     sources = {k: v for k, v in sources.items() if v is not None}
 
     work = args.work_dir or tempfile.mkdtemp(prefix="voxcity-")
+    # Plots stay in Python (CLI module docstring / CLI guide). get_voxcity
+    # defaults gridvis=True for notebooks, which used to open figures here.
+    gen_kwargs = {
+        "output_dir": work,
+        "save_voxcity_data": False,
+        "gridvis": False,
+        "mapvis": False,
+        **sources,
+    }
+    if args.quiet:
+        gen_kwargs["quiet"] = True
+        gen_kwargs["print_class_info"] = False
     try:
-        city = get_voxcity(rect, args.mesh, output_dir=work, save_voxcity_data=False, **sources)
+        city = get_voxcity(rect, args.mesh, **gen_kwargs)
     finally:
         if args.work_dir is None:
             shutil.rmtree(work, ignore_errors=True)
-    save_voxcity(args.out, city)
-    print(f"saved {args.out}  grid {tuple(city.voxels.classes.shape)} at {args.mesh} m", flush=True)
+    save_voxcity(args.out, city, quiet=args.quiet)
+    if not args.quiet:
+        print(f"saved {args.out}  grid {tuple(city.voxels.classes.shape)} at {args.mesh} m", flush=True)
     if args.formats:
-        export_city(city, args.formats, args.export_dir or _default_export_dir(args.out), args.name)
+        export_city(
+            city, args.formats, args.export_dir or _default_export_dir(args.out),
+            args.name, quiet=args.quiet,
+        )
     return 0
 
 
@@ -219,7 +236,7 @@ def _cmd_export(args):
         raise ValueError("--to FORMATS is required, e.g. --to obj,envimet")
     city = _load(args.model)
     out = args.export_dir or args.export_dir_alias or _default_export_dir(args.model)
-    export_city(city, args.formats, out, args.name)
+    export_city(city, args.formats, out, args.name, quiet=args.quiet)
     return 0
 
 
@@ -235,10 +252,14 @@ def _cmd_examples(args):
     path = examples.example_city_path(args.city)
     out = args.out or f"{examples._normalize(args.city)}.h5"
     shutil.copyfile(path, out)
-    print(f"saved {out}", flush=True)
+    if not args.quiet:
+        print(f"saved {out}", flush=True)
     if args.formats:
         city = _load(out)
-        export_city(city, args.formats, args.export_dir or _default_export_dir(out), args.name)
+        export_city(
+            city, args.formats, args.export_dir or _default_export_dir(out),
+            args.name, quiet=args.quiet,
+        )
     return 0
 
 

@@ -85,8 +85,31 @@ def test_generate_calls_get_voxcity_and_saves_and_exports(tmp_path, monkeypatch)
     assert calls["kwargs"]["dem_source"] == "FABDEM"
     assert "building_source" not in calls["kwargs"]          # unset sources stay auto
     assert calls["kwargs"]["save_voxcity_data"] is False      # the CLI saves the file itself
+    assert calls["kwargs"]["gridvis"] is False                # plots stay in Python (ADR 0059)
+    assert calls["kwargs"]["mapvis"] is False
+    assert "quiet" not in calls["kwargs"]
     assert out.is_file()
     assert (tmp_path / "export" / "voxcity.obj").is_file()
+
+
+def test_generate_quiet_forwards_quiet_and_skips_progress(tmp_path, monkeypatch, capsys):
+    import voxcity.generator
+    calls = {}
+
+    def fake_get_voxcity(rect, meshsize, **kwargs):
+        calls["kwargs"] = kwargs
+        return _city_with_content()
+
+    monkeypatch.setattr(voxcity.generator, "get_voxcity", fake_get_voxcity)
+    out = tmp_path / "quiet.h5"
+    rc = cli.main(["-q", "generate", "--bbox", "-122.34", "47.60", "-122.33", "47.61",
+                   "--out", str(out)])
+    assert rc == 0
+    assert calls["kwargs"]["quiet"] is True
+    assert calls["kwargs"]["print_class_info"] is False
+    assert calls["kwargs"]["gridvis"] is False
+    assert capsys.readouterr().out == ""
+    assert out.is_file()
 
 
 def test_generate_center_without_size_is_an_error(tmp_path, capsys):

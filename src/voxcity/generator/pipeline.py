@@ -512,15 +512,17 @@ class VoxCityPipeline:
         logger = get_logger(__name__)
         
         # Print clean header for parallel mode
-        print("\n" + "="*60)
-        print("Downloading data in parallel mode (4 concurrent downloads)")
-        print("="*60)
-        print(f"  • Land Cover:  {cfg.land_cover_source}")
-        print(f"  • Building:    {cfg.building_source}")
-        print(f"  • Canopy:      {cfg.canopy_height_source}")
-        print(f"  • DEM:         {cfg.dem_source}")
-        print("-"*60)
-        print("Downloading... (this may take a moment)")
+        quiet = bool(kwargs.get("quiet", False))
+        if not quiet:
+            print("\n" + "="*60)
+            print("Downloading data in parallel mode (4 concurrent downloads)")
+            print("="*60)
+            print(f"  • Land Cover:  {cfg.land_cover_source}")
+            print(f"  • Building:    {cfg.building_source}")
+            print(f"  • Canopy:      {cfg.canopy_height_source}")
+            print(f"  • DEM:         {cfg.dem_source}")
+            print("-"*60)
+            print("Downloading... (this may take a moment)")
         
         results = {}
         
@@ -591,7 +593,8 @@ class VoxCityPipeline:
                     key, value = future.result()
                     results[key] = value
                     completed_count += 1
-                    print(f"  ✓ {key.replace('_', ' ').title()} complete ({completed_count}/4)")
+                    if not quiet:
+                        print(f"  ✓ {key.replace('_', ' ').title()} complete ({completed_count}/4)")
                 except Exception as e:
                     logger.error("Parallel download failed: %s", e)
                     httpx_logger.setLevel(original_httpx_level)  # Restore before raising
@@ -600,9 +603,10 @@ class VoxCityPipeline:
         # Restore httpx logging level
         httpx_logger.setLevel(original_httpx_level)
         
-        print("-"*60)
-        print("All downloads complete!")
-        print("="*60 + "\n")
+        if not quiet:
+            print("-"*60)
+            print("All downloads complete!")
+            print("="*60 + "\n")
         
         land_cover_grid, lc_src_effective = results['land_cover']
         bh, bmin, bid, building_gdf_out = results['building']
@@ -640,15 +644,17 @@ class VoxCityPipeline:
         logger = get_logger(__name__)
         
         # Print clean header for parallel mode
-        print("\n" + "="*60)
-        print("Downloading data in parallel mode (3 concurrent + 1 deferred)")
-        print("="*60)
-        print(f"  • Land Cover:  {cfg.land_cover_source}")
-        print(f"  • Building:    {cfg.building_source}")
-        print(f"  • DEM:         {cfg.dem_source}")
-        print(f"  • Canopy:      {cfg.canopy_height_source} (deferred)")
-        print("-"*60)
-        print("Downloading... (this may take a moment)")
+        quiet = bool(kwargs.get("quiet", False))
+        if not quiet:
+            print("\n" + "="*60)
+            print("Downloading data in parallel mode (3 concurrent + 1 deferred)")
+            print("="*60)
+            print(f"  • Land Cover:  {cfg.land_cover_source}")
+            print(f"  • Building:    {cfg.building_source}")
+            print(f"  • DEM:         {cfg.dem_source}")
+            print(f"  • Canopy:      {cfg.canopy_height_source} (deferred)")
+            print("-"*60)
+            print("Downloading... (this may take a moment)")
         
         results = {}
         
@@ -703,7 +709,8 @@ class VoxCityPipeline:
                     key, value = future.result()
                     results[key] = value
                     completed_count += 1
-                    print(f"  ✓ {key.replace('_', ' ').title()} complete ({completed_count}/3)")
+                    if not quiet:
+                        print(f"  ✓ {key.replace('_', ' ').title()} complete ({completed_count}/3)")
                 except Exception as e:
                     logger.error("Parallel download failed: %s", e)
                     httpx_logger.setLevel(original_httpx_level)
@@ -712,8 +719,9 @@ class VoxCityPipeline:
         # Restore httpx logging level
         httpx_logger.setLevel(original_httpx_level)
         
-        print("-"*60)
-        print("Parallel downloads complete! Processing canopy...")
+        if not quiet:
+            print("-"*60)
+            print("Parallel downloads complete! Processing canopy...")
         
         land_cover_grid, lc_src_effective = results['land_cover']
         bh, bmin, bid, building_gdf_out = results['building']
@@ -819,7 +827,9 @@ class OSMCanopyStrategy(CanopySourceStrategy):
         default_crown_ratio = kwargs.get('default_crown_ratio', 0.6)
         
         # Download tree data from OpenStreetMap
-        print("Downloading tree data from OpenStreetMap...")
+        quiet = bool(kwargs.get("quiet", False))
+        if not quiet:
+            print("Downloading tree data from OpenStreetMap...")
         self.tree_gdf = load_tree_gdf_from_osm(
             rectangle_vertices,
             default_top_height=default_top_height,
@@ -827,7 +837,8 @@ class OSMCanopyStrategy(CanopySourceStrategy):
             default_crown_diameter=default_crown_diameter,
             default_crown_ratio=default_crown_ratio,
         )
-        print(f"  Downloaded {len(self.tree_gdf)} trees from OSM")
+        if not quiet:
+            print(f"  Downloaded {len(self.tree_gdf)} trees from OSM")
         
         # Create canopy height grids from tree_gdf
         if len(self.tree_gdf) == 0:
@@ -841,7 +852,8 @@ class OSMCanopyStrategy(CanopySourceStrategy):
         canopy_top, canopy_bottom = create_canopy_grids_from_tree_gdf(
             self.tree_gdf, meshsize, rectangle_vertices
         )
-        print(f"  Created canopy grids: {canopy_top.shape}")
+        if not quiet:
+            print(f"  Created canopy grids: {canopy_top.shape}")
         
         # Visualize canopy height grid (consistent with other sources)
         grid_vis = kwargs.get("gridvis", True)
