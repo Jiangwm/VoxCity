@@ -291,10 +291,14 @@ def get_class_priority(source):
     classes that should override lower priority classes.
     
     Args:
-        source (str): Name of the land cover data source
+        source (str): Name of the land cover data source. Supported sources:
+                     "Standard", "OpenStreetMap".
         
     Returns:
         dict: Dictionary mapping class names to priority values (higher = more priority)
+
+    Raises:
+        ValueError: If *source* has no priority table.
         
     Priority Logic for OpenStreetMap:
         - Built Environment: Highest priority (most definitive structures)
@@ -348,6 +352,13 @@ def get_class_priority(source):
         #     'Agriculture land': 5, 
         #     'Building': 2 
         # }
+    # Other sources used to fall through and return None. The GDF
+    # rasterizer then crashed with AttributeError on class_priority.get
+    # (ADR 0058).
+    raise ValueError(
+        f"No land cover class priority for source {source!r}. "
+        "Supported sources: Standard, OpenStreetMap."
+    )
 
 def create_land_cover_polygons(land_cover_geojson):
     """

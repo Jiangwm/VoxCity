@@ -214,6 +214,11 @@ class TestGetClassPriority:
         max_priority = max(priorities.values())
         assert priorities['No Data'] == max_priority
 
+    def test_unsupported_source_raises(self):
+        """Sources without a priority table raise ValueError, not return None."""
+        with pytest.raises(ValueError, match="No land cover class priority"):
+            get_class_priority("Urbanwatch")
+
     def test_all_standard_classes_covered(self):
         """Test all standard land cover classes have priorities."""
         priorities = get_class_priority("OpenStreetMap")
