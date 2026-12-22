@@ -166,6 +166,10 @@
 - Complementary Open Building / DSM-DTM raster `ValueError`s now
   propagate. Previously a failed complementary rasterize was swallowed
   and the model kept only the base building heights (ADR 0069).
+- `quiet=True` now silences OpenStreetMap land-cover and tree
+  downloader progress prints. Previously `get_land_cover_grid` and
+  `get_canopy_height_grid` still printed Overpass fetch, GeoJSON
+  conversion, and downloaded-tree counts (ADR 0070).
 
 ### Performance
 
