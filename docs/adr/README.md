@@ -112,3 +112,4 @@
 | [0105](0105-building-gdf-missing-geometry.md) | 建筑表缺少几何列时给出明确错误 | 已采纳 | V105 |
 | [0106](0106-landcover-gdf-missing-geometry.md) | 土地覆盖表缺少几何列时给出明确错误 | 已采纳 | V106 |
 | [0107](0107-veg-dem-gdf-missing-geometry.md) | 植被和地形表缺少几何列时给出明确错误 | 已采纳 | V107 |
+| [0108](0108-update-gdf-missing-geometry.md) | 更新模型时缺少几何列给出明确错误 | 已采纳 | V108 |

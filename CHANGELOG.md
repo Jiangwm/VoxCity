@@ -292,6 +292,9 @@
 - Vegetation and DEM GeoDataFrame rasterization now raise `ValueError` when
   the input table has no geometry column. Previously those calls failed with
   a GeoPandas `AttributeError` (ADR 0107).
+- `update_voxcity` now raises `ValueError` when a building or tree table has
+  no geometry column. Previously those updates failed with a GeoPandas
+  `AttributeError` (ADR 0108).
 
 ### Performance
 
