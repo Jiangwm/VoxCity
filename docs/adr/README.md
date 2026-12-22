@@ -90,3 +90,4 @@
 | [0083](0083-building-raster-quiet.md) | 建筑栅格化的缺高度统计兑现 quiet | 已采纳 | V83 |
 | [0084](0084-ocean-detection-quiet.md) | 海洋检测进度日志兑现 quiet | 已采纳 | V84 |
 | [0085](0085-gpkg-quiet.md) | GeoPackage 打开日志兑现 quiet | 已采纳 | V85 |
+| [0086](0086-complement-height-quiet.md) | 互补建筑高度赋值日志兑现 quiet | 已采纳 | V86 |

@@ -221,6 +221,9 @@
 - `quiet=True` now silences the GeoPackage opening log. Previously
   `get_building_height_grid(..., "Local file", quiet=True)` still logged
   `Opening GPKG file` (ADR 0085).
+- `quiet=True` now silences complementary building-height assignment logs.
+  Previously `get_building_height_grid(..., quiet=True)` still logged how
+  many missing heights were filled from the complementary source (ADR 0086).
 
 ### Performance
 
