@@ -142,6 +142,9 @@
   Previously an unavailable Earth Engine turned a misspelled name into
   Static canopy zeros or a flat DEM. `SourceDemStrategy` still falls back
   to a flat DEM when a known source fails to download (ADR 0062).
+- `get_voxcity` and `get_voxcity_CityGML` pass `quiet` through to the
+  default HDF5 save. Previously `quiet=True` still printed
+  `VoxCity results saved to ...` (ADR 0063).
 
 ### Performance
 
