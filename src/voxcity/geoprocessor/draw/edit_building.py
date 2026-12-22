@@ -49,6 +49,7 @@ from ._common import (
     is_near_first,
     make_layer_toggle,
     make_status_setter,
+    require_building_geometry,
 )
 
 # Area removal used to skip MultiPolygon footprints even though the editor
@@ -113,6 +114,9 @@ def edit_building(
         if land_cover_source is None:
             selected = voxcity.extras.get("selected_sources", {})
             land_cover_source = selected.get("land_cover_source", "OpenStreetMap")
+
+    if building_gdf is not None:
+        building_gdf = require_building_geometry(building_gdf)
 
     if building_gdf is None:
         updated_gdf = gpd.GeoDataFrame(

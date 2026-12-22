@@ -14,7 +14,7 @@ from ipyleaflet import (
     Polygon as LeafletPolygon,
 )
 
-from ._common import default_basemap_layer
+from ._common import default_basemap_layer, require_building_geometry
 
 # The map used to skip MultiPolygon footprints even though rasterization
 # and the building editor already treat them as buildings (ADR 0103).
@@ -66,6 +66,9 @@ def display_buildings_and_draw_polygon(
             building_gdf = voxcity.extras.get("building_gdf", None)
         if rectangle_vertices is None:
             rectangle_vertices = voxcity.extras.get("rectangle_vertices", None)
+
+    if building_gdf is not None:
+        building_gdf = require_building_geometry(building_gdf)
 
     # Determine map center
     if rectangle_vertices is not None:
