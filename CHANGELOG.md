@@ -27,6 +27,9 @@
 - The ENVI-met entry points (`export_inx`, `create_xml_content`,
   `generate_edb_file`, `EnvimetExporter.export`) warn the same way about
   keywords they do not read (ADR 0044).
+- The remaining exporters (`export_cityles`, `export_geotiffs`, and the
+  CityLES / GeoTIFF / NetCDF / MagicaVoxel / OBJ adapters) warn the same way
+  about keywords they do not read (ADR 0045).
 
 ### Fixed
 
