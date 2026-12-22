@@ -71,3 +71,4 @@
 | [0064](0064-reverse-geocoder-verbose-false.md) | 国家查询关闭 reverse_geocoder 的加载打印 | 已采纳 | V64 |
 | [0065](0065-osm-canopy-grid-and-citygml.md) | OpenStreetMap 树冠在网格函数和 CityGML 路径真正下载树木 | 已采纳 | V65 |
 | [0066](0066-citygml-osm-tree-gdf-extras.md) | CityGML 的 OpenStreetMap 树冠把树木表写入 extras | 已采纳 | V66 |
+| [0067](0067-geodataframe-canopy-tree-gdf-extras.md) | GeoDataFrame 树冠把树木表写入 extras | 已采纳 | V67 |

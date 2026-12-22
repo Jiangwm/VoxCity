@@ -156,6 +156,10 @@
   table on `city.extras['tree_gdf']`, matching the raster pipeline.
   Previously the tree editor opened an empty table for those models
   (ADR 0066).
+- `get_voxcity` and `get_voxcity_CityGML` now store a GeoDataFrame
+  canopy's tree table on `city.extras['tree_gdf']`. Previously the
+  canopy grid was built from those trees, but the tree editor opened
+  an empty table (ADR 0067).
 
 ### Performance
 
