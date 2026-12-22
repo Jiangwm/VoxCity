@@ -78,3 +78,4 @@
 | [0071](0071-citygml-loader-quiet.md) | CityGML 加载器兑现 quiet | 已采纳 | V71 |
 | [0072](0072-empty-osm-land-cover-class-column.md) | 空的 OpenStreetMap 土地覆盖保留 class 列 | 已采纳 | V72 |
 | [0073](0073-mbfp-oemj-quiet.md) | Microsoft 建筑轮廓和 OpenEarthMapJapan 下载兑现 quiet | 已采纳 | V73 |
+| [0074](0074-empty-mbfp-height-column.md) | 空的 Microsoft 建筑轮廓保留 height 列 | 已采纳 | V74 |

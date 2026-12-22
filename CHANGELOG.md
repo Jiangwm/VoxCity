@@ -180,6 +180,9 @@
   OpenEarthMapJapan download progress prints. Previously those
   generators still printed `Downloading geojson files` and
   `Downloading tiles` (ADR 0073).
+- An empty Microsoft Building Footprints download now returns a
+  GeoDataFrame with a `height` column. Previously building
+  rasterization crashed with `KeyError: 'height'` (ADR 0074).
 
 ### Performance
 
