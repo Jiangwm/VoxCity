@@ -183,6 +183,9 @@
 - An empty Microsoft Building Footprints download now returns a
   GeoDataFrame with a `height` column. Previously building
   rasterization crashed with `KeyError: 'height'` (ADR 0074).
+- An empty OpenStreetMap building download now returns a GeoDataFrame
+  with a geometry column. Previously building rasterization crashed
+  because the empty frame had no active geometry (ADR 0075).
 
 ### Performance
 
