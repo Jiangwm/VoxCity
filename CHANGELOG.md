@@ -328,6 +328,9 @@
 - `vectorized_edge_values` and `get_network_values` now raise `ValueError`
   when a polygon table has no geometry column. Previously those calls failed
   with a GeoPandas `AttributeError` (ADR 0119).
+- Landmark lookup now returns row positions when a building table has no
+  `id` column. Previously those queries returned `None` even though
+  rasterization wrote row positions into the building id grid (ADR 0120).
 
 ### Performance
 
