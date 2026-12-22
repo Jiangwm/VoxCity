@@ -8,7 +8,6 @@ Provides:
 
 from __future__ import annotations
 
-import shapely.geometry as geom
 from ipyleaflet import (
     Map,
     DrawControl,
@@ -16,6 +15,22 @@ from ipyleaflet import (
 )
 
 from ._common import default_basemap_layer
+
+# The map used to skip MultiPolygon footprints even though rasterization
+# and the building editor already treat them as buildings (ADR 0103).
+_FOOTPRINT_TYPES = frozenset({"Polygon", "MultiPolygon"})
+
+
+def _footprint_parts(geometry):
+    """Return the Polygon parts of a building footprint, or an empty list."""
+    if geometry is None:
+        return []
+    geom_type = getattr(geometry, "geom_type", None)
+    if geom_type not in _FOOTPRINT_TYPES or geometry.is_empty:
+        return []
+    if geom_type == "Polygon":
+        return [geometry]
+    return [part for part in geometry.geoms if part is not None and not part.is_empty]
 
 # Import VoxCity for type checking (avoid circular import with TYPE_CHECKING)
 try:
@@ -71,8 +86,8 @@ def display_buildings_and_draw_polygon(
     # Add building footprints
     if building_gdf is not None:
         for _idx, row in building_gdf.iterrows():
-            if isinstance(row.geometry, geom.Polygon):
-                coords = list(row.geometry.exterior.coords)
+            for part in _footprint_parts(row.geometry):
+                coords = list(part.exterior.coords)
                 lat_lon_coords = [(c[1], c[0]) for c in coords[:-1]]
                 bldg_layer = LeafletPolygon(
                     locations=lat_lon_coords,
