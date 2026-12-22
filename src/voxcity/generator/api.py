@@ -940,7 +940,12 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
         quiet=quiet,
     )
 
-    if building_gdf is not None:
+    if building_gdf is None:
+        # The loader returns None when the tile has no buildings. Rasterization
+        # reads gdf.geometry, so treat that as an empty table (ADR 0098).
+        from .grids import _empty_building_gdf
+        building_gdf = _empty_building_gdf()
+    else:
         building_gdf = _reproject_gdf_to_epsg4326(_ensure_gdf_geometry(building_gdf))
     if terrain_gdf is not None:
         terrain_gdf = _reproject_gdf_to_epsg4326(_ensure_gdf_geometry(terrain_gdf))
