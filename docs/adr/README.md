@@ -137,3 +137,4 @@
 | [0130](0130-geojson-to-gdf-none-input.md) | GeoJSON 转表缺少要素列表时给出明确错误 | 已采纳 | V130 |
 | [0131](0131-drawn-polygon-missing-vertices.md) | 绘制多边形选建筑缺少 vertices 时给出明确错误 | 已采纳 | V131 |
 | [0132](0132-landmark-none-point.md) | 地标点查询缺少坐标对时给出明确错误 | 已采纳 | V132 |
+| [0133](0133-gz-loader-none-paths.md) | 压缩 GeoJSON 加载缺少路径列表时给出明确错误 | 已采纳 | V133 |

@@ -367,6 +367,9 @@
 - `find_building_containing_point` now raises `ValueError` when the
   target point is missing or incomplete. Previously those calls failed
   with `TypeError` or `IndexError` (ADR 0132).
+- `load_gdf_from_multiple_gz` now raises `ValueError` when the path
+  list is `None` or a path is `None`. Previously those calls failed
+  with `TypeError` (ADR 0133).
 
 ### Performance
 
