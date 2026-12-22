@@ -136,6 +136,12 @@ def create_land_cover_grid_from_gdf_polygon(
     from rasterio import features
     from shapely.geometry import box, Polygon as ShapelyPolygon
 
+    # Vegetation and DEM GDF rasterizers already raise ValueError when the
+    # required value column is missing. A land-cover table without `class`
+    # used to fail later with KeyError (ADR 0104).
+    if gdf is None or "class" not in getattr(gdf, "columns", []):
+        raise ValueError("Land cover GeoDataFrame must have a 'class' column.")
+
     class_priority = get_class_priority(source)
 
     from ..utils import (
