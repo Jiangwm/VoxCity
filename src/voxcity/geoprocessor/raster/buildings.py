@@ -71,6 +71,23 @@ def _to_wgs84_if_projected(gdf):
     return gdf
 
 
+def _require_building_geometry(gdf):
+    """Return *gdf* with an active geometry column, or raise ValueError.
+
+    Tree rasterization already rejects a table without `geometry`. Building
+    rasterization used to fail later with a GeoPandas AttributeError (ADR 0105).
+    """
+    if gdf is None:
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+    try:
+        _ = gdf.geometry
+        return gdf
+    except AttributeError:
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns and hasattr(gdf, "set_geometry"):
+            return gdf.set_geometry("geometry")
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+
+
 def create_building_height_grid_from_gdf_polygon(
     gdf: gpd.GeoDataFrame,
     meshsize: float,
@@ -89,10 +106,12 @@ def create_building_height_grid_from_gdf_polygon(
     quiet: if True, skip the missing-height progress log. Defaults to False.
     """
     _validate_meshsize(meshsize)
+    gdf = _require_building_geometry(gdf)
     # rectangle_vertices are lon/lat; footprints in a projected CRS (e.g. EPSG:3857)
     # used to miss the bbox test and yield an all-zero grid silently (ADR 0021).
     gdf = _to_wgs84_if_projected(gdf)
     if gdf_comp is not None:
+        gdf_comp = _require_building_geometry(gdf_comp)
         gdf_comp = _to_wgs84_if_projected(gdf_comp)
     geom = require_grid_geometry(rectangle_vertices, meshsize)
     origin = geom["origin"]
