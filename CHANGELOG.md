@@ -280,6 +280,9 @@
 - `display_buildings_and_draw_polygon` now draws `MultiPolygon` building
   footprints. Previously those buildings were omitted from the map even
   though a plain `Polygon` in the same table was drawn (ADR 0103).
+- `create_land_cover_grid_from_gdf_polygon` now raises `ValueError` when the
+  input table has no `class` column. Previously it failed with
+  `KeyError: 'class'` (ADR 0104).
 
 ### Performance
 

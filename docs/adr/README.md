@@ -108,3 +108,4 @@
 | [0101](0101-multipolygon-geotiff-complement-height.md) | 互补栅格为多部件建筑补高度 | 已采纳 | V101 |
 | [0102](0102-multipolygon-building-editor-removal.md) | 建筑编辑器框选删除包含多部件轮廓 | 已采纳 | V102 |
 | [0103](0103-multipolygon-building-polygon-display.md) | 多边形绘制地图显示多部件建筑轮廓 | 已采纳 | V103 |
+| [0104](0104-landcover-gdf-missing-class.md) | 土地覆盖表缺少 class 列时给出明确错误 | 已采纳 | V104 |
