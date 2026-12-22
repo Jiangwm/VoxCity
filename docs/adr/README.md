@@ -61,3 +61,4 @@
 | [0054](0054-citygml-save-selected-sources.md) | CityGML 在保存 HDF5 之前写入 selected_sources | 已采纳 | V54 |
 | [0055](0055-mapvis-draws-grids-on-map.md) | mapvis 重新把生成网格画到底图上 | 已采纳 | V55 |
 | [0056](0056-unknown-land-cover-source-raises.md) | 未知地表覆盖来源不再让 CityLES 把整图写成代码 4 | 已采纳 | V56 |
+| [0057](0057-citygml-source-extras.md) | CityGML extras 补上与 pipeline 相同的来源字段 | 已采纳 | V57 |

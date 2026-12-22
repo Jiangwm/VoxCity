@@ -120,6 +120,10 @@
   CityLES export no longer swallows that failure. Previously an unknown
   source made `export_landuse` write CityLES code 4 for every cell
   (ADR 0056).
+- `get_voxcity_CityGML` now stores `building_source`, `canopy_height_source`
+  and `dem_source` on `city.extras`, matching the raster pipeline. Previously
+  NetCDF export wrote empty `building_source` and `dem_source` attributes
+  for CityGML models (ADR 0057).
 
 ### Performance
 
