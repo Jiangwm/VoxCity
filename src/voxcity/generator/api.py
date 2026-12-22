@@ -939,7 +939,7 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
             "force_refresh": kwargs.get("force_refresh", False),
         }
         if building_complementary_source == 'Microsoft Building Footprints':
-            gdf_comp = get_mbfp_gdf(kwargs.get("output_dir", "output"), rectangle_vertices, **_cache_kwargs)
+            gdf_comp = get_mbfp_gdf(kwargs.get("output_dir", "output"), rectangle_vertices, quiet=quiet, **_cache_kwargs)
         elif building_complementary_source == 'OpenStreetMap':
             gdf_comp = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
         elif building_complementary_source == 'EUBUCCO v0.1':

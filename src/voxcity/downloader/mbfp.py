@@ -103,7 +103,7 @@ def find_row_for_location(df, lon, lat):
     return None
 
 @cached_download
-def get_mbfp_gdf(output_dir, rectangle_vertices):
+def get_mbfp_gdf(output_dir, rectangle_vertices, quiet=False):
     """Download and process building footprint data for a rectangular region.
     
     This function takes a list of coordinates defining a rectangular region and:
@@ -117,6 +117,8 @@ def get_mbfp_gdf(output_dir, rectangle_vertices):
         rectangle_vertices (list): List of (lon, lat) tuples defining the rectangle corners.
                                  The coordinates should define a bounding box of the
                                  area of interest.
+        quiet (bool): If True, skip the download progress print. Missing-tile
+            messages still print.
         
     Returns:
         geopandas.GeoDataFrame: GeoDataFrame containing building footprints with columns:
@@ -128,7 +130,8 @@ def get_mbfp_gdf(output_dir, rectangle_vertices):
         - Coordinates in the input vertices should be in (longitude, latitude) order
         - The function handles cases where some vertices might not have available data
     """
-    print("Downloading geojson files")
+    if not quiet:
+        print("Downloading geojson files")
     df_links = get_geojson_links(output_dir)
 
     # Find and download files for each vertex of the rectangle

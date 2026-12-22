@@ -78,7 +78,7 @@ def num2deg(xtile, ytile, zoom):
     lat_deg = math.degrees(lat_rad)
     return (lon_deg, lat_deg)
 
-def download_tiles(polygon, zoom, *, ssl_verify=True, allow_insecure_ssl=False, allow_http_fallback=False, timeout_s=30):
+def download_tiles(polygon, zoom, *, ssl_verify=True, allow_insecure_ssl=False, allow_http_fallback=False, timeout_s=30, quiet=False):
     """Download satellite imagery tiles covering a polygon region.
     
     Downloads all tiles that intersect with the given polygon at the specified zoom level
@@ -100,7 +100,8 @@ def download_tiles(polygon, zoom, *, ssl_verify=True, allow_insecure_ssl=False, 
         Higher zoom levels provide more detail but require downloading more tiles.
         The function will print progress messages during download.
     """
-    print(f"Downloading tiles")
+    if not quiet:
+        print(f"Downloading tiles")
 
     # Find bounding box of polygon
     min_lon = min(p[0] for p in polygon)
@@ -184,7 +185,7 @@ def download_tiles(polygon, zoom, *, ssl_verify=True, allow_insecure_ssl=False, 
     
     return tiles, (min(min_x, max_x), min(min_y, max_y), max(min_x, max_x), max(min_y, max_y))
 
-def compose_image(tiles, bounds):
+def compose_image(tiles, bounds, quiet=False):
     """Compose downloaded tiles into a single continuous image.
     
     Takes individual map tiles and combines them into a single large image based on
@@ -206,7 +207,8 @@ def compose_image(tiles, bounds):
     min_x, min_y, max_x, max_y = bounds
     width = abs(max_x - min_x + 1) * 256
     height = abs(max_y - min_y + 1) * 256
-    print(f"Composing image with dimensions: {width}x{height}")
+    if not quiet:
+        print(f"Composing image with dimensions: {width}x{height}")
     result = Image.new('RGB', (width, height))
     for (x, y), tile in tiles.items():
         result.paste(tile, ((x - min_x) * 256, (y - min_y) * 256))
@@ -311,7 +313,7 @@ def save_as_geotiff(image, polygon, zoom, bbox, bounds, output_path):
         for i in range(3):
             dst.write(arr[:, :, i], i + 1)
 
-def save_oemj_as_geotiff(polygon, filepath, zoom=16, *, ssl_verify=True, allow_insecure_ssl=False, allow_http_fallback=False, timeout_s=30):
+def save_oemj_as_geotiff(polygon, filepath, zoom=16, *, ssl_verify=True, allow_insecure_ssl=False, allow_http_fallback=False, timeout_s=30, quiet=False):
     """Download and save OpenEarthMap Japan imagery as a georeferenced GeoTIFF file.
     
     This is the main function that orchestrates the entire process of downloading,
@@ -349,6 +351,7 @@ def save_oemj_as_geotiff(polygon, filepath, zoom=16, *, ssl_verify=True, allow_i
         allow_insecure_ssl=allow_insecure_ssl,
         allow_http_fallback=allow_http_fallback,
         timeout_s=timeout_s,
+        quiet=quiet,
     )
     if not tiles:
         raise ProcessingError(
@@ -356,7 +359,7 @@ def save_oemj_as_geotiff(polygon, filepath, zoom=16, *, ssl_verify=True, allow_i
             "polygon coordinates, and note that OEMJ only covers Japan."
         )
 
-    composed_image = compose_image(tiles, bounds)
+    composed_image = compose_image(tiles, bounds, quiet=quiet)
     cropped_image, bbox = crop_image(composed_image, polygon, bounds, zoom, mask_outside=False)
     try:
         save_as_geotiff(cropped_image, polygon, zoom, bbox, bounds, filepath)
@@ -368,4 +371,5 @@ def save_oemj_as_geotiff(polygon, filepath, zoom=16, *, ssl_verify=True, allow_i
             f"OEMJ GeoTIFF write failed for {filepath} "
             f"({exc.__class__.__name__}: {exc})"
         ) from exc
-    print(f"GeoTIFF saved as '{filepath}' in Web Mercator projection (EPSG:3857).")
+    if not quiet:
+        print(f"GeoTIFF saved as '{filepath}' in Web Mercator projection (EPSG:3857).")

@@ -161,6 +161,7 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
             allow_insecure_ssl=allow_insecure_ssl,
             allow_http_fallback=allow_http_fallback,
             timeout_s=timeout_s,
+            quiet=quiet,
         )
         if not os.path.exists(geotiff_path):
             raise ProcessingError(
@@ -271,7 +272,7 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
             _logger.info("Using provided GeoDataFrame for building data")
     else:
         if source == 'Microsoft Building Footprints':
-            gdf = get_mbfp_gdf(output_dir, rectangle_vertices, **_cache_kwargs)
+            gdf = get_mbfp_gdf(output_dir, rectangle_vertices, quiet=quiet, **_cache_kwargs)
         elif source == 'OpenStreetMap':
             gdf = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
         elif source == "Open Building 2.5D Temporal":
@@ -361,7 +362,7 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
                 building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint)
         else:
             if building_complementary_source == 'Microsoft Building Footprints':
-                gdf_comp = get_mbfp_gdf(output_dir, rectangle_vertices, **_cache_kwargs)
+                gdf_comp = get_mbfp_gdf(output_dir, rectangle_vertices, quiet=quiet, **_cache_kwargs)
             elif building_complementary_source == 'OpenStreetMap':
                 gdf_comp = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
             elif building_complementary_source == 'EUBUCCO v0.1':
