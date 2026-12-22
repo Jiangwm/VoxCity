@@ -94,6 +94,10 @@
   `to_crs` used to leave `extras['building_gdf']` in the loader CRS
   (EPSG:6697), so lon/lat landmark queries missed projected footprints
   (ADR 0048).
+- `get_voxcity_CityGML` now honours `voxel_dtype`, `max_voxel_ram_mb` and
+  `print_class_info`, matching `get_voxcity`. Previously those known keywords
+  were ignored, so a CityGML run could not enforce the voxel RAM limit or
+  change the voxel dtype (ADR 0049).
 
 ### Performance
 

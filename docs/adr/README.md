@@ -53,3 +53,4 @@
 | [0046](0046-exporter-adapters-propagate-failures.md) | MagicaVoxel / OBJ 适配器不再吞掉导出失败 | 已采纳 | V46 |
 | [0047](0047-voxel-ram-limit-raises.md) | max_voxel_ram_mb 超限时真正抛出 MemoryError | 已采纳 | V47 |
 | [0048](0048-citygml-crs-conversion-raises.md) | CityGML 路径的 CRS 转换失败不再被吞掉 | 已采纳 | V48 |
+| [0049](0049-citygml-honours-voxelizer-kwargs.md) | CityGML 路径兑现 voxel_dtype 与 max_voxel_ram_mb | 已采纳 | V49 |
