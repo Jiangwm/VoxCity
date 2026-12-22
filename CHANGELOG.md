@@ -370,6 +370,8 @@
 - `load_gdf_from_multiple_gz` now raises `ValueError` when the path
   list is `None` or a path is `None`. Previously those calls failed
   with `TypeError` (ADR 0133).
+- `filter_buildings` now raises `ValueError` when the plotting box is
+  missing. Previously those calls failed with `AttributeError` (ADR 0134).
 
 ### Performance
 
