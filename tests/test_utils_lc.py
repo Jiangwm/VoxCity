@@ -99,6 +99,11 @@ class TestGetLandCoverClasses:
             assert len(key) == 3
             assert all(isinstance(v, int) for v in key)
 
+    def test_unknown_source_raises(self):
+        """Unknown sources raise ValueError instead of UnboundLocalError."""
+        with pytest.raises(ValueError, match="Unknown land cover source"):
+            get_land_cover_classes("NotASource")
+
 
 class TestGetNearestClass:
     """Tests for get_nearest_class function."""

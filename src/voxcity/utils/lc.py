@@ -172,6 +172,14 @@ def get_land_cover_classes(source):
             (222, 31, 7): 'Building',
             (0, 0, 0): 'No Data'
         }
+    else:
+        # Unknown sources used to fall through and raise UnboundLocalError.
+        # CityLES then swallowed that and wrote every cell as code 4 (ADR 0056).
+        raise ValueError(
+            f"Unknown land cover source {source!r}. Supported sources: "
+            "Urbanwatch, OpenEarthMapJapan, ESRI 10m Annual Land Cover, "
+            "ESA WorldCover, Dynamic World V1, Standard, OpenStreetMap."
+        )
     return land_cover_classes
 
 

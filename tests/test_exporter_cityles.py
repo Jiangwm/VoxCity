@@ -100,6 +100,17 @@ class TestGetSourceNameMapping:
         assert mapping is OSM_CLASS_TO_CITYLES
 
 
+class TestBuildIndexToCitylesMap:
+    def test_unknown_source_raises(self):
+        with pytest.raises(ValueError, match="Unknown land cover source"):
+            _build_index_to_cityles_map('NotASource')
+
+    def test_osm_source_maps_developed_space(self):
+        index_to_code, class_names = _build_index_to_cityles_map('OpenStreetMap')
+        assert class_names[10] == 'Developed space'
+        assert index_to_code[10] == OSM_CLASS_TO_CITYLES['Developed space']
+
+
 class TestResolveUnderTreeCode:
     def test_explicit_code(self):
         code = _resolve_under_tree_code('Bareland', 42, 'OpenStreetMap')
@@ -213,3 +224,10 @@ class TestExportLanduse:
 
             landuse_file = output_path / 'landuse.txt'
             assert landuse_file.exists()
+
+    def test_unknown_source_raises_instead_of_writing_code_4(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lc_grid = np.array([[10, 12], [5, 9]], dtype=int)
+            with pytest.raises(ValueError, match="Unknown land cover source"):
+                export_landuse(lc_grid, Path(tmpdir), land_cover_source='NotASource')
+            assert not (Path(tmpdir) / 'landuse.txt').exists()

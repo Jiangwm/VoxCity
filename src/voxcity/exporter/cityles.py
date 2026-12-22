@@ -194,13 +194,11 @@ def _get_source_name_mapping(land_cover_source):
 
 def _build_index_to_cityles_map(land_cover_source):
     """Build mapping: raw per-source index -> CityLES code, using source class order."""
-    try:
-        from voxcity.utils.lc import get_land_cover_classes
-        class_dict = get_land_cover_classes(land_cover_source)
-        class_names = list(class_dict.values())
-    except Exception:
-        # Fallback: no class list; return empty so default is used
-        class_names = []
+    from voxcity.utils.lc import get_land_cover_classes
+    # Unknown sources used to be swallowed here, leaving an empty map so
+    # export_landuse wrote CityLES code 4 for every cell (ADR 0056).
+    class_dict = get_land_cover_classes(land_cover_source)
+    class_names = list(class_dict.values())
 
     name_to_code = _get_source_name_mapping(land_cover_source)
     index_to_code = {}
