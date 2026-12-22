@@ -109,7 +109,12 @@ def get_buildings_in_drawn_polygon(building_gdf, drawn_polygons, operation='with
     has_id = "id" in building_gdf.columns
 
     for polygon_data in drawn_polygons:
-        vertices = polygon_data['vertices']
+        # Building GeoJSON filtering already raises ValueError when a
+        # feature has no geometry. This lookup used to fail later with
+        # KeyError or TypeError (ADR 0131).
+        if polygon_data is None or not hasattr(polygon_data, "get") or "vertices" not in polygon_data:
+            raise ValueError("Drawn polygon must have vertices.")
+        vertices = polygon_data["vertices"]
         drawn_polygon_shapely = Polygon(vertices)
 
         for position, (_, row) in enumerate(building_gdf.iterrows()):
