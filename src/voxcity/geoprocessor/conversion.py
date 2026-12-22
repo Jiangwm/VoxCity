@@ -133,7 +133,15 @@ def geojson_to_gdf(geojson_data, id_col='id'):
     geometries = []
     all_props = []
 
+    # Building GeoJSON filtering already raises ValueError for a missing
+    # feature list. This conversion used to fail later with TypeError
+    # (ADR 0130). Missing per-feature geometry stays allowed.
+    if geojson_data is None:
+        raise ValueError("GeoJSON must be a list of features.")
+
     for i, feature in enumerate(geojson_data):
+        if feature is None or not hasattr(feature, "get"):
+            raise ValueError("GeoJSON feature must be a mapping.")
         geom = feature.get('geometry')
         shapely_geom = shape(geom) if geom else None
 
