@@ -331,6 +331,9 @@
 - Landmark lookup now returns row positions when a building table has no
   `id` column. Previously those queries returned `None` even though
   rasterization wrote row positions into the building id grid (ADR 0120).
+- `filter_and_convert_gdf_to_geojson` now raises `ValueError` when a
+  building table has no `height` column. Previously that call failed with
+  `KeyError: 'height'` (ADR 0121).
 
 ### Performance
 
