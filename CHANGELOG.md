@@ -205,6 +205,10 @@
   importing the generator reconfigured the root logger, and
   `get_building_height_grid(..., "EUBUCCO v0.1", quiet=True)` still logged
   that the target area had no EUBUCCO data (ADR 0080).
+- `quiet=True` now silences Dynamic World and ESRI land-cover export
+  progress prints. Previously `get_land_cover_grid(..., quiet=True)`
+  still printed the selected image date and the saved GeoTIFF path
+  (ADR 0081).
 
 ### Performance
 

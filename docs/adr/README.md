@@ -85,3 +85,4 @@
 | [0078](0078-citygml-vegetation-tree-gdf.md) | CityGML 植被写入树木编辑器 extras | 已采纳 | V78 |
 | [0079](0079-citygml-complementary-output-dir.md) | CityGML 互补建筑下载使用调用方的 output_dir | 已采纳 | V79 |
 | [0080](0080-eubucco-quiet-logging.md) | EUBUCCO 下载兑现 quiet，导入时不再改全局 logging | 已采纳 | V80 |
+| [0081](0081-gee-landcover-quiet.md) | Earth Engine 土地覆盖导出兑现 quiet | 已采纳 | V81 |
