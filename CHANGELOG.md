@@ -239,6 +239,9 @@
 - `quiet=True` now silences AWS Open Data no-tile progress logs.
   Previously `get_land_cover_grid(..., "ESA WorldCover", quiet=True)`
   still logged `no tiles cover this area` (ADR 0091).
+- Building footprints without a `height` column now rasterize as missing
+  height. Previously a Local file GeoPackage or `building_gdf` with only
+  geometry raised `KeyError: 'height'` (ADR 0092).
 
 ### Performance
 
