@@ -227,6 +227,9 @@
 - `quiet=True` now silences the GSI 3D Basic Map building-count log.
   Previously `get_building_height_grid(..., "GSI 3D Basic Map", quiet=True)`
   still logged how many buildings were loaded (ADR 0087).
+- `quiet=True` now silences file-download success and retry logs.
+  Previously `get_building_height_grid(..., "Microsoft Building Footprints",
+  quiet=True)` still logged `File downloaded successfully` (ADR 0088).
 
 ### Performance
 
