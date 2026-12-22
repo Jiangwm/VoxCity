@@ -65,3 +65,4 @@
 | [0058](0058-class-priority-unknown-source-raises.md) | get_class_priority 对未支持来源不再返回 None | 已采纳 | V58 |
 | [0059](0059-cli-generate-no-plots-quiet.md) | CLI generate 不再画网格图，`-q` 真正安静 | 已采纳 | V59 |
 | [0060](0060-generator-quiet-print-class-info.md) | 生成入口兑现 quiet 与 print_class_info | 已采纳 | V60 |
+| [0061](0061-unknown-building-source-raises.md) | 未知建筑来源改为抛出 ValueError | 已采纳 | V61 |

@@ -133,6 +133,11 @@
 - `get_voxcity` and `get_voxcity_CityGML` honour `quiet` and
   `print_class_info` through voxelization. Previously the pipeline dropped
   both flags, and CityGML ignored `quiet` for its own logs (ADR 0060).
+- Unknown `building_source` / `building_complementary_source` values raise
+  `ValueError`. Previously the raster path crashed with `UnboundLocalError`,
+  and CityGML silently skipped the complementary buildings. Supplying
+  `building_gdf` together with an OSM/Overture complement no longer fails
+  on an unassigned `floor_height` (ADR 0061).
 
 ### Performance
 
