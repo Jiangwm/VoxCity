@@ -1144,6 +1144,18 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
     # Optional shape normalization (pad/crop) to a target (x, y, z), same as get_voxcity.
     city = _apply_target_voxel_shape(city, kwargs)
 
+    # Same extras as get_voxcity, written before the default HDF5 save so a
+    # reload still has building_complement_height (ADR 0054). CityGML buildings
+    # come from the file, not a named download source.
+    city.extras['selected_sources'] = {
+        'building_source': 'CityGML',
+        'building_complementary_source': building_complementary_source or 'None',
+        'land_cover_source': land_cover_source,
+        'canopy_height_source': canopy_height_source,
+        'dem_source': dem_source,
+        'building_complement_height': kwargs.get('building_complement_height'),
+    }
+
     # Backwards compatible save flag: prefer correct key, fallback to legacy misspelling
     _save_flag = kwargs.get("save_voxcity_data", kwargs.get("save_voxctiy_data", True))
     if _save_flag:
