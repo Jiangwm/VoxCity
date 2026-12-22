@@ -832,9 +832,15 @@ def load_gdf_from_openstreetmap(rectangle_vertices, floor_height=3.0):
                             feature['properties']['role'] = member['role']
                             features.append(feature)
     
-    # Convert features list to GeoDataFrame
+    # Convert features list to GeoDataFrame. An empty Overpass result used
+    # to return a frame with no geometry column, and building rasterization
+    # then crashed (ADR 0075).
     if not features:
-        return gpd.GeoDataFrame()
+        return gpd.GeoDataFrame(
+            columns=['id', 'height', 'min_height', 'geometry'],
+            geometry='geometry',
+            crs="EPSG:4326",
+        )
         
     geometries = []
     properties_list = []
