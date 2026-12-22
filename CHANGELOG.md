@@ -268,6 +268,9 @@
   `building_source="Local file"` replaced those ids with row numbers, so
   landmark lookup disagreed with the same footprints passed as a
   GeoDataFrame (ADR 0099).
+- Landmark lookup now selects `MultiPolygon` building footprints. Previously
+  point and drawn-polygon queries skipped those buildings even though
+  rasterization wrote them into the id grid (ADR 0100).
 
 ### Performance
 
