@@ -284,7 +284,7 @@ def get_dem_image(roi_buffered, source):
     except UnboundLocalError:
         raise ValueError(f"Unsupported or unimplemented DEM source: {source}")
 
-def save_geotiff_esa_land_cover(roi, geotiff_path):
+def save_geotiff_esa_land_cover(roi, geotiff_path, quiet=False):
     """Save ESA WorldCover land cover data as a colored GeoTIFF.
     
     Downloads and exports the ESA WorldCover 10m resolution global land cover map.
@@ -294,6 +294,7 @@ def save_geotiff_esa_land_cover(roi, geotiff_path):
     Args:
         roi: Earth Engine geometry defining region of interest
         geotiff_path: Output path for GeoTIFF file
+        quiet: If True, skip the saved-file progress print. Defaults to False.
         
     Land cover classes and their corresponding colors:
         - Trees (10): Dark green
@@ -346,9 +347,10 @@ def save_geotiff_esa_land_cover(roi, geotiff_path):
     # Export colored image
     geemap.ee_export_image(esa_colored, geotiff_path, scale=10, region=roi)
 
-    print(f"Colored GeoTIFF saved to: {geotiff_path}")
+    if not quiet:
+        print(f"Colored GeoTIFF saved to: {geotiff_path}")
 
-def save_geotiff_dynamic_world_v1(roi, geotiff_path, date=None):
+def save_geotiff_dynamic_world_v1(roi, geotiff_path, date=None, quiet=False):
     """Save Dynamic World land cover data as a colored GeoTIFF.
     
     Downloads and exports Google's Dynamic World near real-time land cover classification.
@@ -359,6 +361,8 @@ def save_geotiff_dynamic_world_v1(roi, geotiff_path, date=None):
         geotiff_path: Output path for GeoTIFF file
         date: Optional date string (YYYY-MM-DD) to get data for specific time.
               If None, uses the most recent available image.
+        quiet: If True, skip date-selection and saved-file progress prints.
+              Missing-coverage messages still print. Defaults to False.
     
     Land cover classes and their colors:
         - water: Blue (#419bdf)
@@ -393,7 +397,8 @@ def save_geotiff_dynamic_world_v1(roi, geotiff_path, date=None):
         # Get the latest available image
         dw_image = dw.sort('system:time_start', False).first()
         image_date = ee.Date(dw_image.get('system:time_start')).format('YYYY-MM-dd').getInfo()
-        print(f"No date specified. Using the latest available image from {image_date}.")
+        if not quiet:
+            print(f"No date specified. Using the latest available image from {image_date}.")
     else:
         # Convert the date string to an ee.Date object
         target_date = ee.Date(date)
@@ -414,7 +419,8 @@ def save_geotiff_dynamic_world_v1(roi, geotiff_path, date=None):
         # Get the first image (closest in time)
         dw_image = ee.Image(dw_sorted.first())
         image_date = ee.Date(dw_image.get('system:time_start')).format('YYYY-MM-dd').getInfo()
-        print(f"Using image closest to the specified date. Image date: {image_date}")
+        if not quiet:
+            print(f"Using image closest to the specified date. Image date: {image_date}")
 
     # Clip the image to the ROI
     dw_clipped = dw_image.clip(roi)
@@ -455,10 +461,11 @@ def save_geotiff_dynamic_world_v1(roi, geotiff_path, date=None):
         label_visualized, geotiff_path, scale=10, region=roi, file_per_band=False, crs='EPSG:4326'
     )
 
-    print(f"Colored GeoTIFF saved to: {geotiff_path}")
-    print(f"Image date: {image_date}")
+    if not quiet:
+        print(f"Colored GeoTIFF saved to: {geotiff_path}")
+        print(f"Image date: {image_date}")
 
-def save_geotiff_esri_landcover(roi, geotiff_path, year=None):
+def save_geotiff_esri_landcover(roi, geotiff_path, year=None, quiet=False):
     """Save ESRI Land Cover data as a colored GeoTIFF.
     
     Downloads and exports ESRI's 10m resolution global land cover classification.
@@ -469,6 +476,8 @@ def save_geotiff_esri_landcover(roi, geotiff_path, year=None):
         geotiff_path: Output path for GeoTIFF file
         year: Optional year (YYYY) to get data for specific time.
               If None, uses the most recent available year.
+        quiet: If True, skip date-selection and saved-file progress prints.
+              Missing-coverage messages still print. Defaults to False.
     
     Land cover classes and colors:
         - Water (#1A5BAB): Water bodies
@@ -501,7 +510,8 @@ def save_geotiff_esri_landcover(roi, geotiff_path, year=None):
         # Get the latest available image
         esri_image = esri_lulc.sort('system:time_start', False).first()
         year = ee.Date(esri_image.get('system:time_start')).get('year').getInfo()
-        print(f"No date specified. Using the latest available image from {year}.")
+        if not quiet:
+            print(f"No date specified. Using the latest available image from {year}.")
     else:
         # Extract the year from the date string
         # target_date = ee.Date(date)
@@ -517,7 +527,8 @@ def save_geotiff_esri_landcover(roi, geotiff_path, year=None):
             return
         else:
             esri_image = images_for_year.mosaic()
-            print(f"Using image for the specified year: {year}")
+            if not quiet:
+                print(f"Using image for the specified year: {year}")
 
     # Clip the image to the ROI
     esri_clipped = esri_image.clip(roi)
@@ -558,8 +569,9 @@ def save_geotiff_esri_landcover(roi, geotiff_path, year=None):
         label_visualized, geotiff_path, scale=10, region=roi, file_per_band=False, crs='EPSG:4326'
     )
 
-    print(f"Colored GeoTIFF saved to: {geotiff_path}")
-    print(f"Image date: {year}")
+    if not quiet:
+        print(f"Colored GeoTIFF saved to: {geotiff_path}")
+        print(f"Image date: {year}")
 
 def save_geotiff_open_buildings_temporal(aoi, geotiff_path):
     """Save Open Buildings temporal data as a GeoTIFF.

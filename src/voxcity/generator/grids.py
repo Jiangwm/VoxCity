@@ -134,7 +134,8 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
     elif source == 'ESRI 10m Annual Land Cover':
         esri_landcover_year = kwargs.get("esri_landcover_year")
         roi = get_roi(rectangle_vertices)
-        save_geotiff_esri_landcover(roi, geotiff_path, year=esri_landcover_year)
+        save_geotiff_esri_landcover(
+            roi, geotiff_path, year=esri_landcover_year, quiet=quiet)
         if (not os.path.exists(geotiff_path)) or (os.path.getsize(geotiff_path) == 0):
             raise ProcessingError(
                 f"{source} export produced no file at {geotiff_path}. The AOI may "
@@ -143,7 +144,8 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
     elif source == 'Dynamic World V1':
         dynamic_world_date = kwargs.get("dynamic_world_date")
         roi = get_roi(rectangle_vertices)
-        save_geotiff_dynamic_world_v1(roi, geotiff_path, dynamic_world_date)
+        save_geotiff_dynamic_world_v1(
+            roi, geotiff_path, dynamic_world_date, quiet=quiet)
         if (not os.path.exists(geotiff_path)) or (os.path.getsize(geotiff_path) == 0):
             raise ProcessingError(
                 f"{source} export produced no file at {geotiff_path}. The AOI may "
