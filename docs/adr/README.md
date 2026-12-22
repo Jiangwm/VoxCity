@@ -80,3 +80,4 @@
 | [0073](0073-mbfp-oemj-quiet.md) | Microsoft 建筑轮廓和 OpenEarthMapJapan 下载兑现 quiet | 已采纳 | V73 |
 | [0074](0074-empty-mbfp-height-column.md) | 空的 Microsoft 建筑轮廓保留 height 列 | 已采纳 | V74 |
 | [0075](0075-empty-osm-buildings-geometry.md) | 空的 OpenStreetMap 建筑下载保留几何列 | 已采纳 | V75 |
+| [0076](0076-overture-quiet.md) | Overture 建筑合并诊断兑现 quiet | 已采纳 | V76 |

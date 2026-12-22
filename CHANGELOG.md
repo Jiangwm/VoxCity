@@ -186,6 +186,9 @@
 - An empty OpenStreetMap building download now returns a GeoDataFrame
   with a geometry column. Previously building rasterization crashed
   because the empty frame had no active geometry (ADR 0075).
+- `quiet=True` now silences Overture building-join diagnostic prints.
+  Previously `get_building_height_grid(..., "Overture", quiet=True)`
+  still printed column names and the combined row count (ADR 0076).
 
 ### Performance
 
