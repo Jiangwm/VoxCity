@@ -24,6 +24,9 @@
   chain reads. Internal forwarding (global -> direct/diffuse, cumulative ->
   instantaneous) stays silent; the known-key sets are drift-tested against an
   AST harvest of the chain (ADR 0043).
+- The ENVI-met entry points (`export_inx`, `create_xml_content`,
+  `generate_edb_file`, `EnvimetExporter.export`) warn the same way about
+  keywords they do not read (ADR 0044).
 
 ### Fixed
 
@@ -74,6 +77,10 @@
   invalidates the field caches of every GPU module. Previously the solar ray
   tracer kept fields from the destroyed runtime and the next direct/global
   call segfaulted the interpreter (ADR 0042).
+- ENVI-met export now writes the documented `model_description` into the INX
+  file. Previously it only read the misspelled `model_desctiption`, so the
+  README example left the default placeholder in place. The misspelling is
+  still accepted as an alias (ADR 0044).
 
 ### Performance
 

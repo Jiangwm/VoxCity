@@ -48,3 +48,4 @@
 | [0041](0041-clamp-negative-irradiance-inputs.md) | 太阳辐射 API 的负 DNI/DHI 输入截断为 0 并警告 | 已采纳 | V42 |
 | [0042](0042-taichi-reset-invalidates-caches.md) | Taichi 运行时重置时统一作废各模块的字段缓存 | 已采纳 | V42 |
 | [0043](0043-solar-unknown-kwargs-warning.md) | 太阳辐射入口函数对未知关键字参数发出警告 | 已采纳 | V43 |
+| [0044](0044-envimet-model-description-and-unknown-kwargs.md) | ENVI-met 导出兑现 model_description，并对未知关键字参数发出警告 | 已采纳 | V44 |
