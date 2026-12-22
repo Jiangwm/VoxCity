@@ -141,6 +141,17 @@ def create_land_cover_grid_from_gdf_polygon(
     # used to fail later with KeyError (ADR 0104).
     if gdf is None or "class" not in getattr(gdf, "columns", []):
         raise ValueError("Land cover GeoDataFrame must have a 'class' column.")
+    # Building rasterization already rejects a table without geometry.
+    # A land-cover table with `class` but no geometry used to fail later
+    # with AttributeError (ADR 0106).
+    try:
+        _ = gdf.geometry
+    except AttributeError:
+        if "geometry" in gdf.columns and hasattr(gdf, "set_geometry"):
+            gdf = gdf.set_geometry("geometry")
+        else:
+            raise ValueError(
+                "Land cover GeoDataFrame must have a geometry column.")
 
     class_priority = get_class_priority(source)
 
