@@ -124,7 +124,7 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
     elif source == 'ESA WorldCover':
         # Read from AWS Open Data without Earth Engine or any account.
         from ..downloader.aws_opendata import fetch_esa_worldcover
-        if fetch_esa_worldcover(rectangle_vertices, output_dir) is None:
+        if fetch_esa_worldcover(rectangle_vertices, output_dir, quiet=quiet) is None:
             _logger.warning(
                 "ESA WorldCover could not be read for this area — falling back to OpenStreetMap."
             )
@@ -609,6 +609,7 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
             rectangle_vertices, output_dir,
             res=kwargs.get('canopy_resample_res'),
             resampling=kwargs.get('canopy_resampling', 'nearest'),
+            quiet=quiet,
         )
         if geotiff_path is None:
             _logger.warning(
@@ -700,15 +701,17 @@ _NOLOGIN_DEM_FALLBACKS = {
 }
 
 
-def _fetch_nologin_dem(source, rectangle_vertices, output_dir):
+def _fetch_nologin_dem(source, rectangle_vertices, output_dir, quiet=False):
     """Write output_dir/dem.tif for a login-free DEM source; the path or None."""
     if source == "FABDEM":
         from ..downloader.fabdem import fetch_fabdem
         return fetch_fabdem(rectangle_vertices, output_dir)
     from ..downloader import aws_opendata
     if source == "COPERNICUS":
-        return aws_opendata.fetch_copernicus_dem(rectangle_vertices, output_dir)
-    return aws_opendata.fetch_usgs_3dep_10m(rectangle_vertices, output_dir)
+        return aws_opendata.fetch_copernicus_dem(
+            rectangle_vertices, output_dir, quiet=quiet)
+    return aws_opendata.fetch_usgs_3dep_10m(
+        rectangle_vertices, output_dir, quiet=quiet)
 
 
 def get_dem_grid(rectangle_vertices, meshsize, source, output_dir, **kwargs):
@@ -755,9 +758,11 @@ def get_dem_grid(rectangle_vertices, meshsize, source, output_dir, **kwargs):
             quiet=quiet,
         )
     elif source in _NOLOGIN_DEM_SOURCES:
-        geotiff_path = _fetch_nologin_dem(source, rectangle_vertices, output_dir)
+        geotiff_path = _fetch_nologin_dem(
+            source, rectangle_vertices, output_dir, quiet=quiet)
         for alt in (_NOLOGIN_DEM_FALLBACKS.get(source, ()) if geotiff_path is None else ()):
-            geotiff_path = _fetch_nologin_dem(alt, rectangle_vertices, output_dir)
+            geotiff_path = _fetch_nologin_dem(
+                alt, rectangle_vertices, output_dir, quiet=quiet)
             if geotiff_path is not None:
                 _logger.warning(
                     "%s could not be read for this area — using %s instead.", source, alt

@@ -34,7 +34,8 @@ def _write_constant_tif(path, value):
 
 
 def _fake_fetch_returning(value):
-    def _fetch(rectangle_vertices, output_dir, *, res=None, resampling="nearest", base_url=None):
+    def _fetch(rectangle_vertices, output_dir, *, res=None, resampling="nearest",
+               base_url=None, quiet=False):
         os.makedirs(output_dir, exist_ok=True)
         return _write_constant_tif(os.path.join(output_dir, "canopy_height.tif"), value)
     return _fetch
@@ -55,7 +56,7 @@ def test_chmv2_builds_grid_without_earth_engine(tmp_path):
     np.testing.assert_allclose(bottom, top * (11.76 / 19.98))
     # kwargs defaults forwarded
     _, kwargs = fetch.call_args
-    assert kwargs == {"res": None, "resampling": "nearest"}
+    assert kwargs == {"res": None, "resampling": "nearest", "quiet": False}
 
 
 def test_chmv2_forwards_resampling_kwargs(tmp_path):
@@ -67,7 +68,7 @@ def test_chmv2_forwards_resampling_kwargs(tmp_path):
         )
     init_ee.assert_not_called()
     _, kwargs = fetch.call_args
-    assert kwargs == {"res": MESH, "resampling": "max"}
+    assert kwargs == {"res": MESH, "resampling": "max", "quiet": False}
 
 
 def test_chmv2_255_sentinel_becomes_zero(tmp_path):

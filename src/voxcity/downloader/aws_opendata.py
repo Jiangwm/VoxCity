@@ -131,12 +131,14 @@ def fetch_chmv2_canopy_height(
     res: Optional[float] = None,
     resampling: str = "nearest",
     base_url: str = CHMV2_BASE_URL,
+    quiet: bool = False,
 ) -> Optional[str]:
     """
     Write ``output_dir/canopy_height.tif`` cropped from Meta/WRI CHMv2 tiles.
 
     Anonymous HTTPS only; nothing to sign in to. Returns the GeoTIFF path, or
     None when no tile covers the area or none could be read (offline).
+    ``quiet=True`` skips the no-tile progress log.
 
     ``res`` is in ground metres. It is converted to Web Mercator units at the
     latitude of the area's centre (EPSG:3857 metres are 1/cos(lat) ground
@@ -148,7 +150,8 @@ def fetch_chmv2_canopy_height(
         res = res / math.cos(math.radians((min_lat + max_lat) / 2))
     urls = chmv2_tile_urls(rectangle_vertices, base_url=base_url)
     if not urls:
-        _logger.info("CHMv2: no tiles cover this area (or the bucket is unreachable)")
+        if not quiet:
+            _logger.info("CHMv2: no tiles cover this area (or the bucket is unreachable)")
         return None
     os.makedirs(output_dir, exist_ok=True)
     out_path = os.path.join(output_dir, "canopy_height.tif")
@@ -181,16 +184,19 @@ def fetch_copernicus_dem(
     output_dir: str,
     *,
     base_url: str = COPERNICUS_BASE_URL,
+    quiet: bool = False,
 ) -> Optional[str]:
     """
     Write ``output_dir/dem.tif`` from Copernicus DEM GLO-30 on AWS (no login).
 
     Missing tiles (open ocean) are zero-filled by the mosaic, i.e. sea level.
     Returns None when no tile exists or none could be read.
+    ``quiet=True`` skips the no-tile progress log.
     """
     urls = copernicus_tile_urls(rectangle_vertices, base_url=base_url)
     if not urls:
-        _logger.info("Copernicus DEM: no tiles cover this area (or the bucket is unreachable)")
+        if not quiet:
+            _logger.info("Copernicus DEM: no tiles cover this area (or the bucket is unreachable)")
         return None
     os.makedirs(output_dir, exist_ok=True)
     out_path = os.path.join(output_dir, "dem.tif")
@@ -225,16 +231,19 @@ def fetch_usgs_3dep_10m(
     output_dir: str,
     *,
     base_url: str = USGS_3DEP_10M_BASE_URL,
+    quiet: bool = False,
 ) -> Optional[str]:
     """
     Write ``output_dir/dem.tif`` from the USGS 3DEP 1/3 arc-second DEM on AWS (no login).
 
     Cells with the dataset's nodata (-999999) are filled from the nearest valid
     pixel. Returns None when no tile exists or nothing valid could be read.
+    ``quiet=True`` skips the no-tile progress log.
     """
     urls = usgs_3dep_10m_tile_urls(rectangle_vertices, base_url=base_url)
     if not urls:
-        _logger.info("USGS 3DEP 10m: no tiles cover this area (or the bucket is unreachable)")
+        if not quiet:
+            _logger.info("USGS 3DEP 10m: no tiles cover this area (or the bucket is unreachable)")
         return None
     os.makedirs(output_dir, exist_ok=True)
     out_path = os.path.join(output_dir, "dem.tif")
@@ -287,17 +296,19 @@ def fetch_esa_worldcover(
     output_dir: str,
     *,
     base_url: str = WORLDCOVER_BASE_URL,
+    quiet: bool = False,
 ) -> Optional[str]:
     """
     Write ``output_dir/land_cover.tif`` (3-band RGB) from ESA WorldCover on AWS (no login).
 
     The RGB matches the 'ESA WorldCover' class table, so the rest of the
     land-cover pipeline is unchanged. Returns None when no tile exists or
-    none could be read.
+    none could be read. ``quiet=True`` skips the no-tile progress log.
     """
     urls = worldcover_tile_urls(rectangle_vertices, base_url=base_url)
     if not urls:
-        _logger.info("ESA WorldCover: no tiles cover this area (or the bucket is unreachable)")
+        if not quiet:
+            _logger.info("ESA WorldCover: no tiles cover this area (or the bucket is unreachable)")
         return None
     os.makedirs(output_dir, exist_ok=True)
     codes_path = os.path.join(output_dir, "_esa_worldcover_codes.tif")
