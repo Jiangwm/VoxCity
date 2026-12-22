@@ -156,6 +156,16 @@ def get_polygon_vertices(drawn_polygons, polygon_id=None):
     """
     if not drawn_polygons:
         return []
+    # Drawn-polygon building lookup already raises ValueError when vertices
+    # are missing. This extractor used to fail later with KeyError or
+    # TypeError (ADR 0135).
+    for polygon in drawn_polygons:
+        if polygon is None or not hasattr(polygon, "get"):
+            raise ValueError("Drawn polygon must have vertices.")
+        if polygon_id is not None and "id" not in polygon:
+            raise ValueError("Drawn polygon must have an id.")
+        if "vertices" not in polygon:
+            raise ValueError("Drawn polygon must have vertices.")
     if polygon_id is not None:
         for polygon in drawn_polygons:
             if polygon["id"] == polygon_id:
