@@ -87,3 +87,4 @@
 | [0080](0080-eubucco-quiet-logging.md) | EUBUCCO 下载兑现 quiet，导入时不再改全局 logging | 已采纳 | V80 |
 | [0081](0081-gee-landcover-quiet.md) | Earth Engine 土地覆盖导出兑现 quiet | 已采纳 | V81 |
 | [0082](0082-gsi-dem-quiet.md) | GSI DEM 下载兑现 quiet | 已采纳 | V82 |
+| [0083](0083-building-raster-quiet.md) | 建筑栅格化的缺高度统计兑现 quiet | 已采纳 | V83 |

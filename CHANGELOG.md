@@ -212,6 +212,9 @@
 - `quiet=True` now silences GSI DEM product-choice progress logs.
   Previously `get_dem_grid(..., "GSI DEM Japan", quiet=True)` still
   logged which GSI resolution was written (ADR 0082).
+- `quiet=True` now silences the building rasterizer's missing-height
+  count. Previously `get_building_height_grid(..., quiet=True)` still
+  logged how many footprints had no height (ADR 0083).
 
 ### Performance
 
