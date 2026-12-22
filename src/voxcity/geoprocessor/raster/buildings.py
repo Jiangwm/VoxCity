@@ -102,6 +102,10 @@ def create_building_height_grid_from_gdf_polygon(
 
     plotting_box = bbox_from_vertices(rectangle_vertices)
     filtered_gdf = gdf[gdf.geometry.intersects(plotting_box)].copy()
+    # Local-file and GeoDataFrame footprints may omit height. The missing-height
+    # count and later complement_height fill both read this column (ADR 0092).
+    if "height" not in filtered_gdf.columns:
+        filtered_gdf["height"] = 0
 
     zero_height_count = len(filtered_gdf[filtered_gdf['height'] == 0])
     nan_height_count = len(filtered_gdf[filtered_gdf['height'].isna()])
