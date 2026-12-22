@@ -246,6 +246,10 @@
   shape. Previously sequential `get_voxcity` failed the voxel shape check,
   and parallel generation replaced the empty canopy with Static tree
   heights from land cover (ADR 0093).
+- `quiet=True` now silences the auto-select country-detection log.
+  Previously `get_voxcity(..., quiet=True)` still logged
+  `Detected country for ROI center` when a data source was omitted
+  (ADR 0094).
 
 ### Performance
 
