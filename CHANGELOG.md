@@ -113,6 +113,9 @@
 - `get_voxcity_CityGML` now writes `extras['selected_sources']` before the
   default HDF5 save, matching `get_voxcity`. Previously a CityGML reload
   lost `building_complement_height` (ADR 0054).
+- `mapvis=True` again draws land cover, building height, canopy height and
+  DEM on a basemap. The pipeline refactor kept the flag and dropped the
+  plots, so the option had become a silent no-op (ADR 0055).
 
 ### Performance
 

@@ -59,3 +59,4 @@
 | [0052](0052-save-selected-sources-before-hdf5.md) | get_voxcity 在保存 HDF5 之前写入 selected_sources | 已采纳 | V52 |
 | [0053](0053-target-voxel-shape-raises.md) | target_voxel_shape 规范化失败时不再吞掉异常 | 已采纳 | V53 |
 | [0054](0054-citygml-save-selected-sources.md) | CityGML 在保存 HDF5 之前写入 selected_sources | 已采纳 | V54 |
+| [0055](0055-mapvis-draws-grids-on-map.md) | mapvis 重新把生成网格画到底图上 | 已采纳 | V55 |
