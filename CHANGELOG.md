@@ -304,6 +304,9 @@
 - `display_buildings_and_draw_polygon` and `edit_building` now raise
   `ValueError` when the building table has no geometry column. Previously
   those calls failed with a GeoPandas `AttributeError` (ADR 0111).
+- `create_tree_editor` now opens the tree editor. Previously every call
+  raised `TypeError` because it passed the tree table as the VoxCity
+  argument (ADR 0112).
 
 ### Performance
 
