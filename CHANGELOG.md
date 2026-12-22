@@ -298,6 +298,9 @@
 - `get_voxcity_CityGML` now raises `ValueError` when a building, terrain or
   vegetation table has no geometry column. Previously those runs failed with
   a GeoPandas `AttributeError` (ADR 0109).
+- Landmark lookup now raises `ValueError` when the building table has no
+  geometry column. Previously those queries failed with a GeoPandas
+  `AttributeError` (ADR 0110).
 
 ### Performance
 

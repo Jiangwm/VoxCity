@@ -114,3 +114,4 @@
 | [0107](0107-veg-dem-gdf-missing-geometry.md) | 植被和地形表缺少几何列时给出明确错误 | 已采纳 | V107 |
 | [0108](0108-update-gdf-missing-geometry.md) | 更新模型时缺少几何列给出明确错误 | 已采纳 | V108 |
 | [0109](0109-citygml-gdf-missing-geometry.md) | CityGML 表缺少几何列时给出明确错误 | 已采纳 | V109 |
+| [0110](0110-landmark-gdf-missing-geometry.md) | 地标查询缺少几何列时给出明确错误 | 已采纳 | V110 |
