@@ -470,6 +470,11 @@ def fetch_elevations_for_points(points_gdf_3857, dem_gdf_3857, elevation_col='va
         - elevation: Elevation value from nearest DEM cell
         - dist_to_poly: Distance to nearest DEM cell
     """
+    # vectorized_edge_values already raises ValueError when a polygon table
+    # has no geometry column. This join used to fail later with a GeoPandas
+    # AttributeError or a KeyError (ADR 0122).
+    points_gdf_3857 = _require_geometry(points_gdf_3857)
+    dem_gdf_3857 = _require_geometry(dem_gdf_3857)
     joined = gpd.sjoin_nearest(
         points_gdf_3857, 
         dem_gdf_3857[[elevation_col, 'geometry']].copy(),
