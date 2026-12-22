@@ -97,3 +97,4 @@
 | [0090](0090-overpass-quiet.md) | Overpass 重试和失败尝试日志兑现 quiet | 已采纳 | V90 |
 | [0091](0091-aws-opendata-quiet.md) | AWS Open Data 无瓦片进度日志兑现 quiet | 已采纳 | V91 |
 | [0092](0092-missing-building-height-column.md) | 缺少 height 列的建筑轮廓按缺失高度处理 | 已采纳 | V92 |
+| [0093](0093-empty-tree-gdf-canopy-shape.md) | 空树木表返回与模型同形状的零冠层 | 已采纳 | V93 |

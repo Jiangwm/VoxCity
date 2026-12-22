@@ -242,6 +242,10 @@
 - Building footprints without a `height` column now rasterize as missing
   height. Previously a Local file GeoPackage or `building_gdf` with only
   geometry raised `KeyError: 'height'` (ADR 0092).
+- An empty tree GeoDataFrame now produces zero canopy grids of the model
+  shape. Previously sequential `get_voxcity` failed the voxel shape check,
+  and parallel generation replaced the empty canopy with Static tree
+  heights from land cover (ADR 0093).
 
 ### Performance
 
