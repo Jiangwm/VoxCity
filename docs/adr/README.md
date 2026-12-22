@@ -128,3 +128,4 @@
 | [0121](0121-conversion-gdf-missing-height.md) | 建筑 GeoJSON 转换缺少 height 列时给出明确错误 | 已采纳 | V121 |
 | [0122](0122-fetch-elevations-missing-geometry.md) | 高程空间连接缺少几何列时给出明确错误 | 已采纳 | V122 |
 | [0123](0123-network-gdf-missing-value.md) | 路网取值缺少 value 列时给出明确错误 | 已采纳 | V123 |
+| [0124](0124-fetch-elevations-missing-value.md) | 高程空间连接缺少高程列时给出明确错误 | 已采纳 | V124 |

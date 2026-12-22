@@ -340,6 +340,9 @@
 - `vectorized_edge_values` and `get_network_values` now raise `ValueError`
   when a polygon table has no value column. Previously those calls failed
   with `KeyError` (ADR 0123).
+- `fetch_elevations_for_points` now raises `ValueError` when a DEM table
+  has no elevation column. Previously that call failed with `KeyError`
+  (ADR 0124).
 
 ### Performance
 
