@@ -27,7 +27,11 @@ def get_gdf_from_gpkg(gpkg_path, rectangle_vertices, quiet=False):
     elif gdf.crs != "EPSG:4326":
         gdf = gdf.to_crs(epsg=4326)
 
-    gdf['id'] = gdf.index
+    # Landmark lookup and the building id grid read this column. Overwriting a
+    # GeoPackage id with the row index made Local file models disagree with the
+    # same footprints passed as a GeoDataFrame (ADR 0099).
+    if "id" not in gdf.columns:
+        gdf["id"] = gdf.index
     return gdf
 
 
