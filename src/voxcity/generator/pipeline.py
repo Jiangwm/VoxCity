@@ -843,6 +843,7 @@ class OSMCanopyStrategy(CanopySourceStrategy):
             default_trunk_height=default_trunk_height,
             default_crown_diameter=default_crown_diameter,
             default_crown_ratio=default_crown_ratio,
+            quiet=quiet,
         )
         if not quiet:
             print(f"  Downloaded {len(self.tree_gdf)} trees from OSM")

@@ -118,7 +118,8 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
             if not quiet:
                 _logger.info("Urbanwatch coverage not found for AOI; falling back to OpenStreetMap (reason: %s)", e)
             effective_source = 'OpenStreetMap'
-            land_cover_gdf = load_land_cover_gdf_from_osm(rectangle_vertices, **_cache_kwargs)
+            land_cover_gdf = load_land_cover_gdf_from_osm(
+                rectangle_vertices, quiet=quiet, **_cache_kwargs)
     elif source == 'ESA WorldCover':
         # Read from AWS Open Data without Earth Engine or any account.
         from ..downloader.aws_opendata import fetch_esa_worldcover
@@ -127,7 +128,8 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
                 "ESA WorldCover could not be read for this area — falling back to OpenStreetMap."
             )
             effective_source = 'OpenStreetMap'
-            land_cover_gdf = load_land_cover_gdf_from_osm(rectangle_vertices, **_cache_kwargs)
+            land_cover_gdf = load_land_cover_gdf_from_osm(
+                rectangle_vertices, quiet=quiet, **_cache_kwargs)
     elif source == 'ESRI 10m Annual Land Cover':
         esri_landcover_year = kwargs.get("esri_landcover_year")
         roi = get_roi(rectangle_vertices)
@@ -180,7 +182,8 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
                 "at least 3 (RGB)."
             )
     elif source == 'OpenStreetMap':
-        land_cover_gdf = load_land_cover_gdf_from_osm(rectangle_vertices, **_cache_kwargs)
+        land_cover_gdf = load_land_cover_gdf_from_osm(
+            rectangle_vertices, quiet=quiet, **_cache_kwargs)
     else:
         raise ValueError(
             f"Unknown land_cover_source: {source!r}. Valid sources are: "
@@ -553,6 +556,7 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
             default_trunk_height=default_trunk_height,
             default_crown_diameter=default_crown_diameter,
             default_crown_ratio=default_crown_ratio,
+            quiet=quiet,
         )
         if not quiet:
             print(f"  Downloaded {len(tree_gdf)} trees from OSM")

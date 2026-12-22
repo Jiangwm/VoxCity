@@ -3,10 +3,11 @@
 Downloads are keyed by the wrapped function's fully-qualified name plus ALL of
 its bound arguments (positional and keyword, matched against the function's
 signature so equivalent calls hash the same regardless of calling
-convention). Parameters named ``output_dir`` or ``download_dir`` are excluded
-from the key, since they only control where files are staged on disk and do
-not affect the downloaded data itself -- two calls that differ only in
-``output_dir`` should hit the same cache entry. Results are stored as pickles
+convention). Parameters named ``output_dir``, ``download_dir``, or ``quiet``
+are excluded from the key, since they only control where files are staged
+on disk or whether progress is printed and do not affect the downloaded
+data itself -- two calls that differ only in ``output_dir`` or ``quiet``
+should hit the same cache entry. Results are stored as pickles
 under a per-user cache directory. The cache is best-effort: any read/write
 failure falls back to a fresh download. Layout:
 
@@ -35,10 +36,11 @@ from .logging import get_logger
 
 _logger = get_logger(__name__)
 
-# Parameters that only control where files are staged on disk, not what data
-# is downloaded -- excluded from the cache key so a different output_dir
-# still hits the same cache entry.
-_EXCLUDED_PARAMS = {"output_dir", "download_dir"}
+# Parameters that only control where files are staged on disk, or whether
+# progress is printed, not what data is downloaded -- excluded from the
+# cache key so a different output_dir or quiet flag still hits the same
+# cache entry.
+_EXCLUDED_PARAMS = {"output_dir", "download_dir", "quiet"}
 
 
 def get_cache_dir() -> Path:

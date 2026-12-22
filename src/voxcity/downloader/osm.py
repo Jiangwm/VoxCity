@@ -1015,7 +1015,7 @@ def get_classification(tags):
     return None, None
 
 @cached_download
-def load_land_cover_gdf_from_osm(rectangle_vertices_ori):
+def load_land_cover_gdf_from_osm(rectangle_vertices_ori, quiet=False):
     """Load and classify land cover data from OpenStreetMap.
     
     This function:
@@ -1027,6 +1027,7 @@ def load_land_cover_gdf_from_osm(rectangle_vertices_ori):
     
     Args:
         rectangle_vertices_ori (list): List of (lon, lat) coordinates defining the area
+        quiet (bool): If True, skip the Overpass fetch and GeoJSON conversion prints.
         
     Returns:
         geopandas.GeoDataFrame: GeoDataFrame with:
@@ -1089,11 +1090,13 @@ def load_land_cover_gdf_from_osm(rectangle_vertices_ori):
     )
 
     # Fetch data from Overpass API with retry logic
-    print("Fetching data from Overpass API...")
+    if not quiet:
+        print("Fetching data from Overpass API...")
     data = _fetch_overpass_with_retry(query, timeout=60)
 
     # Convert OSM data to GeoJSON format using our custom converter instead of json2geojson
-    print("Converting data to GeoJSON format...")
+    if not quiet:
+        print("Converting data to GeoJSON format...")
     geojson_data = osm_json_to_geojson(data)
 
     # Create shapely polygon from rectangle vertices (in lon,lat order)
@@ -1260,7 +1263,7 @@ def load_land_cover_gdf_from_osm(rectangle_vertices_ori):
 
 def load_tree_gdf_from_osm(rectangle_vertices, default_top_height=10.0, default_trunk_height=4.0,
                             default_crown_diameter=None, default_crown_ratio=0.6,
-                            include_polygons=True):
+                            include_polygons=True, quiet=False):
     """Download and process individual tree data and tree land cover polygons from OpenStreetMap.
     
     This function downloads tree point data (natural=tree) and optionally tree land cover
@@ -1302,6 +1305,7 @@ def load_tree_gdf_from_osm(rectangle_vertices, default_top_height=10.0, default_
             Defaults to 0.6 (e.g., a 10m tall tree would have a 6m crown diameter).
         include_polygons (bool): If True, also download tree land cover polygons (forests,
             woods, tree_rows). Defaults to True. Set to False to only get individual trees.
+        quiet (bool): If True, skip the downloaded-tree count print. Defaults to False.
             
     Returns:
         geopandas.GeoDataFrame: GeoDataFrame containing tree features with columns:
@@ -1641,6 +1645,7 @@ def load_tree_gdf_from_osm(rectangle_vertices, default_top_height=10.0, default_
     # Report counts
     point_count = len(gdf[gdf['geometry_type'] == 'point'])
     polygon_count = len(gdf[gdf['geometry_type'] == 'polygon'])
-    print(f"  Downloaded {point_count} individual trees and {polygon_count} tree polygons from OSM")
+    if not quiet:
+        print(f"  Downloaded {point_count} individual trees and {polygon_count} tree polygons from OSM")
     
     return gdf
