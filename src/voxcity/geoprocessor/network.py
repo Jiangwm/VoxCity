@@ -20,6 +20,24 @@ from joblib import Parallel, delayed
 from .raster import grid_to_geodataframe
 from ..utils.basemaps import DEFAULT_STATIC_BASEMAP, clamp_zoom, resolve_static_basemap
 
+
+def _require_geometry(gdf):
+    """Return *gdf* with an active geometry column, or raise ValueError.
+
+    Network value extraction used to fail later with a GeoPandas
+    AttributeError when the polygon table had no geometry column (ADR 0119).
+    """
+    if gdf is None:
+        raise ValueError("GeoDataFrame must have a geometry column.")
+    try:
+        _ = gdf.geometry
+        return gdf
+    except AttributeError:
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns and hasattr(gdf, "set_geometry"):
+            return gdf.set_geometry("geometry")
+        raise ValueError("GeoDataFrame must have a geometry column.")
+
+
 def vectorized_edge_values(G, polygons_gdf, value_col='value'):
     """
     Compute average polygon values along each edge in a network graph using vectorized operations.
@@ -71,6 +89,7 @@ def vectorized_edge_values(G, polygons_gdf, value_col='value'):
         })
 
     edges_gdf = gpd.GeoDataFrame(records, crs="EPSG:4326")
+    polygons_gdf = _require_geometry(polygons_gdf)
     if polygons_gdf.crs != edges_gdf.crs:
         polygons_gdf = polygons_gdf.to_crs(edges_gdf.crs)
 
@@ -209,6 +228,7 @@ def get_network_values(
     # Build polygons GDF if needed
     polygons_gdf = (grid if isinstance(grid, gpd.GeoDataFrame) 
                     else grid_to_geodataframe(grid, rectangle_vertices, meshsize))
+    polygons_gdf = _require_geometry(polygons_gdf)
     if polygons_gdf.crs is None:
         polygons_gdf.set_crs(epsg=4326, inplace=True)
 
