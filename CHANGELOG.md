@@ -375,6 +375,9 @@
 - `get_polygon_vertices` now raises `ValueError` when a drawn polygon
   has no `vertices`, or when an id lookup has no `id`. Previously those
   calls failed with `KeyError` or `TypeError` (ADR 0135).
+- `merge_gdfs_with_id_conflict_resolution` now raises `ValueError` when
+  `id_columns` is `None`. Previously that call failed with `TypeError`
+  (ADR 0136).
 
 ### Performance
 

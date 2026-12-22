@@ -140,3 +140,4 @@
 | [0133](0133-gz-loader-none-paths.md) | 压缩 GeoJSON 加载缺少路径列表时给出明确错误 | 已采纳 | V133 |
 | [0134](0134-filter-buildings-none-box.md) | 建筑 GeoJSON 过滤缺少包围盒时给出明确错误 | 已采纳 | V134 |
 | [0135](0135-polygon-vertices-missing-fields.md) | 绘制多边形取顶点缺少字段时给出明确错误 | 已采纳 | V135 |
+| [0136](0136-merge-none-id-columns.md) | 建筑表合并缺少 ID 列列表时给出明确错误 | 已采纳 | V136 |
