@@ -98,6 +98,9 @@
   `print_class_info`, matching `get_voxcity`. Previously those known keywords
   were ignored, so a CityGML run could not enforce the voxel RAM limit or
   change the voxel dtype (ADR 0049).
+- `get_voxcity_CityGML` now masks canopy under buildings by default and
+  honours `target_voxel_shape`, matching `get_voxcity`. Previously both known
+  keywords were ignored (ADR 0050).
 
 ### Performance
 
