@@ -286,6 +286,9 @@
 - `create_building_height_grid_from_gdf_polygon` now raises `ValueError` when
   the building table has no geometry column. Previously it failed with a
   GeoPandas `AttributeError` (ADR 0105).
+- `create_land_cover_grid_from_gdf_polygon` now raises `ValueError` when the
+  input table has no geometry column. Previously a table with `class` but no
+  geometry failed with `AttributeError` (ADR 0106).
 
 ### Performance
 

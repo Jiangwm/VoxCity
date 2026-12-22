@@ -110,3 +110,4 @@
 | [0103](0103-multipolygon-building-polygon-display.md) | 多边形绘制地图显示多部件建筑轮廓 | 已采纳 | V103 |
 | [0104](0104-landcover-gdf-missing-class.md) | 土地覆盖表缺少 class 列时给出明确错误 | 已采纳 | V104 |
 | [0105](0105-building-gdf-missing-geometry.md) | 建筑表缺少几何列时给出明确错误 | 已采纳 | V105 |
+| [0106](0106-landcover-gdf-missing-geometry.md) | 土地覆盖表缺少几何列时给出明确错误 | 已采纳 | V106 |
