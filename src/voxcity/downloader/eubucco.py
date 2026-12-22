@@ -35,7 +35,6 @@ from io import BytesIO
 import fiona
 from shapely.ops import transform
 from fiona.transform import transform_geom
-import logging
 import shapely
 import geopandas as gpd
 
@@ -43,6 +42,9 @@ from ..errors import DownloaderError
 
 from ..geoprocessor.utils import get_country_name
 from ..utils.cache import cached_download
+from ..utils.logging import get_logger
+
+_logger = get_logger(__name__)
 
 __all__ = ["load_gdf_from_eubucco", "get_gdf_from_eubucco"]
 
@@ -59,12 +61,12 @@ def populate_country_links():
     try:
         response = requests.get(f"{EUBUCCO_BASE_URL}/countries", timeout=10)
     except requests.RequestException as e:
-        logging.warning(f"Failed to reach EUBUCCO API: {e}")
+        _logger.warning(f"Failed to reach EUBUCCO API: {e}")
         return
 
     if response.status_code != 200:
         msg = f"Failed get the country-url lookup. Status code: {response.status_code}"
-        logging.warning(msg)
+        _logger.warning(msg)
         return
 
     data = response.json()
@@ -72,14 +74,7 @@ def populate_country_links():
                                                for country_data in data}
 
 
-# ================================
-# Configuration
-# ================================
-
-# Setup logging with timestamp and level
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
-
-def filter_and_convert_gdf_to_geojson_eubucco(gpkg_file, layer_name, rectangle_vertices, output_geojson):
+def filter_and_convert_gdf_to_geojson_eubucco(gpkg_file, layer_name, rectangle_vertices, output_geojson, quiet=False):
     """
     Filters features in a GeoPackage that intersect with a given rectangle and writes them to a GeoJSON file.
 
@@ -111,7 +106,8 @@ def filter_and_convert_gdf_to_geojson_eubucco(gpkg_file, layer_name, rectangle_v
     # Get Shapely version for compatibility checks
     shapely_version = shapely.__version__
     major_version = int(shapely_version.split('.')[0])
-    logging.info(f"Using Shapely version: {shapely_version}")
+    if not quiet:
+        _logger.info(f"Using Shapely version: {shapely_version}")
 
     # Process the GeoPackage
     with fiona.Env():
@@ -119,14 +115,15 @@ def filter_and_convert_gdf_to_geojson_eubucco(gpkg_file, layer_name, rectangle_v
             # Verify CRS information
             src_crs = src.crs
             if not src_crs:
-                logging.error("Input GeoPackage layer has no CRS defined.")
+                _logger.error("Input GeoPackage layer has no CRS defined.")
                 raise ValueError("Input GeoPackage layer has no CRS defined.")
 
             # Check if coordinate transformation is needed
             target_crs = 'EPSG:4326'
             if src_crs.get('init') != 'epsg:4326' and 'epsg:4326' not in src_crs.values():
                 transform_required = True
-                logging.info("Transforming rectangle polygon to match source CRS.")
+                if not quiet:
+                    _logger.info("Transforming rectangle polygon to match source CRS.")
                 rectangle_polygon_transformed = transform_geom(target_crs, src_crs, mapping(rectangle_polygon))
                 rectangle_polygon = shape(rectangle_polygon_transformed)
             else:
@@ -156,7 +153,8 @@ def filter_and_convert_gdf_to_geojson_eubucco(gpkg_file, layer_name, rectangle_v
                 for idx, feature in enumerate(src):
                     # Progress logging
                     if idx % 10000 == 0 and idx > 0:
-                        logging.info(f"Processed {idx} features...")
+                        if not quiet:
+                            _logger.info(f"Processed {idx} features...")
 
                     # Skip invalid geometries
                     geom = feature['geometry']
@@ -211,14 +209,14 @@ def filter_and_convert_gdf_to_geojson_eubucco(gpkg_file, layer_name, rectangle_v
                         if height is None:
                             height = -1.0
                             missing_height_count += 1
-                            logging.debug(f"Feature ID {feature.get('id', 'N/A')} has missing 'height'. Assigned default value.")
+                            _logger.debug(f"Feature ID {feature.get('id', 'N/A')} has missing 'height'. Assigned default value.")
 
                         try:
                             height = float(height)
                         except (TypeError, ValueError):
                             height = -1.0
                             missing_height_count += 1
-                            logging.debug(f"Feature ID {feature.get('id', 'N/A')} has invalid 'height'. Assigned default value.")
+                            _logger.debug(f"Feature ID {feature.get('id', 'N/A')} has invalid 'height'. Assigned default value.")
 
                         # Create feature properties
                         properties = {
@@ -236,11 +234,12 @@ def filter_and_convert_gdf_to_geojson_eubucco(gpkg_file, layer_name, rectangle_v
                         feature_count += 1
 
                 # Log processing summary
-                logging.info(f"Total features written to GeoJSON: {feature_count}")
-                logging.info(f"Total features with missing or invalid 'height': {missing_height_count}")
+                if not quiet:
+                    _logger.info(f"Total features written to GeoJSON: {feature_count}")
+                    _logger.info(f"Total features with missing or invalid 'height': {missing_height_count}")
 
 
-def download_extract_open_gpkg_from_eubucco(url, output_dir):
+def download_extract_open_gpkg_from_eubucco(url, output_dir, quiet=False):
     """
     Downloads a ZIP file from a URL, extracts the GeoPackage (.gpkg) file, and returns its path.
 
@@ -265,14 +264,16 @@ def download_extract_open_gpkg_from_eubucco(url, output_dir):
     - Logs progress and errors using the logging module
     """
     # Download ZIP file from URL
-    logging.info("Downloading file...")
+    if not quiet:
+        _logger.info("Downloading file...")
     response = requests.get(url)
     if response.status_code != 200:
-        logging.error(f"Failed to download file. Status code: {response.status_code}")
+        _logger.error(f"Failed to download file. Status code: {response.status_code}")
         raise DownloaderError(f"Failed to download file. Status code: {response.status_code}")
 
     # Extract contents of ZIP file
-    logging.info("Extracting ZIP file...")
+    if not quiet:
+        _logger.info("Extracting ZIP file...")
     with zipfile.ZipFile(BytesIO(response.content)) as zip_ref:
         zip_ref.extractall(f"{output_dir}/EUBUCCO_raw")
 
@@ -287,13 +288,14 @@ def download_extract_open_gpkg_from_eubucco(url, output_dir):
             break
 
     if not gpkg_file:
-        logging.error("No GPKG file found in the extracted files.")
+        _logger.error("No GPKG file found in the extracted files.")
         raise DownloaderError("No GPKG file found in the extracted files.")
 
-    logging.info(f"GeoPackage file found: {gpkg_file}")
+    if not quiet:
+        _logger.info(f"GeoPackage file found: {gpkg_file}")
     return gpkg_file
 
-def get_gdf_from_eubucco(rectangle_vertices, country_links, output_dir, file_name):
+def get_gdf_from_eubucco(rectangle_vertices, country_links, output_dir, file_name, quiet=False):
     """
     Downloads, extracts, filters, and converts GeoPackage data to GeoJSON based on the rectangle vertices.
 
@@ -324,11 +326,12 @@ def get_gdf_from_eubucco(rectangle_vertices, country_links, output_dir, file_nam
     if country_name in country_links:
         url = country_links[country_name]
     else:
-        logging.error("Your target area does not have data in EUBUCCO.")
+        if not quiet:
+            _logger.error("Your target area does not have data in EUBUCCO.")
         return
 
     # Download and extract GPKG file
-    gpkg_file = download_extract_open_gpkg_from_eubucco(url, output_dir)
+    gpkg_file = download_extract_open_gpkg_from_eubucco(url, output_dir, quiet=quiet)
 
     # Read GeoPackage file while preserving its CRS
     gdf = gpd.read_file(gpkg_file)
@@ -346,7 +349,7 @@ def get_gdf_from_eubucco(rectangle_vertices, country_links, output_dir, file_nam
     return gdf
 
 @cached_download
-def load_gdf_from_eubucco(rectangle_vertices, output_dir):
+def load_gdf_from_eubucco(rectangle_vertices, output_dir, quiet=False):
     """
     Downloads EUBUCCO data and loads it as GeoJSON.
 
@@ -371,6 +374,7 @@ def load_gdf_from_eubucco(rectangle_vertices, output_dir):
     - Building heights are in meters
     - Buildings without height data are assigned a height of -1.0
     - The function automatically determines the appropriate country dataset
+    - quiet: If True, skip progress logs and the uncovered-area message
     """
     # Define output file path
     file_name = 'building.geojson' 
@@ -381,6 +385,6 @@ def load_gdf_from_eubucco(rectangle_vertices, output_dir):
     populate_country_links()
 
     # Download and save GeoJSON
-    gdf = get_gdf_from_eubucco(rectangle_vertices, country_links, output_dir, file_name)   
+    gdf = get_gdf_from_eubucco(rectangle_vertices, country_links, output_dir, file_name, quiet=quiet)   
 
     return gdf

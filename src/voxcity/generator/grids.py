@@ -288,7 +288,7 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
         elif source == "Open Building 2.5D Temporal":
             building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_open_building_temporal_polygon(meshsize, rectangle_vertices, output_dir)
         elif source == 'EUBUCCO v0.1':
-            gdf = load_gdf_from_eubucco(rectangle_vertices, output_dir, **_cache_kwargs)
+            gdf = load_gdf_from_eubucco(rectangle_vertices, output_dir, quiet=quiet, **_cache_kwargs)
         elif source == "Overture":
             gdf = load_gdf_from_overture(rectangle_vertices, floor_height=floor_height, quiet=quiet, **_cache_kwargs)
         elif source in ("GBA", "Global Building Atlas"):
@@ -381,7 +381,7 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
             elif building_complementary_source == 'OpenStreetMap':
                 gdf_comp = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
             elif building_complementary_source == 'EUBUCCO v0.1':
-                gdf_comp = load_gdf_from_eubucco(rectangle_vertices, output_dir, **_cache_kwargs)
+                gdf_comp = load_gdf_from_eubucco(rectangle_vertices, output_dir, quiet=quiet, **_cache_kwargs)
             elif building_complementary_source == "Overture":
                 gdf_comp = load_gdf_from_overture(rectangle_vertices, floor_height=floor_height, quiet=quiet, **_cache_kwargs)
             elif building_complementary_source in ("GBA", "Global Building Atlas"):
