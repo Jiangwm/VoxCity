@@ -250,6 +250,10 @@
   Previously `get_voxcity(..., quiet=True)` still logged
   `Detected country for ROI center` when a data source was omitted
   (ADR 0094).
+- `quiet=True` now silences the parallel canopy-repair progress log.
+  Previously a quiet parallel generation still logged
+  `Repairing canopy grid from land cover after parallel downloads`
+  (ADR 0095).
 
 ### Performance
 
