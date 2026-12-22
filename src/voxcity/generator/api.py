@@ -1086,10 +1086,15 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
         dem_grid, land_cover_grid, land_cover_source, kwargs)
 
     from .voxelizer import Voxelizer
+    # Same voxelizer options as VoxCityPipeline.run: CityGML used to ignore
+    # voxel_dtype / max_voxel_ram_mb even though both are known generator kwargs
+    # (ADR 0049).
     voxelizer = Voxelizer(
         voxel_size=meshsize,
         land_cover_source=land_cover_source,
         trunk_height_ratio=kwargs.get("trunk_height_ratio"),
+        voxel_dtype=kwargs.get("voxel_dtype", np.int8),
+        max_voxel_ram_mb=kwargs.get("max_voxel_ram_mb"),
     )
     voxcity_grid = voxelizer.generate_combined(
         building_height_grid_ori=building_height_grid,
@@ -1099,6 +1104,7 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
         dem_grid_ori=dem_grid,
         tree_grid_ori=canopy_height_grid,
         canopy_bottom_height_grid_ori=locals().get("canopy_bottom_height_grid"),
+        print_class_info=kwargs.get("print_class_info", True),
     )
 
     from .pipeline import VoxCityPipeline as _Pipeline
