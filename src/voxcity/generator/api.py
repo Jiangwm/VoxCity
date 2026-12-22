@@ -473,14 +473,15 @@ def _apply_target_voxel_shape(city, kwargs):
         allow_crop_xy=allow_crop_xy,
         allow_crop_z=allow_crop_z,
     )
-    try:
-        _logger.info(
-            "Applied target voxel shape %s -> final voxel shape %s",
-            tuple(target_voxel_shape),
-            tuple(city.voxels.classes.shape),
-        )
-    except Exception:
-        pass
+    if not kwargs.get("quiet", False):
+        try:
+            _logger.info(
+                "Applied target voxel shape %s -> final voxel shape %s",
+                tuple(target_voxel_shape),
+                tuple(city.voxels.classes.shape),
+            )
+        except Exception:
+            pass
     return city
 
 
@@ -586,8 +587,10 @@ def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_s
         sources_to_select.append('building_complementary_source')
     
     # Auto-select missing sources if needed
+    quiet = bool(kwargs.get("quiet", False))
     if sources_to_select:
-        _logger.info("Auto-selecting data sources for: %s", ", ".join(sources_to_select))
+        if not quiet:
+            _logger.info("Auto-selecting data sources for: %s", ", ".join(sources_to_select))
         auto_sources = auto_select_data_sources(rectangle_vertices)
         
         # Check Earth Engine availability for auto-selected sources
@@ -661,22 +664,23 @@ def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_s
     if 'building_complement_height' not in kwargs:
         kwargs['building_complement_height'] = 10
     
-    # Log selected data sources (always)
-    try:
-        _logger.info("Selected data sources:")
-        b_base_url = _url_for_source(building_source)
-        _logger.info("- Buildings(base)=%s%s", building_source, f" | {b_base_url}" if b_base_url else "")
-        b_comp_url = _url_for_source(building_complementary_source)
-        _logger.info("- Buildings(comp)=%s%s", building_complementary_source, f" | {b_comp_url}" if b_comp_url else "")
-        lc_url = _url_for_source(land_cover_source)
-        _logger.info("- LandCover=%s%s", land_cover_source, f" | {lc_url}" if lc_url else "")
-        canopy_url = _url_for_source(canopy_height_source)
-        _logger.info("- Canopy=%s%s", canopy_height_source, f" | {canopy_url}" if canopy_url else "")
-        dem_url = _url_for_source(dem_source)
-        _logger.info("- DEM=%s%s", dem_source, f" | {dem_url}" if dem_url else "")
-        _logger.info("- ComplementHeight=%s", kwargs.get('building_complement_height'))
-    except Exception:
-        pass
+    # Log selected data sources unless quiet=True (ADR 0060).
+    if not quiet:
+        try:
+            _logger.info("Selected data sources:")
+            b_base_url = _url_for_source(building_source)
+            _logger.info("- Buildings(base)=%s%s", building_source, f" | {b_base_url}" if b_base_url else "")
+            b_comp_url = _url_for_source(building_complementary_source)
+            _logger.info("- Buildings(comp)=%s%s", building_complementary_source, f" | {b_comp_url}" if b_comp_url else "")
+            lc_url = _url_for_source(land_cover_source)
+            _logger.info("- LandCover=%s%s", land_cover_source, f" | {lc_url}" if lc_url else "")
+            canopy_url = _url_for_source(canopy_height_source)
+            _logger.info("- Canopy=%s%s", canopy_height_source, f" | {canopy_url}" if canopy_url else "")
+            dem_url = _url_for_source(dem_source)
+            _logger.info("- DEM=%s%s", dem_source, f" | {dem_url}" if dem_url else "")
+            _logger.info("- ComplementHeight=%s", kwargs.get('building_complement_height'))
+        except Exception:
+            pass
     
     # Warn about sources that may not cover the target area
     _warn_source_coverage(
@@ -790,7 +794,8 @@ def _resolve_citygml_dem_grid(dem_source, terrain_gdf, land_cover_grid,
     """
     if dem_source in (None, "CityGML Terrain", "GeoDataFrame"):
         from ..visualizer.grids import visualize_numerical_grid
-        _logger.info("Creating Digital Elevation Model (DEM) grid")
+        if not kwargs.get("quiet", False):
+            _logger.info("Creating Digital Elevation Model (DEM) grid")
         dem_grid = create_dem_grid_from_gdf_polygon(
             terrain_gdf, meshsize, rectangle_vertices)
         if kwargs.get("gridvis", True):
@@ -909,7 +914,9 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
 
     land_cover_grid = get_land_cover_grid(rectangle_vertices, meshsize, land_cover_source, output_dir, **kwargs)
 
-    _logger.info("Creating building height grid")
+    quiet = bool(kwargs.get("quiet", False))
+    if not quiet:
+        _logger.info("Creating building height grid")
     building_complementary_source = kwargs.get("building_complementary_source")
     gdf_comp = None
     geotiff_path_comp = None
@@ -1037,7 +1044,8 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
 
     remove_perimeter_object = kwargs.get("remove_perimeter_object")
     if (remove_perimeter_object is not None) and (remove_perimeter_object > 0):
-        _logger.info("apply perimeter removal")
+        if not quiet:
+            _logger.info("apply perimeter removal")
         w_peri = int(remove_perimeter_object * building_height_grid.shape[0] + 0.5)
         h_peri = int(remove_perimeter_object * building_height_grid.shape[1] + 0.5)
 
@@ -1131,6 +1139,7 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
         tree_grid_ori=canopy_height_grid,
         canopy_bottom_height_grid_ori=locals().get("canopy_bottom_height_grid"),
         print_class_info=kwargs.get("print_class_info", True),
+        quiet=quiet,
     )
 
     from .pipeline import VoxCityPipeline as _Pipeline

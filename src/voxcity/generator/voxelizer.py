@@ -137,13 +137,14 @@ class Voxelizer:
         self.voxel_dtype = voxel_dtype
         self.max_voxel_ram_mb = max_voxel_ram_mb
 
-    def _estimate_and_allocate(self, rows: int, cols: int, max_height: int) -> np.ndarray:
+    def _estimate_and_allocate(self, rows: int, cols: int, max_height: int, quiet: bool = False) -> np.ndarray:
         bytes_per_elem = np.dtype(self.voxel_dtype).itemsize
         est_mb = rows * cols * max_height * bytes_per_elem / (1024 ** 2)
-        try:
-            _logger.info("Voxel grid shape: (%d, %d, %d), dtype: %s, ~%.1f MB", rows, cols, max_height, self.voxel_dtype, est_mb)
-        except Exception:
-            pass
+        if not quiet:
+            try:
+                _logger.info("Voxel grid shape: (%d, %d, %d), dtype: %s, ~%.1f MB", rows, cols, max_height, self.voxel_dtype, est_mb)
+            except Exception:
+                pass
         # update.py documents that exceeding max_voxel_ram_mb raises MemoryError.
         # The previous broad except swallowed that raise, so the limit never fired
         # (ADR 0047).
@@ -169,10 +170,12 @@ class Voxelizer:
         canopy_bottom_height_grid_ori: Optional[np.ndarray] = None,
         **kwargs,
     ) -> np.ndarray:
-        _logger.info("Generating 3D voxel data")
+        quiet = bool(kwargs.get("quiet", False))
+        if not quiet:
+            _logger.info("Generating 3D voxel data")
         
         # Log class definitions if requested
-        if kwargs.get("print_class_info", True):
+        if (not quiet) and kwargs.get("print_class_info", True):
             _logger.info(VOXEL_CODE_DESCRIPTIONS)
             _logger.info(LAND_COVER_DESCRIPTIONS)
 
@@ -193,7 +196,7 @@ class Voxelizer:
         rows, cols = building_height_grid.shape
         max_height = int(np.ceil(np.max(building_height_grid + dem_grid + tree_grid) / self.voxel_size)) + 1
 
-        voxel_grid = self._estimate_and_allocate(rows, cols, max_height)
+        voxel_grid = self._estimate_and_allocate(rows, cols, max_height, quiet=quiet)
 
         trunk_height_ratio = float(kwargs.get("trunk_height_ratio", self.trunk_height_ratio))
 

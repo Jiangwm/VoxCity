@@ -400,6 +400,8 @@ class VoxCityPipeline:
             dem_grid_ori=dem,
             tree_grid_ori=canopy_top,
             canopy_bottom_height_grid_ori=canopy_bottom,
+            print_class_info=kwargs.get("print_class_info", True),
+            quiet=kwargs.get("quiet", False),
         )
         
         # Build extras dict
