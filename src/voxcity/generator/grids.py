@@ -1,4 +1,5 @@
 import os
+import geopandas as gpd
 import numpy as np
 import rasterio
 
@@ -219,6 +220,15 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
     return land_cover_grid_int
 
 
+def _empty_building_gdf():
+    """Empty footprints with the columns building rasterization reads."""
+    return gpd.GeoDataFrame(
+        columns=["id", "height", "min_height", "geometry"],
+        geometry="geometry",
+        crs="EPSG:4326",
+    )
+
+
 def _load_gsi3d_buildings(rectangle_vertices, kwargs):
     """Load GSI 3D Basic Map buildings from the user-supplied ``gsi3d_path``."""
     path = kwargs.get("gsi3d_path")
@@ -307,6 +317,11 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
                 "'GBA', 'Global Building Atlas', 'GSI 3D Basic Map', "
                 "'Local file', 'GeoDataFrame'."
             )
+        # EUBUCCO and GBA return None when the rectangle has no coverage
+        # (ADR 0077). Rasterization needs a GeoDataFrame with a geometry
+        # column, so treat that as an empty building table.
+        if source != "Open Building 2.5D Temporal" and gdf is None:
+            gdf = _empty_building_gdf()
 
     building_complementary_source = kwargs.get("building_complementary_source")
     try:
