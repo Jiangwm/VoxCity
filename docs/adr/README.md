@@ -55,3 +55,4 @@
 | [0048](0048-citygml-crs-conversion-raises.md) | CityGML 路径的 CRS 转换失败不再被吞掉 | 已采纳 | V48 |
 | [0049](0049-citygml-honours-voxelizer-kwargs.md) | CityGML 路径兑现 voxel_dtype 与 max_voxel_ram_mb | 已采纳 | V49 |
 | [0050](0050-citygml-canopy-mask-and-target-shape.md) | CityGML 路径兑现树冠建筑掩膜与 target_voxel_shape | 已采纳 | V50 |
+| [0051](0051-cityles-under-tree-code-raises.md) | CityLES 的 under_tree_cityles_code 非法时不再静默回退 | 已采纳 | V51 |

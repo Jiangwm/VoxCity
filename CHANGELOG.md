@@ -101,6 +101,9 @@
 - `get_voxcity_CityGML` now masks canopy under buildings by default and
   honours `target_voxel_shape`, matching `get_voxcity`. Previously both known
   keywords were ignored (ADR 0050).
+- CityLES `under_tree_cityles_code` now raises `ValueError` when the value is
+  not an integer code. Previously an invalid override was swallowed and the
+  exporter silently fell back to the class-name mapping (ADR 0051).
 
 ### Performance
 
