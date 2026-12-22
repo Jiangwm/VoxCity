@@ -335,6 +335,10 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
                 geotiff_path_comp = os.path.join(output_dir, "building_height.tif")
                 save_geotiff_open_buildings_temporal(roi, geotiff_path_comp)
                 building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, geotiff_path_comp=geotiff_path_comp, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint)
+            except ValueError:
+                # Rasterizer / caller errors must not look like a successful
+                # generation that silently dropped complementary heights (ADR 0069).
+                raise
             except Exception as e:
                 if not quiet:
                     _logger.info("Open Building 2.5D Temporal requires Earth Engine (%s) — proceeding without complementary raster.", e)
@@ -346,6 +350,8 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
                 geotiff_path_comp = os.path.join(output_dir, "building_height.tif")
                 save_geotiff_dsm_minus_dtm(roi, geotiff_path_comp, meshsize, building_complementary_source)
                 building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, geotiff_path_comp=geotiff_path_comp, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint)
+            except ValueError:
+                raise
             except Exception as e:
                 if not quiet:
                     _logger.info("DSM-DTM complementary raster requires Earth Engine (%s) — proceeding without complementary raster.", e)
