@@ -378,6 +378,9 @@
 - `merge_gdfs_with_id_conflict_resolution` now raises `ValueError` when
   `id_columns` is `None`. Previously that call failed with `TypeError`
   (ADR 0136).
+- `extract_building_heights_from_geotiff` now raises `ValueError` when
+  the GeoTIFF path is `None`. Previously that call failed with
+  `TypeError` (ADR 0137).
 
 ### Performance
 
