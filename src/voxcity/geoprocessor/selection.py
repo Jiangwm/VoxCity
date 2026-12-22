@@ -48,13 +48,22 @@ def filter_buildings(geojson_data, plotting_box):
     logger = get_logger(__name__)
     filtered_features = []
 
+    # Land-cover GeoJSON polygons already raise ValueError when geometry is
+    # missing. This filter used to fail later with KeyError or TypeError
+    # (ADR 0129).
+    if geojson_data is None:
+        raise ValueError("Building GeoJSON must be a list of features.")
+
     for feature in geojson_data:
-        if not validate_polygon_coordinates(feature['geometry']):
-            logger.warning("Skipping feature with invalid geometry: %s", feature.get('geometry'))
+        geometry = feature.get("geometry") if hasattr(feature, "get") else None
+        if geometry is None:
+            raise ValueError("Building GeoJSON feature must have a geometry.")
+        if not validate_polygon_coordinates(geometry):
+            logger.warning("Skipping feature with invalid geometry: %s", geometry)
             continue
 
         try:
-            geom = shape(feature['geometry'])
+            geom = shape(geometry)
             if not geom.is_valid:
                 logger.warning("Skipping invalid geometry: %s", geom)
                 continue
