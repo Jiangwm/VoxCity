@@ -236,6 +236,9 @@
 - `quiet=True` now silences Overpass retry and failed-attempt logs.
   Previously `get_building_height_grid(..., "OpenStreetMap", quiet=True)`
   still logged `Overpass attempt failed` after an HTTP 500 (ADR 0090).
+- `quiet=True` now silences AWS Open Data no-tile progress logs.
+  Previously `get_land_cover_grid(..., "ESA WorldCover", quiet=True)`
+  still logged `no tiles cover this area` (ADR 0091).
 
 ### Performance
 

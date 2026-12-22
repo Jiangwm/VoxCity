@@ -95,3 +95,4 @@
 | [0088](0088-download-file-quiet.md) | 文件下载成功和重试日志兑现 quiet | 已采纳 | V88 |
 | [0089](0089-download-cache-quiet.md) | 下载缓存进度日志兑现 quiet | 已采纳 | V89 |
 | [0090](0090-overpass-quiet.md) | Overpass 重试和失败尝试日志兑现 quiet | 已采纳 | V90 |
+| [0091](0091-aws-opendata-quiet.md) | AWS Open Data 无瓦片进度日志兑现 quiet | 已采纳 | V91 |
