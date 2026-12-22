@@ -498,11 +498,11 @@ def export_obj(array, output_dir, file_name, voxel_size=None, voxel_color_map=No
     # Accept VoxCity instance as first argument
     try:
         from ..models import VoxCity as _VoxCity
-        if isinstance(array, _VoxCity):
-            voxel_size = float(array.voxels.meta.meshsize)
-            array = array.voxels.classes
-    except Exception:
-        pass
+    except ImportError:  # pragma: no cover - models is a hard dependency
+        _VoxCity = None
+    if _VoxCity is not None and isinstance(array, _VoxCity):
+        voxel_size = float(array.voxels.meta.meshsize)
+        array = array.voxels.classes
 
     if voxel_color_map is None:
         voxel_color_map = get_voxel_color_map()
@@ -1658,25 +1658,21 @@ class OBJExporter:
     def export(self, obj, output_directory: str, base_filename: str, **kwargs):
         warn_unknown_kwargs("OBJExporter.export", kwargs, _OBJ_EXPORTER_KWARGS)
         os.makedirs(output_directory, exist_ok=True)
-        # VoxCity or MeshCollection path
-        try:
-            from ..models import MeshCollection, VoxCity
-            if isinstance(obj, VoxCity):
-                # Delegate to file-writing path using voxels
-                export_obj(
-                    array=obj.voxels.classes,
-                    output_dir=output_directory,
-                    file_name=base_filename,
-                    voxel_size=float(obj.voxels.meta.meshsize),
-                    voxel_color_map=kwargs.get("voxel_color_map"),
-                )
-                return os.path.join(output_directory, f"{base_filename}.obj")
-            _require_trimesh()
-            is_collection = isinstance(obj, MeshCollection)
-        except Exception:
-            is_collection = False
+        from ..models import MeshCollection, VoxCity
+        if isinstance(obj, VoxCity):
+            # Delegate to file-writing path using voxels
+            export_obj(
+                array=obj.voxels.classes,
+                output_dir=output_directory,
+                file_name=base_filename,
+                voxel_size=float(obj.voxels.meta.meshsize),
+                voxel_color_map=kwargs.get("voxel_color_map"),
+            )
+            return os.path.join(output_directory, f"{base_filename}.obj")
 
+        is_collection = isinstance(obj, MeshCollection)
         if is_collection:
+            _require_trimesh()
             tm = {}
             for key, mm in obj.items.items():
                 if getattr(mm, "vertices", None) is None or getattr(mm, "faces", None) is None:
@@ -1696,6 +1692,7 @@ class OBJExporter:
 
         # Dict[str, trimesh.Trimesh] path
         if isinstance(obj, dict) and all(hasattr(m, "vertices") for m in obj.values()):
+            _require_trimesh()
             if not obj:
                 return None
             combined = trimesh.util.concatenate(list(obj.values()))
