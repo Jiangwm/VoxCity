@@ -489,6 +489,9 @@ def fetch_elevations_for_points(points_gdf_3857, dem_gdf_3857, elevation_col='va
     # AttributeError or a KeyError (ADR 0122).
     points_gdf_3857 = _require_geometry(points_gdf_3857)
     dem_gdf_3857 = _require_geometry(dem_gdf_3857)
+    # Network edge values already raise ValueError when the value column is
+    # missing. This join used to fail later with KeyError (ADR 0124).
+    dem_gdf_3857 = _require_value_column(dem_gdf_3857, elevation_col)
     joined = gpd.sjoin_nearest(
         points_gdf_3857, 
         dem_gdf_3857[[elevation_col, 'geometry']].copy(),
