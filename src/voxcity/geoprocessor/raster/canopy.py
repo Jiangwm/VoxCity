@@ -119,9 +119,12 @@ def create_dem_grid_from_gdf_polygon(
 
     Uses :func:`compute_cell_center_coords` so rotated rectangles are handled
     correctly.
+
+    ``None`` and an empty table mean there is no terrain to sample. CityGML
+    returns ``None`` when a tile has no relief, and interpolating that used to
+    crash generation (ADR 0097).
     """
     _validate_meshsize(mesh_size)
-    terrain_gdf = normalize_gdf_crs(_ensure_active_geometry(terrain_gdf))
 
     if isinstance(polygon, Polygon):
         rectangle_vertices = list(polygon.exterior.coords[:-1])
@@ -140,6 +143,13 @@ def create_dem_grid_from_gdf_polygon(
     if nx <= 1 and ny <= 1 and dx < mesh_size and dy < mesh_size:
         warnings.warn("Rectangle is smaller than mesh_size; returning empty array.")
         return np.array([])
+
+    # No samples: a flat DEM of the model shape. Empty interpolation used to
+    # fill the grid with NaN, and voxelization then failed on that NaN.
+    if terrain_gdf is None or len(terrain_gdf) == 0:
+        return np.zeros((nx, ny), dtype=float)
+
+    terrain_gdf = normalize_gdf_crs(_ensure_active_geometry(terrain_gdf))
 
     center_lons = cc["lons"].ravel()
     center_lats = cc["lats"].ravel()
@@ -184,6 +194,10 @@ def create_dem_grid_from_gdf_polygon(
     dem_grid[elev.index.to_numpy()] = elev.to_numpy()
 
     dem_grid = dem_grid.reshape(nx, ny)
+    # Points with only NaN elevations still interpolate to an all-NaN grid.
+    # Voxelization cannot turn that into a height, so reject it here.
+    if dem_grid.size and not np.isfinite(dem_grid).any():
+        raise ValueError("terrain_gdf has no finite elevation values.")
     return dem_grid
 
 
