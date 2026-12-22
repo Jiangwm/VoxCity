@@ -289,6 +289,9 @@
 - `create_land_cover_grid_from_gdf_polygon` now raises `ValueError` when the
   input table has no geometry column. Previously a table with `class` but no
   geometry failed with `AttributeError` (ADR 0106).
+- Vegetation and DEM GeoDataFrame rasterization now raise `ValueError` when
+  the input table has no geometry column. Previously those calls failed with
+  a GeoPandas `AttributeError` (ADR 0107).
 
 ### Performance
 
