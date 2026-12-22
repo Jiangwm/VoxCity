@@ -104,6 +104,9 @@
 - CityLES `under_tree_cityles_code` now raises `ValueError` when the value is
   not an integer code. Previously an invalid override was swallowed and the
   exporter silently fell back to the class-name mapping (ADR 0051).
+- `get_voxcity` now writes `extras['selected_sources']` before the default
+  HDF5 save. Previously the default file omitted those sources, so a reload
+  lost `building_complement_height` (ADR 0052).
 
 ### Performance
 

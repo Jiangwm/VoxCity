@@ -56,3 +56,4 @@
 | [0049](0049-citygml-honours-voxelizer-kwargs.md) | CityGML 路径兑现 voxel_dtype 与 max_voxel_ram_mb | 已采纳 | V49 |
 | [0050](0050-citygml-canopy-mask-and-target-shape.md) | CityGML 路径兑现树冠建筑掩膜与 target_voxel_shape | 已采纳 | V50 |
 | [0051](0051-cityles-under-tree-code-raises.md) | CityLES 的 under_tree_cityles_code 非法时不再静默回退 | 已采纳 | V51 |
+| [0052](0052-save-selected-sources-before-hdf5.md) | get_voxcity 在保存 HDF5 之前写入 selected_sources | 已采纳 | V52 |
