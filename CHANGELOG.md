@@ -277,6 +277,9 @@
 - The building editor's area removal now deletes `MultiPolygon` footprints.
   Previously those buildings were drawn on the map but skipped by the
   removal polygon (ADR 0102).
+- `display_buildings_and_draw_polygon` now draws `MultiPolygon` building
+  footprints. Previously those buildings were omitted from the map even
+  though a plain `Polygon` in the same table was drawn (ADR 0103).
 
 ### Performance
 
