@@ -68,6 +68,16 @@ def get_land_cover_grid(rectangle_vertices, meshsize, source, output_dir, print_
         rectangle_vertices = normalize_rectangle_vertices(rectangle_vertices)
 
     quiet = kwargs.get('quiet', False)
+    # Reject unknown names before Earth Engine. Otherwise an offline
+    # initialize_earth_engine() failure falls back to OpenStreetMap and a
+    # misspelled source looks like a successful OSM land-cover grid (ADR 0068).
+    if source not in _KNOWN_LAND_COVER_SOURCES:
+        raise ValueError(
+            f"Unknown land_cover_source: {source!r}. Valid sources are: "
+            "'OpenStreetMap', 'OpenEarthMapJapan', 'ESA WorldCover', "
+            "'ESRI 10m Annual Land Cover', 'Dynamic World V1', 'Urbanwatch'."
+        )
+
     if not quiet:
         _logger.info("Creating Land Use Land Cover grid\n ")
         _logger.info(f"Data source: {source}")
@@ -602,6 +612,17 @@ def get_canopy_height_grid(rectangle_vertices, meshsize, source, output_dir, **k
 
     return _finish_canopy_grid(canopy_height_grid, meshsize, **kwargs)
 
+
+# Land-cover sources get_land_cover_grid accepts. Unknown names must not
+# reach the Earth Engine fallback, which downloads OpenStreetMap offline.
+_KNOWN_LAND_COVER_SOURCES = frozenset({
+    "OpenStreetMap",
+    "OpenEarthMapJapan",
+    "ESA WorldCover",
+    "ESRI 10m Annual Land Cover",
+    "Dynamic World V1",
+    "Urbanwatch",
+})
 
 # Canopy sources get_canopy_height_grid accepts. Unknown names must not
 # reach the Earth Engine fallback, which returns Static zeros offline.
