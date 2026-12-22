@@ -355,6 +355,9 @@
 - `create_land_cover_polygons` now raises `ValueError` when a land-cover
   GeoJSON feature has no geometry or `class`. Previously those calls
   failed with `KeyError` or `TypeError` (ADR 0128).
+- `filter_buildings` now raises `ValueError` when a building GeoJSON
+  feature has no geometry. Previously those calls failed with `KeyError`
+  or `TypeError` (ADR 0129).
 
 ### Performance
 
