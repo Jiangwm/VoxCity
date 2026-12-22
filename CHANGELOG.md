@@ -233,6 +233,9 @@
 - `quiet=True` now silences download-cache progress logs. Previously a
   second `get_building_height_grid(..., "OpenStreetMap", quiet=True)` still
   logged `Using cached` (ADR 0089).
+- `quiet=True` now silences Overpass retry and failed-attempt logs.
+  Previously `get_building_height_grid(..., "OpenStreetMap", quiet=True)`
+  still logged `Overpass attempt failed` after an HTTP 500 (ADR 0090).
 
 ### Performance
 
