@@ -965,11 +965,12 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
             "force_refresh": kwargs.get("force_refresh", False),
         }
         if building_complementary_source == 'Microsoft Building Footprints':
-            gdf_comp = get_mbfp_gdf(kwargs.get("output_dir", "output"), rectangle_vertices, quiet=quiet, **_cache_kwargs)
+            # output_dir was popped above; use the resolved directory (ADR 0079).
+            gdf_comp = get_mbfp_gdf(output_dir, rectangle_vertices, quiet=quiet, **_cache_kwargs)
         elif building_complementary_source == 'OpenStreetMap':
             gdf_comp = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
         elif building_complementary_source == 'EUBUCCO v0.1':
-            gdf_comp = load_gdf_from_eubucco(rectangle_vertices, kwargs.get("output_dir", "output"), **_cache_kwargs)
+            gdf_comp = load_gdf_from_eubucco(rectangle_vertices, output_dir, **_cache_kwargs)
         elif building_complementary_source == 'Overture':
             gdf_comp = load_gdf_from_overture(rectangle_vertices, floor_height=floor_height, quiet=quiet, **_cache_kwargs)
         elif building_complementary_source in ("GBA", "Global Building Atlas"):
@@ -994,13 +995,13 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
             gdf_comp = get_gdf_from_gpkg(comp_path, rectangle_vertices)
         elif building_complementary_source == "Open Building 2.5D Temporal":
             roi = get_roi(rectangle_vertices)
-            os.makedirs(kwargs.get("output_dir", "output"), exist_ok=True)
-            geotiff_path_comp = os.path.join(kwargs.get("output_dir", "output"), "building_height.tif")
+            os.makedirs(output_dir, exist_ok=True)
+            geotiff_path_comp = os.path.join(output_dir, "building_height.tif")
             save_geotiff_open_buildings_temporal(roi, geotiff_path_comp)
         elif building_complementary_source in ["England 1m DSM - DTM", "Netherlands 0.5m DSM - DTM"]:
             roi = get_roi(rectangle_vertices)
-            os.makedirs(kwargs.get("output_dir", "output"), exist_ok=True)
-            geotiff_path_comp = os.path.join(kwargs.get("output_dir", "output"), "building_height.tif")
+            os.makedirs(output_dir, exist_ok=True)
+            geotiff_path_comp = os.path.join(output_dir, "building_height.tif")
             save_geotiff_dsm_minus_dtm(roi, geotiff_path_comp, meshsize, building_complementary_source)
         else:
             raise ValueError(
