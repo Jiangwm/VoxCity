@@ -192,6 +192,10 @@
 - EUBUCCO and GBA building loads that return `None` for an uncovered
   rectangle now produce an empty building grid. Previously
   `get_building_height_grid` crashed with `AttributeError` (ADR 0077).
+- `get_voxcity_CityGML` stores CityGML vegetation on
+  `city.extras['tree_gdf']` in the tree-editor schema. Previously the
+  canopy grid used those objects, but the tree editor opened an empty
+  table (ADR 0078).
 
 ### Performance
 

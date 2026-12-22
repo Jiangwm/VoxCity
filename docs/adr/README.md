@@ -82,3 +82,4 @@
 | [0075](0075-empty-osm-buildings-geometry.md) | 空的 OpenStreetMap 建筑下载保留几何列 | 已采纳 | V75 |
 | [0076](0076-overture-quiet.md) | Overture 建筑合并诊断兑现 quiet | 已采纳 | V76 |
 | [0077](0077-missing-building-coverage.md) | 建筑数据源无覆盖时返回空建筑网格 | 已采纳 | V77 |
+| [0078](0078-citygml-vegetation-tree-gdf.md) | CityGML 植被写入树木编辑器 extras | 已采纳 | V78 |
