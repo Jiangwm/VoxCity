@@ -968,7 +968,7 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
             # output_dir was popped above; use the resolved directory (ADR 0079).
             gdf_comp = get_mbfp_gdf(output_dir, rectangle_vertices, quiet=quiet, **_cache_kwargs)
         elif building_complementary_source == 'OpenStreetMap':
-            gdf_comp = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
+            gdf_comp = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, quiet=quiet, **_cache_kwargs)
         elif building_complementary_source == 'EUBUCCO v0.1':
             gdf_comp = load_gdf_from_eubucco(rectangle_vertices, output_dir, quiet=quiet, **_cache_kwargs)
         elif building_complementary_source == 'Overture':
@@ -976,7 +976,7 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
         elif building_complementary_source in ("GBA", "Global Building Atlas"):
             clip_gba = kwargs.get("gba_clip", False)
             gba_download_dir = kwargs.get("gba_download_dir")
-            gdf_comp = load_gdf_from_gba(rectangle_vertices, download_dir=gba_download_dir, clip_to_rectangle=clip_gba, **_cache_kwargs)
+            gdf_comp = load_gdf_from_gba(rectangle_vertices, download_dir=gba_download_dir, clip_to_rectangle=clip_gba, quiet=quiet, **_cache_kwargs)
         elif building_complementary_source == 'GSI 3D Basic Map':
             from .grids import _load_gsi3d_buildings
             gdf_comp = _load_gsi3d_buildings(rectangle_vertices, kwargs)

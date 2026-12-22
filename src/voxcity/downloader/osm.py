@@ -532,7 +532,7 @@ def create_rings_from_ways(way_ids, ways, nodes):
     return rings
 
 @cached_download
-def load_gdf_from_openstreetmap(rectangle_vertices, floor_height=3.0):
+def load_gdf_from_openstreetmap(rectangle_vertices, floor_height=3.0, quiet=False):
     """Download and process building footprint data from OpenStreetMap.
     
     This function:
@@ -543,6 +543,9 @@ def load_gdf_from_openstreetmap(rectangle_vertices, floor_height=3.0):
     
     Args:
         rectangle_vertices (list): List of (lon, lat) coordinates defining the bounding box
+        floor_height (float): Height in meters assigned per building level when
+            the source has no explicit height.
+        quiet (bool): If True, skip download-cache progress logs. Defaults to False.
         
     Returns:
         geopandas.GeoDataFrame: GeoDataFrame containing building footprints with properties:

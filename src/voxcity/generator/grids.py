@@ -290,7 +290,7 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
         if source == 'Microsoft Building Footprints':
             gdf = get_mbfp_gdf(output_dir, rectangle_vertices, quiet=quiet, **_cache_kwargs)
         elif source == 'OpenStreetMap':
-            gdf = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
+            gdf = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, quiet=quiet, **_cache_kwargs)
         elif source == "Open Building 2.5D Temporal":
             building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_open_building_temporal_polygon(meshsize, rectangle_vertices, output_dir)
         elif source == 'EUBUCCO v0.1':
@@ -300,7 +300,7 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
         elif source in ("GBA", "Global Building Atlas"):
             clip_gba = kwargs.get("gba_clip", False)
             gba_download_dir = kwargs.get("gba_download_dir")
-            gdf = load_gdf_from_gba(rectangle_vertices, download_dir=gba_download_dir, clip_to_rectangle=clip_gba, **_cache_kwargs)
+            gdf = load_gdf_from_gba(rectangle_vertices, download_dir=gba_download_dir, clip_to_rectangle=clip_gba, quiet=quiet, **_cache_kwargs)
         elif source == "GSI 3D Basic Map":
             gdf = _load_gsi3d_buildings(rectangle_vertices, kwargs)
         elif source == "Local file":
@@ -385,7 +385,7 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
             if building_complementary_source == 'Microsoft Building Footprints':
                 gdf_comp = get_mbfp_gdf(output_dir, rectangle_vertices, quiet=quiet, **_cache_kwargs)
             elif building_complementary_source == 'OpenStreetMap':
-                gdf_comp = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, **_cache_kwargs)
+                gdf_comp = load_gdf_from_openstreetmap(rectangle_vertices, floor_height=floor_height, quiet=quiet, **_cache_kwargs)
             elif building_complementary_source == 'EUBUCCO v0.1':
                 gdf_comp = load_gdf_from_eubucco(rectangle_vertices, output_dir, quiet=quiet, **_cache_kwargs)
             elif building_complementary_source == "Overture":
@@ -393,7 +393,7 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
             elif building_complementary_source in ("GBA", "Global Building Atlas"):
                 clip_gba = kwargs.get("gba_clip", False)
                 gba_download_dir = kwargs.get("gba_download_dir")
-                gdf_comp = load_gdf_from_gba(rectangle_vertices, download_dir=gba_download_dir, clip_to_rectangle=clip_gba, **_cache_kwargs)
+                gdf_comp = load_gdf_from_gba(rectangle_vertices, download_dir=gba_download_dir, clip_to_rectangle=clip_gba, quiet=quiet, **_cache_kwargs)
             elif building_complementary_source == "GSI 3D Basic Map":
                 gdf_comp = _load_gsi3d_buildings(rectangle_vertices, kwargs)
             elif building_complementary_source == "Local file":

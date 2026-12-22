@@ -104,21 +104,25 @@ def cached_download(func):
 
         key = _cache_key(func, args, kwargs)
         path = get_cache_dir() / f"{key}.pkl"
+        quiet = bool(kwargs.get("quiet", False))
 
         if path.exists() and not force_refresh:
             try:
                 with open(path, "rb") as f:
                     value = pickle.load(f)
-                _logger.info("Using cached %s result (%s)", func.__name__, path.name)
+                if not quiet:
+                    _logger.info("Using cached %s result (%s)", func.__name__, path.name)
                 return value
             except Exception as e:  # corrupt cache: fall through to refresh
-                _logger.info("Cache read failed for %s (%s); re-downloading", func.__name__, e)
+                if not quiet:
+                    _logger.info("Cache read failed for %s (%s); re-downloading", func.__name__, e)
 
         value = func(*args, **kwargs)
         if _is_empty_result(value):
             # A stressed server can return a valid-but-empty payload; caching
             # it would silently pin "no data" for this rectangle forever.
-            _logger.info("Not caching empty %s result", func.__name__)
+            if not quiet:
+                _logger.info("Not caching empty %s result", func.__name__)
             return value
         try:
             # Write via a temp file + atomic replace so a concurrent reader or
@@ -131,7 +135,8 @@ def cached_download(func):
             with open(path.with_suffix(".meta.json"), "w") as f:
                 json.dump(meta, f)
         except Exception as e:  # cache write is best-effort
-            _logger.info("Cache write failed for %s: %s", func.__name__, e)
+            if not quiet:
+                _logger.info("Cache write failed for %s: %s", func.__name__, e)
         return value
 
     return wrapper

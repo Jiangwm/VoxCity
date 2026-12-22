@@ -146,6 +146,7 @@ def load_gdf_from_gba(
     base_url: str = "https://data.source.coop/tge-labs/globalbuildingatlas-lod1",
     download_dir: Optional[str] = None,
     clip_to_rectangle: bool = False,
+    quiet: bool = False,
 ) -> Optional[gpd.GeoDataFrame]:
     """
     Download GBA tiles intersecting a rectangle and return combined GeoDataFrame.
@@ -156,6 +157,7 @@ def load_gdf_from_gba(
         download_dir: Optional directory to store downloaded tiles. If None, a
                       temporary directory is used and cleaned up by the OS later.
         clip_to_rectangle: If True, geometries are clipped to rectangle extent.
+        quiet: If True, skip download-cache progress logs. Defaults to False.
 
     Returns:
         GeoDataFrame with EPSG:4326 geometry and an 'id' column, or None if no data.
