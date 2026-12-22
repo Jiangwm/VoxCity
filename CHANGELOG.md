@@ -116,6 +116,10 @@
 - `mapvis=True` again draws land cover, building height, canopy height and
   DEM on a basemap. The pipeline refactor kept the flag and dropped the
   plots, so the option had become a silent no-op (ADR 0055).
+- `get_land_cover_classes` raises `ValueError` for an unknown source, and
+  CityLES export no longer swallows that failure. Previously an unknown
+  source made `export_landuse` write CityLES code 4 for every cell
+  (ADR 0056).
 
 ### Performance
 
