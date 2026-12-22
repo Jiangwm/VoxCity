@@ -241,7 +241,11 @@ def _load_gsi3d_buildings(rectangle_vertices, kwargs):
         )
     from ..downloader.gsi3d import load_gdf_from_gsi3d
 
-    return load_gdf_from_gsi3d(path, rectangle_vertices, height_stat=kwargs.get("gsi3d_height_stat", "max"))
+    return load_gdf_from_gsi3d(
+        path, rectangle_vertices,
+        height_stat=kwargs.get("gsi3d_height_stat", "max"),
+        quiet=kwargs.get("quiet", False),
+    )
 
 
 def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, building_gdf=None, **kwargs):
