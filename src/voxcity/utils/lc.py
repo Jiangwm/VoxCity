@@ -381,14 +381,26 @@ def create_land_cover_polygons(land_cover_geojson):
         - geometry.coordinates[0]: List of coordinate pairs defining the polygon
         - properties.class: String indicating the land cover class
     """
+    # Land-cover GeoDataFrame rasterization already raises ValueError when
+    # class or geometry is missing. This GeoJSON helper used to fail later
+    # with KeyError (ADR 0128).
+    if land_cover_geojson is None:
+        raise ValueError("Land cover GeoJSON must be a list of features.")
+
     land_cover_polygons = []
     idx = index.Index()
     count = 0
     for i, land_cover in enumerate(land_cover_geojson):
+        geometry = land_cover.get("geometry") if hasattr(land_cover, "get") else None
+        if not geometry or "coordinates" not in geometry:
+            raise ValueError("Land cover GeoJSON feature must have a geometry.")
+        properties = land_cover.get("properties") if hasattr(land_cover, "get") else None
+        if not properties or "class" not in properties:
+            raise ValueError("Land cover GeoJSON feature must have a 'class' property.")
         # print(land_cover['geometry']['coordinates'][0])
-        polygon = Polygon(land_cover['geometry']['coordinates'][0])
+        polygon = Polygon(geometry["coordinates"][0])
         # land_cover_index = class_mapping[land_cover['properties']['class']]
-        land_cover_class = land_cover['properties']['class']
+        land_cover_class = properties["class"]
         # if (height <= 0) or (height == None):
         #     # print("A building with a height of 0 meters was found. A height of 10 meters was set instead.")
         #     count += 1
@@ -399,6 +411,7 @@ def create_land_cover_polygons(land_cover_geojson):
     
     # print(f"{count} of the total {len(filtered_buildings)} buildings did not have height data. A height of 10 meters was set instead.")
     return land_cover_polygons, idx
+
 
 def get_nearest_class(pixel, land_cover_classes):
     """
