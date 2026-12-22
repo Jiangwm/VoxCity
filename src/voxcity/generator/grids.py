@@ -232,12 +232,16 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
 
     os.makedirs(output_dir, exist_ok=True)
 
+    # Read even when building_gdf is supplied: complementary OSM/Overture
+    # still need it, and the old branch left floor_height unassigned
+    # (ADR 0061).
+    floor_height = kwargs.get("floor_height", 3.0)
+
     if building_gdf is not None:
         gdf = building_gdf
         if not quiet:
             _logger.info("Using provided GeoDataFrame for building data")
     else:
-        floor_height = kwargs.get("floor_height", 3.0)
         if source == 'Microsoft Building Footprints':
             gdf = get_mbfp_gdf(output_dir, rectangle_vertices, **_cache_kwargs)
         elif source == 'OpenStreetMap':
@@ -255,11 +259,25 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
         elif source == "GSI 3D Basic Map":
             gdf = _load_gsi3d_buildings(rectangle_vertices, kwargs)
         elif source == "Local file":
-            _, extension = os.path.splitext(kwargs["building_path"])
-            if extension == ".gpkg":
-                gdf = get_gdf_from_gpkg(kwargs["building_path"], rectangle_vertices)
+            building_path = kwargs.get("building_path")
+            if not building_path:
+                raise ValueError("building_source 'Local file' needs building_path.")
+            _, extension = os.path.splitext(building_path)
+            if extension != ".gpkg":
+                raise ValueError(
+                    f"Unsupported building file format {extension!r}. Use .gpkg."
+                )
+            gdf = get_gdf_from_gpkg(building_path, rectangle_vertices)
         elif source == "GeoDataFrame":
             raise ValueError("When source is 'GeoDataFrame', building_gdf parameter must be provided")
+        else:
+            raise ValueError(
+                f"Unknown building_source: {source!r}. Valid sources are: "
+                "'Microsoft Building Footprints', 'OpenStreetMap', "
+                "'Open Building 2.5D Temporal', 'EUBUCCO v0.1', 'Overture', "
+                "'GBA', 'Global Building Atlas', 'GSI 3D Basic Map', "
+                "'Local file', 'GeoDataFrame'."
+            )
 
     building_complementary_source = kwargs.get("building_complementary_source")
     try:
@@ -323,9 +341,27 @@ def get_building_height_grid(rectangle_vertices, meshsize, source, output_dir, b
             elif building_complementary_source == "GSI 3D Basic Map":
                 gdf_comp = _load_gsi3d_buildings(rectangle_vertices, kwargs)
             elif building_complementary_source == "Local file":
-                _, extension = os.path.splitext(kwargs["building_complementary_path"])
-                if extension == ".gpkg":
-                    gdf_comp = get_gdf_from_gpkg(kwargs["building_complementary_path"], rectangle_vertices)
+                comp_path = kwargs.get("building_complementary_path")
+                if not comp_path:
+                    raise ValueError(
+                        "building_complementary_source 'Local file' needs "
+                        "building_complementary_path."
+                    )
+                _, extension = os.path.splitext(comp_path)
+                if extension != ".gpkg":
+                    raise ValueError(
+                        f"Unsupported complementary building file format {extension!r}. Use .gpkg."
+                    )
+                gdf_comp = get_gdf_from_gpkg(comp_path, rectangle_vertices)
+            else:
+                raise ValueError(
+                    f"Unknown building_complementary_source: {building_complementary_source!r}. "
+                    "Valid sources are: 'Microsoft Building Footprints', 'OpenStreetMap', "
+                    "'EUBUCCO v0.1', 'Overture', 'GBA', 'Global Building Atlas', "
+                    "'GSI 3D Basic Map', 'Local file', "
+                    "'Open Building 2.5D Temporal', 'England 1m DSM - DTM', "
+                    "'Netherlands 0.5m DSM - DTM'."
+                )
 
             complement_building_footprints = kwargs.get("complement_building_footprints")
             building_height_grid, building_min_height_grid, building_id_grid, filtered_buildings = create_building_height_grid_from_gdf_polygon(gdf, meshsize, rectangle_vertices, gdf_comp=gdf_comp, complement_building_footprints=complement_building_footprints, complement_height=building_complement_height, overlapping_footprint=overlapping_footprint)

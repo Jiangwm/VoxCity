@@ -949,12 +949,17 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
             gdf_comp = _load_gsi3d_buildings(rectangle_vertices, kwargs)
         elif building_complementary_source == 'Local file':
             comp_path = kwargs.get("building_complementary_path")
-            if comp_path is not None:
-                _, extension = os.path.splitext(comp_path)
-                if extension == ".gpkg":
-                    gdf_comp = get_gdf_from_gpkg(comp_path, rectangle_vertices)
-        if gdf_comp is not None:
-            gdf_comp = _reproject_gdf_to_epsg4326(gdf_comp)
+            if not comp_path:
+                raise ValueError(
+                    "building_complementary_source 'Local file' needs "
+                    "building_complementary_path."
+                )
+            _, extension = os.path.splitext(comp_path)
+            if extension != ".gpkg":
+                raise ValueError(
+                    f"Unsupported complementary building file format {extension!r}. Use .gpkg."
+                )
+            gdf_comp = get_gdf_from_gpkg(comp_path, rectangle_vertices)
         elif building_complementary_source == "Open Building 2.5D Temporal":
             roi = get_roi(rectangle_vertices)
             os.makedirs(kwargs.get("output_dir", "output"), exist_ok=True)
@@ -965,6 +970,17 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
             os.makedirs(kwargs.get("output_dir", "output"), exist_ok=True)
             geotiff_path_comp = os.path.join(kwargs.get("output_dir", "output"), "building_height.tif")
             save_geotiff_dsm_minus_dtm(roi, geotiff_path_comp, meshsize, building_complementary_source)
+        else:
+            raise ValueError(
+                f"Unknown building_complementary_source: {building_complementary_source!r}. "
+                "Valid sources are: 'Microsoft Building Footprints', 'OpenStreetMap', "
+                "'EUBUCCO v0.1', 'Overture', 'GBA', 'Global Building Atlas', "
+                "'GSI 3D Basic Map', 'Local file', "
+                "'Open Building 2.5D Temporal', 'England 1m DSM - DTM', "
+                "'Netherlands 0.5m DSM - DTM'."
+            )
+        if gdf_comp is not None:
+            gdf_comp = _reproject_gdf_to_epsg4326(gdf_comp)
 
     _allowed_building_kwargs = {
         "overlapping_footprint",
