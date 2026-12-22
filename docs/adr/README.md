@@ -103,3 +103,4 @@
 | [0096](0096-update-empty-tree-gdf-clears-canopy.md) | 用空树木表替换时清空冠层 | 已采纳 | V96 |
 | [0097](0097-empty-terrain-gdf-flat-dem.md) | 缺失地形返回与模型同形状的平坦 DEM | 已采纳 | V97 |
 | [0098](0098-citygml-missing-buildings-empty-grid.md) | CityGML 无建筑时返回空建筑网格 | 已采纳 | V98 |
+| [0099](0099-gpkg-preserve-building-id.md) | GeoPackage 已有建筑 id 时予以保留 | 已采纳 | V99 |

@@ -264,6 +264,10 @@
 - CityGML tiles with no buildings now produce an empty building grid.
   Previously `get_voxcity_CityGML` crashed with `AttributeError` when the
   loader returned `building_gdf=None` (ADR 0098).
+- GeoPackage loads now keep an existing `id` column. Previously
+  `building_source="Local file"` replaced those ids with row numbers, so
+  landmark lookup disagreed with the same footprints passed as a
+  GeoDataFrame (ADR 0099).
 
 ### Performance
 
