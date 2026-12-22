@@ -25,6 +25,74 @@ from .grids import (
 from .voxelizer import Voxelizer
 
 
+def visualize_generation_grids_on_map(
+    land_cover_grid,
+    building_height_grid,
+    canopy_height_grid,
+    dem_grid,
+    rectangle_vertices,
+    meshsize,
+    land_cover_source,
+):
+    """Draw the four generation grids on a basemap.
+
+    ``mapvis=True`` used to do this before voxelization. The pipeline
+    refactor kept the flag on ``PipelineConfig`` but dropped the calls, so
+    the option became a silent no-op (ADR 0055). Parameters match the
+    original generator: alpha 0.7, 12x8 figure, no cell edges. The basemap
+    name ``CartoDB light`` is still accepted and now resolves to the
+    current default static tiles.
+    """
+    from ..visualizer.grids import (
+        visualize_landcover_grid_on_basemap,
+        visualize_numerical_grid_on_basemap,
+    )
+
+    visualize_landcover_grid_on_basemap(
+        land_cover_grid,
+        rectangle_vertices,
+        meshsize,
+        source=land_cover_source,
+        alpha=0.7,
+        figsize=(12, 8),
+        basemap="CartoDB light",
+        show_edge=False,
+    )
+    visualize_numerical_grid_on_basemap(
+        building_height_grid,
+        rectangle_vertices,
+        meshsize,
+        value_name="Building Heights (m)",
+        cmap="viridis",
+        alpha=0.7,
+        figsize=(12, 8),
+        basemap="CartoDB light",
+        show_edge=False,
+    )
+    visualize_numerical_grid_on_basemap(
+        canopy_height_grid,
+        rectangle_vertices,
+        meshsize,
+        value_name="Canopy Heights (m)",
+        cmap="Greens",
+        alpha=0.7,
+        figsize=(12, 8),
+        basemap="CartoDB light",
+        show_edge=False,
+    )
+    visualize_numerical_grid_on_basemap(
+        dem_grid,
+        rectangle_vertices,
+        meshsize,
+        value_name="Terrain Elevation (m)",
+        cmap="terrain",
+        alpha=0.7,
+        figsize=(12, 8),
+        basemap="CartoDB light",
+        show_edge=False,
+    )
+
+
 def mask_canopy_under_buildings(canopy_top, canopy_bottom, building_heights):
     """Zero canopy (top and bottom) on cells that hold a building.
 
@@ -308,6 +376,14 @@ class VoxCityPipeline:
             enabled=bool(flatten_water_dem),
             connectivity=int(water_dem_connectivity),
         )
+
+        # Original generator drew these maps after the grids were final and
+        # before voxelization. Default remains False.
+        if kwargs.get("mapvis", getattr(cfg, "mapvis", False)):
+            visualize_generation_grids_on_map(
+                land_cover_grid, bh, canopy_top, dem,
+                cfg.rectangle_vertices, cfg.meshsize, lc_src_effective,
+            )
 
         voxelizer = Voxelizer(
             voxel_size=cfg.meshsize,

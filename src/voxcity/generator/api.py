@@ -530,6 +530,8 @@ def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_s
                     that hold a building, for every canopy source, so trees misread on
                     roofs don't float above low buildings. Set False to keep overhanging
                     crowns.
+                  - mapvis: bool (default False). Draw land cover, building height,
+                    canopy height and DEM on a basemap after the grids are final.
                   I/O options include:
                   - output_dir: Directory for intermediate/downloaded data (default: "output")
                   - save_path: Full file path to save the VoxCity object (overrides output_dir default)
@@ -1099,6 +1101,15 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
         from .pipeline import mask_canopy_under_buildings
         canopy_height_grid, canopy_bottom_height_grid = mask_canopy_under_buildings(
             canopy_height_grid, canopy_bottom_height_grid, building_height_grid)
+
+    # Same mapvis option as get_voxcity: draw the final grids on a basemap
+    # before voxelization. Default remains False (ADR 0055).
+    if kwargs.get("mapvis", False):
+        from .pipeline import visualize_generation_grids_on_map
+        visualize_generation_grids_on_map(
+            land_cover_grid, building_height_grid, canopy_height_grid, dem_grid,
+            rectangle_vertices, meshsize, land_cover_source,
+        )
 
     from .voxelizer import Voxelizer
     # Same voxelizer options as VoxCityPipeline.run: CityGML used to ignore
