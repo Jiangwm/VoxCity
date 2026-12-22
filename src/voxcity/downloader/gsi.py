@@ -314,7 +314,7 @@ def save_dem_as_geotiff(array, tile_range, zoom, filepath, nodata=GSI_NODATA):
 
 def save_gsi_dem_as_geotiff(rectangle_vertices, filepath, dem_type=None,
                             nodata=GSI_NODATA, sleep=0.4, timeout_s=10,
-                            include_dem10b_fallback=True):
+                            include_dem10b_fallback=True, quiet=False):
     """Download GSI bare-earth DEM for an ROI and save an EPSG:3857 GeoTIFF.
 
     Args:
@@ -329,6 +329,7 @@ def save_gsi_dem_as_geotiff(rectangle_vertices, filepath, dem_type=None,
         timeout_s: per-request timeout.
         include_dem10b_fallback: when auto-merging, allow falling back to the
                   10 m product. Set False to leave uncovered pixels as no-data.
+        quiet: if True, skip the product-choice progress logs. Defaults to False.
 
     Returns:
         The written filepath.
@@ -398,11 +399,12 @@ def save_gsi_dem_as_geotiff(rectangle_vertices, filepath, dem_type=None,
         )
         if _coarse_covers_any_hole(holes, fine_range, coarse_mosaic,
                                    coarse_range, 15, 14, nodata=nodata):
-            _logger.info(
-                "GSI DEM: 5 m products cover %.1f%% of the area; writing the "
-                "whole ROI from dem10b (10 m) for a seamless surface.",
-                covered_pct,
-            )
+            if not quiet:
+                _logger.info(
+                    "GSI DEM: 5 m products cover %.1f%% of the area; writing the "
+                    "whole ROI from dem10b (10 m) for a seamless surface.",
+                    covered_pct,
+                )
             save_dem_as_geotiff(coarse_mosaic, coarse_range, 14, filepath,
                                 nodata=nodata)
             return filepath
@@ -413,7 +415,8 @@ def save_gsi_dem_as_geotiff(rectangle_vertices, filepath, dem_type=None,
             "(is it outside Japan coverage?)."
         )
 
-    _logger.info("GSI DEM: writing 5 m (z15) from dem5a/dem5b; %.1f%% covered.",
-                 covered_pct)
+    if not quiet:
+        _logger.info("GSI DEM: writing 5 m (z15) from dem5a/dem5b; %.1f%% covered.",
+                     covered_pct)
     save_dem_as_geotiff(mosaic, fine_range, 15, filepath, nodata=nodata)
     return filepath
