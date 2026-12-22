@@ -33,9 +33,10 @@ def test_citygml_default_save_includes_selected_sources(monkeypatch, tmp_path):
     _stub_citygml(monkeypatch)
     saved = {}
 
-    def fake_save(path, city):
+    def fake_save(path, city, quiet=False):
         saved["path"] = path
         saved["extras"] = dict(city.extras)
+        saved["quiet"] = quiet
 
     monkeypatch.setattr(api, "save_voxcity", fake_save)
 

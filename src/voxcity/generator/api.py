@@ -777,7 +777,7 @@ def get_voxcity(rectangle_vertices, meshsize, building_source=None, land_cover_s
             or kwargs.get("save_data_path")
             or f"{output_dir}/voxcity.h5"
         )
-        save_voxcity(save_path, city)
+        save_voxcity(save_path, city, quiet=quiet)
 
     return city
 
@@ -1206,7 +1206,7 @@ def get_voxcity_CityGML(rectangle_vertices, land_cover_source, canopy_height_sou
             or kwargs.get("save_data_path")
             or f"{output_dir}/voxcity.h5"
         )
-        save_voxcity(save_path, city)
+        save_voxcity(save_path, city, quiet=quiet)
 
     return city
 
