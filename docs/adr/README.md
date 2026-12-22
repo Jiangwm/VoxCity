@@ -105,3 +105,4 @@
 | [0098](0098-citygml-missing-buildings-empty-grid.md) | CityGML 无建筑时返回空建筑网格 | 已采纳 | V98 |
 | [0099](0099-gpkg-preserve-building-id.md) | GeoPackage 已有建筑 id 时予以保留 | 已采纳 | V99 |
 | [0100](0100-multipolygon-landmark-lookup.md) | 多部件建筑轮廓可以选为地标 | 已采纳 | V100 |
+| [0101](0101-multipolygon-geotiff-complement-height.md) | 互补栅格为多部件建筑补高度 | 已采纳 | V101 |

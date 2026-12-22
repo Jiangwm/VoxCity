@@ -271,6 +271,9 @@
 - Landmark lookup now selects `MultiPolygon` building footprints. Previously
   point and drawn-polygon queries skipped those buildings even though
   rasterization wrote them into the id grid (ADR 0100).
+- Complementary GeoTIFF heights now fill `MultiPolygon` footprints that have
+  no height. Previously those buildings stayed at height 0 even when the
+  raster covered them (ADR 0101).
 
 ### Performance
 
