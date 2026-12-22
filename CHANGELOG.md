@@ -138,6 +138,10 @@
   and CityGML silently skipped the complementary buildings. Supplying
   `building_gdf` together with an OSM/Overture complement no longer fails
   on an unassigned `floor_height` (ADR 0061).
+- Unknown `canopy_height_source` / `dem_source` values raise `ValueError`.
+  Previously an unavailable Earth Engine turned a misspelled name into
+  Static canopy zeros or a flat DEM. `SourceDemStrategy` still falls back
+  to a flat DEM when a known source fails to download (ADR 0062).
 
 ### Performance
 
