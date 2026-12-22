@@ -325,6 +325,9 @@
 - `filter_and_convert_gdf_to_geojson` now raises `ValueError` when a
   building table has no geometry column. Previously that call failed with a
   GeoPandas `AttributeError` (ADR 0118).
+- `vectorized_edge_values` and `get_network_values` now raise `ValueError`
+  when a polygon table has no geometry column. Previously those calls failed
+  with a GeoPandas `AttributeError` (ADR 0119).
 
 ### Performance
 

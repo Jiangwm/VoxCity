@@ -123,3 +123,4 @@
 | [0116](0116-overlap-gdf-missing-geometry.md) | 建筑重叠合并缺少几何列时给出明确错误 | 已采纳 | V116 |
 | [0117](0117-visualizer-gdf-missing-geometry.md) | 底图可视化缺少几何列时给出明确错误 | 已采纳 | V117 |
 | [0118](0118-conversion-gdf-missing-geometry.md) | 建筑 GeoJSON 转换缺少几何列时给出明确错误 | 已采纳 | V118 |
+| [0119](0119-network-gdf-missing-geometry.md) | 路网取值缺少几何列时给出明确错误 | 已采纳 | V119 |
