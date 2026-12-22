@@ -364,6 +364,9 @@
 - `get_buildings_in_drawn_polygon` now raises `ValueError` when a drawn
   polygon has no `vertices`. Previously those calls failed with
   `KeyError` or `TypeError` (ADR 0131).
+- `find_building_containing_point` now raises `ValueError` when the
+  target point is missing or incomplete. Previously those calls failed
+  with `TypeError` or `IndexError` (ADR 0132).
 
 ### Performance
 
