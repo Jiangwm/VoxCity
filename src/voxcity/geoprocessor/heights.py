@@ -16,14 +16,32 @@ from ..utils.logging import get_logger
 _logger = get_logger(__name__)
 
 
+def _require_building_geometry(gdf):
+    """Return *gdf* with an active geometry column, or raise ValueError.
+
+    Building rasterization already rejects a table without geometry.
+    Complementary height extraction used to fail later with a GeoPandas
+    AttributeError (ADR 0115).
+    """
+    if gdf is None:
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+    try:
+        _ = gdf.geometry
+        return gdf
+    except AttributeError:
+        if hasattr(gdf, "columns") and "geometry" in gdf.columns and hasattr(gdf, "set_geometry"):
+            return gdf.set_geometry("geometry")
+        raise ValueError("Building GeoDataFrame must have a geometry column.")
+
+
 def extract_building_heights_from_gdf(gdf_0: gpd.GeoDataFrame, gdf_1: gpd.GeoDataFrame, quiet=False) -> gpd.GeoDataFrame:
     """
     Extract building heights from one GeoDataFrame and apply them to another based on spatial overlap.
 
     quiet: if True, skip the complementary-height assignment logs. Defaults to False.
     """
-    gdf_primary = gdf_0.copy()
-    gdf_ref = gdf_1.copy()
+    gdf_primary = _require_building_geometry(gdf_0).copy()
+    gdf_ref = _require_building_geometry(gdf_1).copy()
 
     if 'height' not in gdf_primary.columns:
         gdf_primary['height'] = 0.0
@@ -102,8 +120,8 @@ def complement_building_heights_from_gdf(gdf_0, gdf_1, primary_id='id', ref_id='
 
     quiet: if True, skip the complementary-height assignment logs. Defaults to False.
     """
-    gdf_primary = gdf_0.copy()
-    gdf_ref = gdf_1.copy()
+    gdf_primary = _require_building_geometry(gdf_0).copy()
+    gdf_ref = _require_building_geometry(gdf_1).copy()
 
     if 'height' not in gdf_primary.columns:
         gdf_primary['height'] = 0.0
@@ -176,7 +194,7 @@ def extract_building_heights_from_geotiff(geotiff_path, gdf, quiet=False):
 
     quiet: if True, skip the complementary-height assignment logs. Defaults to False.
     """
-    gdf = gdf.copy()
+    gdf = _require_building_geometry(gdf).copy()
 
     count_0 = 0
     count_1 = 0
